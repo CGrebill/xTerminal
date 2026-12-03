@@ -55,6 +55,7 @@ or scripting, embedding xTerminal as a control inside VS, Rider or VS Code, or e
 library that other .NET apps can host?
 
 ### Q-040: Input editor design
+**Largely resolved (D-034, D-035).** Remaining details are covered in `research/shell-integration.md`.
 - How do we detect "at a prompt" vs. "a program is running" reliably for each shell?
 - Completion sources and their priority: shell-native queries (e.g. PowerShell `TabExpansion2`,
   bash `compgen`), completion specs, file system, history, AI.
@@ -94,8 +95,7 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 
 - Q-010: UI framework and renderer. **Resolved (D-013): Avalonia 12 + swappable grid renderer.**
 - Q-011: VT parser and emulation core: build, port or adopt?
-  Options: (a) adopt XTerm.NET, (b) adopt libghostty-vt, (c) write our own, (d) fork XTerm.NET into
-  the repo and own it. The owner asked why a library is needed at all; discussion in progress.
+  **Provisionally resolved (D-036):** spike both engines, and fork the winner into the repo.
 - Q-012: Media pipeline for images and GIFs (video dropped, D-021).
 
 ## Round 3: feature details

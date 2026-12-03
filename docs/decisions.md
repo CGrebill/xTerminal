@@ -51,7 +51,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - Needs a completion engine with multiple sources (shell queries, completion specs, file
     system, history, AI).
   - Remote shells (ssh) without integration fall back to classic passthrough behaviour.
-  - Exact design is still open (see Q-040).
+  - Refined by D-035 (full editor at known prompts, overlay elsewhere).
 
 ## D-003: Windows is the first platform; architecture stays cross-platform
 - Date: 2026-12-03
@@ -431,3 +431,60 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   predefined 1.0 scope: the owner declares 1.0 when they judge the product good enough.
 - Consequences: Every milestone should end in a releasable, usable state, so that a release can
   be cut at any milestone boundary.
+
+## D-034: zsh is a first-class shell
+- Date: 2026-12-03
+- Status: Accepted (zsh); the rest of the shell tiering is Provisional
+- Context: The owner asked for zsh. On Windows, zsh runs inside **WSL** (a Linux distro) or under
+  **MSYS2/Cygwin**. xTerminal hosts it like any other shell.
+- Decision:
+  - **First-class** (full input editor, completion, highlighting, edge pulse): **zsh** and
+    **PowerShell 7**.
+  - **Supported** (integration marks, edge pulse, overlay completions; full editor where
+    feasible): bash (WSL, Git Bash), Windows PowerShell 5.1, fish.
+  - **Basic** (passthrough plus whatever marks we can get): cmd (no exit codes without Clink).
+- Consequences:
+  - zsh integration is injected automatically through a `ZDOTDIR` shim: a temporary
+    `.zshenv` loads our hooks, then the user's own config. Dotfiles are never edited
+    (kitty/Ghostty/VS Code approach).
+  - zsh has no clean non-interactive completion API. Completions come from **Carapace** (MIT,
+    out-of-process), plus history, the file system, the command library and AI. Matching the
+    user's own zsh completions exactly is a known gap.
+  - WSL paths must be translated (`wslpath`) for cwd reporting and clickable paths.
+  - Roadmap M2 does zsh (WSL) and PowerShell 7 first.
+
+## D-035: Input editor layering: full editor at known prompts, overlay elsewhere
+- Date: 2026-12-03
+- Status: Provisional (refines D-002, based on `research/shell-integration.md`)
+- Decision: Build the shared machinery once:
+  - integration scripts,
+  - the prompt state machine,
+  - the completion engine,
+  - the popup and ghost-text UI,
+  - PTY insertion.
+
+  Then run in one of three modes:
+  1. **Full app-owned editor** when our integration has confirmed an idle prompt in a known shell.
+  2. **Overlay mode** (completion popup and ghost text drawn over the shell's own line) when marks
+     exist but we can't own the line (e.g. ssh, nested shells).
+  3. **Plain passthrough** when there are no marks, or while a program is running or the
+     alternate screen is active.
+- Rationale: Warp-style "own the line everywhere" needs every nested and remote shell to be
+  re-bootstrapped. The layered approach keeps D-002's benefits locally and degrades
+  gracefully.
+
+## D-036: Terminal compatibility target and engine approach
+- Date: 2026-12-03
+- Status: Provisional
+- Context: The owner doesn't specifically care about vim/htop/tmux/ssh. Everyday tools (dotnet,
+  git's pager and editor, winget, Spectre.Console tools, AI CLIs) still rely on the common
+  xterm feature set.
+- Decision: Target **general xterm compatibility** (the common core plus modern extensions)
+  rather than a hand-picked program list, by adopting an existing engine instead of writing
+  one. Run the M0 spike (XTerm.NET vs. libghostty-vt behind `ITerminalEngine`). If XTerm.NET wins,
+  **fork it into the repo** (MIT) and own it, so its internals can serve command blocks, AI
+  context and the input editor.
+- Consequences:
+  - Rare-feature bugs (tmux edge cases, exotic modes) are low priority.
+  - The fork keeps XTerm.NET's MIT and upstream notices.
+  - Our own engine can replace it later, piece by piece, behind the interface.

@@ -34,15 +34,16 @@ Checked: 2026-12-03
   A new terminal should **consume all of them** and **emit OSC 633 plus OSC 133 from its own
   scripts**.
 - **Auto-injection is now the norm. Windows Terminal is the exception.** VS Code, kitty and
-  Ghostty inject their integration with no dotfile edits, using launch arguments and
-  environment variables (zsh `ZDOTDIR`, fish `XDG_DATA_DIRS`, bash `--posix`+`ENV`). iTerm2
-  3.5+ has an opt-in automatic mode. Windows Terminal still asks users to edit their
-  pwsh/cmd/bash/zsh/fish profiles by hand.
+  Ghostty inject their integration with no dotfile edits. VS Code describes its mechanism as
+  "injecting arguments and/or environment variables". kitty documents its mechanism per shell:
+  zsh via `ZDOTDIR`, fish via `XDG_DATA_DIRS`, bash via `--posix`+`ENV`. Ghostty's docs don't
+  describe its mechanism. iTerm2 3.5+ has an opt-in automatic mode. Windows Terminal still
+  asks users to edit their pwsh/cmd/bash/zsh/fish profiles by hand.
 - **Some shells now emit OSC 133 themselves.** fish 4.x emits A/B/C/D, `cmdline_url` and
-  OSC 7 natively. zsh development sources emit OSC 133 (zsh-users list, Feb 2026). PowerShell
-  7.6 and PSReadLine 2.4.5 do **not** (no evidence found), and neither do bash or cmd. cmd
-  cannot report exit codes from `PROMPT` at all. Clink (GPL-3.0) can add integration codes
-  to cmd.
+  OSC 7 natively. zsh development sources emit OSC 133 (zsh-users list, Feb 2026). For
+  PowerShell I found **nothing**: neither the 7.6 material nor the 7.7 what's-new page
+  (PSReadLine 2.4.5) mentions prompt marks. bash and cmd don't emit them either. cmd cannot
+  report exit codes from `PROMPT` at all. Clink (GPL-3.0) can add integration codes to cmd.
 - **Windows caveat: ConPTY and OSC ordering.** The long-standing bug "ConPTY pass-through
   doesn't maintain order" (terminal#8698) was closed in Aug 2024 by the ConPTY rewrite
   (PR #17510, shipped in WT 1.22). But VS Code's docs (updated 2026-12-02) still say ConPTY
@@ -54,20 +55,24 @@ Checked: 2026-12-03
   scripts for bash, zsh, fish and PowerShell that hook precmd/preexec and send JSON inside
   DCS sequences. Each block holds two grids, the alt-screen is a separate grid, and nested
   shells and ssh are "Warpified" by running a setup script in the session. Remote completions
-  run as in-band background commands. Its Windows shells are pwsh 7/5, WSL2 and Git Bash;
-  cmd support is contradictory in its own docs.
+  run as in-band background commands. Supported shells are bash, zsh, fish 3.6+ and pwsh
+  7+ on macOS and Linux; on Windows, PowerShell 7/5, WSL2 and Git Bash.
+  **"Windows Command Prompt (cmd.exe) is not currently supported."** Warp also notifies on
+  long-running commands (default threshold 30 s) and on password prompts.
 - **Most of the industry overlays the shell's own line instead of replacing it.** VS Code
   terminal IntelliSense, inshellisense (MIT, 0.1.0, 2026-11-10) and Windows Terminal's
   experimental completion menu all leave the shell in charge of the line. They read it from
   the screen using prompt marks, show a popup, and type the accepted text back into the shell.
-  Wave Terminal (Apache-2.0, v0.14.5) dropped its own input from v0.8 and works with
-  "standard terminal prompts and completions".
+  Wave Terminal (Apache-2.0, v0.14.5) says since v0.8 that it "supports your standard
+  terminal prompts and command completions". Whether it ever had an app-owned input line
+  was not verified.
 - **Completion data sources.**
   - **Fig specs** (withfig/autocomplete): MIT, 600+ tools. They are TypeScript with
     JavaScript `postProcess` and generator functions, so a .NET host needs a JS engine or a
-    translation step. They carry an `isDangerous` flag. The npm package was last published
-    2025-05; the upstream Amazon Q CLI is now unmaintained and replaced by closed-source
-    Kiro CLI.
+    translation step. Suggestions can carry an `isDangerous` flag (e.g. `rm -r/-f/-P`,
+    `git pull --rebase`). Fig used it to disable auto-execute. The npm registry's
+    last-modified date is 2025-05. The upstream Amazon Q CLI is no longer actively
+    maintained, and Amazon points users to the closed-source Kiro CLI.
   - **Carapace**: MIT, carapace-bin v1.8.5 (2026-11-23). A Go binary with a JSON
     `_carapace export` mode, PowerShell support, cmd support via Clink, and bridges to
     fish, zsh, bash, inshellisense and other completers. It is the most practical
@@ -80,8 +85,9 @@ Checked: 2026-12-03
   - tldr-pages: content is **CC BY 4.0**, which the FSF says is compatible with all GPL
     versions; attribution is required.
   - navi: Apache-2.0; its `cheats` repo is CC0.
-  - Warp workflows: Apache-2.0, but some entries are derived from StackOverflow
-    (CC BY-SA).
+  - Warp workflows: Apache-2.0. Their format has `author`/`source_url` fields and names
+    StackOverflow as an example source, so check the provenance of individual entries. I
+    didn't check any entries.
   - cheat.sh: MIT server, but it aggregates upstreams under several licences and is an
     online service, which conflicts with D-018 "local only".
 - **Implication for D-002.** An app-owned editor is achievable for *local, integrated*
@@ -247,11 +253,13 @@ All of them derive from the A/C/D marks plus timestamps. None needs extra shell 
   ([terminal#13710](https://github.com/microsoft/terminal/issues/13710)). It is probably
   superseded by ConPTY v2, but not verified.
 - **cmd.exe has no exit code** in prompt-based integration. Both Warp and VS Code leave cmd
-  out of their rich integration. Warp's docs conflict: the
-  [supported-shells page](https://docs.warp.dev/getting-started/supported-shells/) omits cmd,
-  while the
+  out of their rich integration. Warp's
+  [supported-shells page](https://docs.warp.dev/getting-started/supported-shells/) states
+  "Windows Command Prompt (cmd.exe) is not currently supported" (issue #5882). A search
+  snippet of Warp's
   [Windows Terminal migration page](https://docs.warp.dev/getting-started/migrate-to-warp/migrate-to-warp-from-windows-terminal/)
-  lists it.
+  appeared to list cmd. I didn't fetch that page, and the supported-shells page is
+  authoritative.
 - **WSL.** Paths in OSC 9;9 must be translated with `wslpath -w`. WT's zsh and fish samples
   do this.
 - **PowerShell execution policy.** VS Code notes that pwsh integration requires permission to
@@ -286,10 +294,14 @@ All of them derive from the A/C/D marks plus timestamps. None needs extra shell 
 - **Prompt.** Users choose a "Warp prompt" or "Shell (PS1)" as input type, so the user's PS1
   can be kept ([Warp docs](https://docs.warp.dev/terminal/appearance/prompt.md)). An earlier
   blog said PS1 was unsupported, so this changed over time.
-- **Interactive programs.** In Warp's agent CLI, when a command keeps running, "keystrokes
-  and pasted text are forwarded to the running process", so password prompts and REPLs work
-  as usual ([docs](https://docs.warp.dev/agents/cli/input-and-shell-commands/)). That is the
-  passthrough rule D-002 already anticipates.
+- **Interactive programs (not verified for the terminal itself).** The only statement I found
+  is from Warp's separate *Agent CLI* product. A search summary of its docs says input to a
+  still-running command is forwarded to that process, so password prompts and REPLs work
+  ([docs](https://docs.warp.dev/agents/cli/input-and-shell-commands/)). The alt-screen grid
+  (above) covers full-screen TUIs. I found no Warp terminal doc on how line-mode interactive
+  programs (password prompts, `python`, `read`) receive keystrokes. The terminal does offer
+  notifications for long-running commands and password prompts (`long_running_threshold`,
+  default 30 s) ([docs export](https://docs.warp.dev/_llms-txt/terminal.txt)).
 - **Nested shells and SSH ("Warpify").**
   - Recognised commands include `bash`/`zsh`/`fish`, `docker`/`podman exec|run`,
     `poetry shell`, `wsl`, `gcloud compute ssh` and others. Users can add regexes or a
@@ -315,11 +327,10 @@ All of them derive from the A/C/D marks plus timestamps. None needs extra shell 
 - Since v0.8 it presents itself as working with "your standard terminal prompts and command
   completions… with all shells"
   ([v0.8 post](https://blog.waveterm.dev/introducing-the-new-wave-terminal-v08)). That
-  points to shell-owned input with its own block/layout UI; v0.7 had its own command input,
-  as I recall. v0.14 added durable SSH sessions
+  suggests shell-owned input with its own block/layout UI. The post does not say whether v0.7
+  had an app-owned command input; that is **not verified**. v0.14 added durable SSH sessions
   ([release notes](https://docs.waveterm.dev/releasenotes)).
 - Integration uses `OSC 16162` plus OSC 7 (see §1.4).
-- **Takeaway:** Wave moved *away* from an app-owned input line.
 
 #### 4.3 VS Code terminal IntelliSense (overlay on shell-owned input)
 
@@ -375,10 +386,10 @@ All of them derive from the A/C/D marks plus timestamps. None needs extra shell 
   **MIT** ("Copyright (c) 2021 Hercules Labs Inc. (Fig)",
   [LICENSE](https://raw.githubusercontent.com/withfig/autocomplete/master/LICENSE)).
   - No archive notice; about 4,900 commits.
-  - npm `@withfig/autocomplete` latest is 2.692.3 (ISC in npm metadata), last published
-    **2025-05-05**.
-  - `@withfig/autocomplete-types` 1.31.0 was last published 2024-05.
-  - **Activity has slowed.** Commit dates were not verified.
+  - npm `@withfig/autocomplete` latest is 2.692.3 (ISC in npm metadata). The registry's
+    "modified" timestamp is **2025-05-05**.
+  - `@withfig/autocomplete-types` 1.31.0 has a registry "modified" timestamp of 2024-05.
+  - **Activity appears to have slowed.** Commit dates were not verified.
 - **Format.** Specs are **TypeScript modules** compiled to JS. They are declarative trees of
   subcommands, options and args, *plus* code:
   - generators with `script: [...]` (a command to run) and `postProcess: (out) => …`

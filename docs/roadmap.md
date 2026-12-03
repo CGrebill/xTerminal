@@ -23,9 +23,10 @@
 - Benchmark harness and VT conformance tests in CI.
 
 ## M2: Shell integration and the input editor
-- Automatic shell-integration injection (PowerShell first, then cmd, Git Bash, WSL).
-- App-owned input editor: standard keys, multi-line, syntax highlighting, completion engine,
-  ghost text; passthrough for running programs.
+- Automatic shell-integration injection: zsh (WSL) and PowerShell 7 first (D-034), then bash, Windows PowerShell, fish, cmd.
+- Input editor (D-035): full app-owned editor at known prompts, overlay mode elsewhere, and
+  passthrough for running programs. Standard keys, multi-line, syntax highlighting, completion
+  engine (Carapace for zsh/bash), ghost text.
 - Edge pulse and status effects; output decorations (errors, paths, URLs, stack traces).
 
 ## M3: Developer features
