@@ -34,8 +34,8 @@ in either mode (D-016).
 
 - **P-01:** **Resolved (D-058):** one shared AI Chat.
 - **P-02:** **Resolved (D-059):** the Activity panel is added.
-- **P-03:** System Monitor: one panel with all graphs, or allow a separate small panel per metric
-  (handy as HUD widgets)? Proposed: both. One panel, plus a "pop out this graph" action.
+- **P-03:** **Resolved:** System Monitor is one panel with all graphs, plus a "pop out this
+  graph" action that opens a single-metric panel (handy as a HUD widget).
 
 ## Panel contract (summary, details in `architecture.md`)
 
