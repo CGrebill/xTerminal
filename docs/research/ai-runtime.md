@@ -186,8 +186,17 @@ date taken from the URL and search snippet, page not fetched).
 
 **Windows-only, confirmed.** Every doc page is Windows-scoped. The NuGet package's licence
 (`Microsoft.Windows.AI.MachineLearning`, Microsoft Software License Terms, requires acceptance)
-grants use "**solely for use on Windows**". It also forbids distributing it in a way that would
-subject it to a copyleft licence, which matters if xTerminal itself becomes GPL. Source:
+grants use "**solely for use on Windows**". Two distribution clauses matter if xTerminal is
+GPL-licensed (fact-checked 2026-12-03, wording quoted from section 5):
+- 5(b)(ii): for distributable code you must "require distributors and external end users to agree
+  to terms that protect it and Microsoft at least as much as this agreement".
+- 5(c)(ii): you may not "modify or distribute the source code of any distributable code so that
+  any part of it becomes subject to any license that requires that the distributable code ... be
+  disclosed or distributed in source code form".
+
+Clause 5(c)(ii) is narrower than a blanket ban on copyleft. Whether bundling it is compatible with
+GPLv3 (including the system-library exception for framework-dependent deployment) is a legal
+question this research does not answer. Source:
 `license.txt` inside the 2.6.93 nupkg from
 [nuget.org/packages/Microsoft.Windows.AI.MachineLearning](https://www.nuget.org/packages/Microsoft.Windows.AI.MachineLearning).
 
@@ -407,8 +416,8 @@ trim-safe; untested; a spike is needed.**
 - **Client:** **OllamaSharp** 5.5.2 (2026-11-05). It implements `IChatClient` and
   `IEmbeddingGenerator`, and has "Opt-in support for Native AOT" (pass a custom
   `JsonSerializerContext`) ([nuget](https://www.nuget.org/packages/OllamaSharp)). Its assemblies
-  carry no `IsTrimmable` metadata. Its licence was not shown on the NuGet page (believed MIT; not
-  verified).
+  carry no `IsTrimmable` metadata. Licence: **MIT** (the `LICENSE` file inside the 5.5.2 nupkg,
+  checked 2026-12-03).
 - **Pros:** no native inference code in xTerminal; GPU support (CUDA/ROCm/Metal/Vulkan) is Ollama's
   problem; the model is shared with the user's other tools; **NativeAOT-neutral** (HTTP only).
 - **Cons:** the user must install and run Ollama; there is a daemon and a port; and it is not
@@ -454,7 +463,7 @@ from the terminal UI process.
 | **ONNX Runtime GenAI** (CPU/CUDA) | win-x64/arm64, linux-x64/arm64, osx-arm64 (no osx-x64), iOS, Android | Not declared trimmable; untested | MIT | 0.20.0 (2026-11-14), frequent releases, still 0.x | Runtime has `gemma4*` model types. CPU vs CUDA vs WinML packages are mutually exclusive. macOS GPU path unclear. |
 | **LLamaSharp** (llama.cpp) | win-x64/arm64, linux-x64/arm64/musl, osx-arm64 (Metal), osx-x64 | Not declared trimmable; untested | MIT | 0.30.0 (2026-10-17); Gemma 4 since 0.27.0 | Most direct Gemma 4 GGUF route (Google QAT Q4_0 3.35 GB + 0.99 GB mmproj; Unsloth Q4_K_M 3.11 GB). CUDA12/13, Vulkan backends. Lags upstream llama.cpp. |
 | **Foundry Local SDK** | Windows x64/ARM64 (via Windows ML), Linux x64/ARM64 (CPU; CUDA via extra pkgs), macOS arm64 (WebGPU/Metal) | SDK assembly is `IsTrimmable`; runtime is native. Untested. | MIT (SDK and runtime nupkgs) | 2.5.0 (2026-11-17); GA April 2026 | In-process; uses Windows ML on Windows (separate `.WinML` package discontinued after 1.2.4). Catalog with automatic hardware-variant selection, optional REST. Gemma 4 not confirmed in catalog. Model source is Microsoft's catalog. |
-| **Ollama + OllamaSharp** | Ollama: Windows, macOS, Linux | Yes in effect: out-of-process HTTP; OllamaSharp "opt-in Native AOT" | Ollama MIT (not re-verified); OllamaSharp believed MIT | Ollama ~0.40.x (Nov 2026, unverified); OllamaSharp 5.5.2 (2026-11-05) | `gemma4:e2b` 4.6 GB ready to pull. Requires user-installed daemon. |
+| **Ollama + OllamaSharp** | Ollama: Windows, macOS, Linux | Yes in effect: out-of-process HTTP; OllamaSharp "opt-in Native AOT" | Ollama MIT; OllamaSharp MIT (both checked 2026-12-03) | Ollama ~0.40.x (Nov 2026, unverified); OllamaSharp 5.5.2 (2026-11-05) | `gemma4:e2b` 4.6 GB ready to pull. Requires user-installed daemon. |
 | **Microsoft.Extensions.AI** (abstraction) | All | `IsTrimmable`; net11.0 build | MIT | 11.0.1 (2026-11-21) | The seam all of the above plug into. |
 
 ## Implications for the design
