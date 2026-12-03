@@ -85,7 +85,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Date: 2026-12-03
 - Status: Accepted
 - Decision: The repo and code are public, with the goal of other people using xTerminal.
-- Open: licence (Q-032), governance and contribution model.
+- Licence: GPL-3.0 (D-011). Still open: governance and contribution model.
 - Consequences: Every dependency's licence must be compatible with the chosen licence and with
   redistribution (e.g. FFmpeg LGPL/GPL builds, model licence terms if a model is bundled).
 
@@ -122,3 +122,46 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - **Wanted, lower priority:** C# inside the terminal (REPL session type, C# scripts as custom
     commands).
   - Diagnostics/tools and the IDE door: unranked; the IDE door is covered structurally by D-007.
+
+## D-010: AI runtime: llama.cpp (via LLamaSharp) with GGUF models first
+- Date: 2026-12-03
+- Status: Accepted (to be validated by a benchmark spike)
+- Context: Q-043, `research/ai-runtime.md`. Google ships an official Gemma 4 E2B GGUF; there is
+  no official ONNX build in the layout Windows ML / ONNX Runtime GenAI needs.
+- Options considered: (A) Windows ML / ONNX first, (B) llama.cpp / GGUF first, (C) Ollama only.
+- Decision: (B). The default backend is LLamaSharp (MIT) with Gemma 4 E2B-it GGUF (Apache 2.0),
+  behind `Microsoft.Extensions.AI.IChatClient`.
+- Rationale:
+  - Gemma 4 works today with no conversion.
+  - It's cross-platform (CUDA, Vulkan and Metal backends).
+  - llama.cpp has grammar/JSON-constrained output, prompt caching and speculative decoding.
+  - Its MIT licence fits GPL-3.0.
+- Consequences:
+  - No NPU acceleration for now.
+  - Windows ML can be added later as another backend, via its experimental GGUF API, reusing the
+    same model file. Its licence must first be checked for compatibility with GPL distribution.
+  - Ollama and OpenAI-compatible endpoints can be optional backends through the same interface.
+  - Models are downloaded on demand, not bundled.
+  - LLamaSharp lags upstream llama.cpp by weeks to months.
+
+## D-011: Licence: GPL-3.0
+- Date: 2026-12-03
+- Status: Accepted
+- Options considered: PolyForm Noncommercial (not open source; would bar use at work),
+  GPL-3.0, MPL-2.0, MIT/Apache-2.0.
+- Decision: GPL-3.0. `LICENSE` holds the canonical text.
+- Consequences:
+  - Every dependency must be GPL-3.0-compatible. MIT, BSD and Apache-2.0 are fine.
+  - Proprietary redistributables (e.g. Windows ML's self-contained runtime) need review before
+    bundling.
+  - Outside contributions are locked to GPL-3.0 unless a CLA is used. Decide before accepting
+    contributions if the owner wants to embed the core in a differently-licensed IDE later
+    (Q-035).
+
+## D-012: AI-run commands need approval unless known safe
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: The AI may run commands classified as safe (read-only) without asking. Anything else
+  needs explicit user approval. Destructive commands always need approval, whatever the settings.
+- Open: how commands are classified as safe (allowlist, per-shell rules, a parser, user-editable
+  rules) is Q-042.

@@ -65,10 +65,12 @@ library that other .NET apps can host?
 **Resolved (D-009, provisional).**
 
 ### Q-042: When may the AI run commands?
-Options: always ask; ask unless the command is on an allowlist or classified read-only; a
+**Policy resolved (D-012):** approval needed unless known safe. Still open: how "safe" is
+decided. Options considered: always ask; ask unless the command is on an allowlist or classified read-only; a
 per-session "auto" mode; never for destructive commands (rm, git push --force, format, ...).
 
 ### Q-043: AI model format and first backend
+**Resolved (D-010):** llama.cpp / GGUF first. Still open: the owner's hardware, for the benchmark spike.
 From `research/ai-runtime.md`:
 - **(A) Windows ML first.** ONNX model via ONNX Runtime GenAI on Windows ML. Gets NPU access and
   vendor GPU providers. The catch: no official Gemma 4 E2B ONNX build in the right layout exists,
@@ -105,6 +107,8 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 - Q-030: Performance targets (startup time, input latency, throughput, memory).
 - Q-031: Testing strategy (VT conformance, e.g. vttest/esctest; rendering snapshots).
 - Q-032: Licence, distribution and updates (installer, winget, Homebrew, packages).
+  **Licence resolved (D-011): GPL-3.0.** Distribution and updates are still open. Background
+  for the licence choice:
   Owner is considering **PolyForm Noncommercial** or **GPL-3.0**. Known interactions:
   - PolyForm NC isn't an OSI open-source licence. Using xTerminal for work at a company would be
     commercial use and not permitted, which matters for a developer tool. It would also change D-006
@@ -115,5 +119,7 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
   - Either way: the owner can relicense their own code later, but outside contributions are
     locked to the chosen licence unless contributors sign a CLA. This matters for embedding the core
     into the owner's future IDE under different terms.
+- Q-035: Contributions: CLA or not? This affects whether the owner can later relicense the core
+  for their IDE.
 - Q-033: Accessibility (screen readers, high contrast, font scaling).
 - Q-034: Security (escape-sequence injection, extension permissions, AI data stays local).
