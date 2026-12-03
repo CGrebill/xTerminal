@@ -871,3 +871,22 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     utilisation), DXGI (VRAM), and WMI/registry (system info), behind interfaces so other OSes
     can be added (D-003).
   - Candidate editor component: AvaloniaEdit (MIT); licence and maintenance to verify.
+
+## D-060: Android is a "someday" goal; keep the architecture ready for it
+- Date: 2026-12-03
+- Status: Accepted (as a non-goal for now, with architecture constraints)
+- Context: The owner would like an Android version eventually ("would be cool", not needed).
+- Decision: No Android work is scheduled. The architecture must not rule it out:
+  - The core (command model, parser, execution engine, results, settings, AI abstraction)
+    stays UI-free and free of Windows-only APIs.
+  - OS-specific services (process hosting, file system specials, elevation, system info,
+    resource monitoring, tray/HUD windows) stay behind interfaces (D-003, D-048).
+  - Commands declare which platforms they support, so a platform without, say, external
+    processes simply doesn't offer those commands.
+- Possible shapes, to decide later:
+  1. **Android edition:** Avalonia runs on Android. Native C# commands, AI and results work.
+     Running external programs (git CLI, dotnet) doesn't, because of the Android sandbox.
+     File access is limited to what Android grants. Tiled mode adapts to phone and tablet.
+  2. **Companion app:** the phone connects to desktop xTerminal through the JSON-RPC control API
+     (D-007, D-030). It can watch Activity, get finished-build notifications, approve AI
+     requests and run commands remotely. Cheaper and arguably more useful.
