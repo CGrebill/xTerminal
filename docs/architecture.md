@@ -25,9 +25,9 @@ the Design rationale.
   the VT items of D-038) are used only for the parts D-044 leaves standing. Proposed rewordings are
   in section 11.3.
 - **Accepted decisions that conflict with each other** are never settled here; they are raised as
-  open questions (for example D-023 AI ghost text vs. D-063, AQ-71).
+  open questions (for example D-023 AI ghost text vs. D-063, AQ-68).
 - Section 14 lists **opportunities**: ideas that fit the vision but no decision requires. None of
-  the design depends on them (AQ-74).
+  the design depends on them (AQ-69).
 - **No PTY, ConPTY, VT/ANSI emulation, character grid or hosted shell appears anywhere in this
   design, not even as a hidden fallback (D-044).** Captured programs get text normalisation only:
   every escape sequence is dropped, never interpreted.
@@ -205,22 +205,22 @@ decision for part of it.
 
 | Assembly | Kind | Boundary | Contents | Status |
 | --- | --- | --- | --- | --- |
-| `XTerminal.Extensibility` | **Public plugin API**, UI-free | P, U | Attributes, `ICommand`, `Command<TItem>`, `CommandContext`, `IResultWriter`, core item records, `IValueType<T>`, completion contracts, `IEffects`, `IUndoAction`, `IProcessRunner`, `IUserInteraction`, `IModule`, settings-section contracts, the `IAssistant` facade, the public platform seams modules consume (2.5). Depends only on the BCL and `Microsoft.Extensions.*.Abstractions`. | Decided (D-032: separate API package); name Proposed (AQ-02) |
-| `XTerminal.Extensibility.UI` | **Public plugin API**, Avalonia | P | `IPanel`, `IResultView`, `IStatusItem`, `IItemTransfer`, theme-token access. Only plugins that draw UI reference it. | Proposed (AQ-02) |
-| `XTerminal.Protocol` | **Public wire contract** | P, U | JSON-RPC DTOs and JSON Schema for `xtp/1`. No dependency on the rest of xTerminal, so an IDE or any .NET client can use it alone. | Decided (D-030: versioned protocol); name Proposed (AQ-02) |
-| `XTerminal.Core` | Internal, **embeddable core**, OS-neutral | U | Language (tokenizer, candidates, binder, alias matcher, completion orchestration, token classes), registry, runner, safety policy, effects service, undo journal, sessions, blocks and activity feed, status stream, prompt service, history, settings and settings registry, change feed, pack loader, module and plugin host, panel layout **model** (no controls), the OS-neutral process layer (contracts, output text pipeline, program profiles, environment composition), `CommandHost` builder. | Decided (D-007, D-060: UI-free, OS-neutral core); split Proposed (AQ-01) |
+| `XTerminal.Extensibility` | **Public plugin API**, UI-free | P, U | Attributes, `ICommand`, `Command<TItem>`, `CommandContext`, `IResultWriter`, core item records, `IValueType<T>`, completion contracts, `IEffects`, `IUndoAction`, `IProcessRunner`, `IUserInteraction`, `IModule`, settings-section contracts, the `IAssistant` facade, the public platform seams modules consume (2.5). Depends only on the BCL and `Microsoft.Extensions.*.Abstractions`. | Decided (D-032: separate API package); name Proposed - needs owner decision (AQ-02) |
+| `XTerminal.Extensibility.UI` | **Public plugin API**, Avalonia | P | `IPanel`, `IResultView`, `IStatusItem`, `IItemTransfer`, theme-token access. Only plugins that draw UI reference it. | Proposed - needs owner decision (AQ-02) |
+| `XTerminal.Protocol` | **Public wire contract** | P, U | JSON-RPC DTOs and JSON Schema for `xtp/1`. No dependency on the rest of xTerminal, so an IDE or any .NET client can use it alone. | Decided (D-030: versioned protocol); name Proposed - needs owner decision (AQ-02) |
+| `XTerminal.Core` | Internal, **embeddable core**, OS-neutral | U | Language (tokenizer, candidates, binder, alias matcher, completion orchestration, token classes), registry, runner, safety policy, effects service, undo journal, sessions, blocks and activity feed, status stream, prompt service, history, settings and settings registry, change feed, pack loader, module and plugin host, panel layout **model** (no controls), the OS-neutral process layer (contracts, output text pipeline, program profiles, environment composition), `CommandHost` builder. | Decided (D-007, D-060: UI-free, OS-neutral core); split Proposed - needs owner decision (AQ-01) |
 | `XTerminal.Platform.Windows` | Internal, `net11.0-windows` | U, T | The Windows implementations of the seams in 2.5: process launcher (`CreateNoWindow`, job objects, ctrl-signal), environment source, Recycle Bin, `CopyFile2`, known folders, shell open, clipboard, file-error explainer, elevation launcher, PDH, DXGI and WMI sources, tray icon, global hotkey, window placement. The only place with Win32 P/Invoke. | Decided (D-003, D-060: OS services behind interfaces) |
-| `XTerminal.Scripting` | Internal, lazy | L | Roslyn compilation, banned-API check, compile cache, collectible load contexts | Proposed (AQ-35) |
-| `XTerminal.Ai` | Internal, UI-free | U, D | The one AI harness (D-062): orchestrator, context builder, command shortlist, the five tools, approval bridge, request queue, conversation store, model manager, MCP client | Decided (D-010, D-062: one harness); assembly Proposed (AQ-01) |
+| `XTerminal.Scripting` | Internal, lazy | L | Roslyn compilation, banned-API check, compile cache, collectible load contexts | Proposed - needs owner decision (AQ-35) |
+| `XTerminal.Ai` | Internal, UI-free | U, D | The one AI harness (D-062): orchestrator, context builder, command shortlist, the five tools, approval bridge, request queue, conversation store, model manager, MCP client | Decided (D-010, D-062: one harness); assembly Proposed - needs owner decision (AQ-01) |
 | `XTerminal.Ai.LlamaSharp` | Internal backend, lazy | L | LLamaSharp `IChatClient` backend and llama.cpp native payloads. Never loaded when AI is off (D-004). | Decided (D-010) |
-| `XTerminal.Rpc` | Internal, UI-free | U, D | `xtp/1` server and client: out-of-process extensions, IDE control API, MCP server adapter, permission manager | Decided (D-007, D-030: one protocol for both); library and wire shape Proposed (AQ-58) |
+| `XTerminal.Rpc` | Internal, UI-free | U, D | `xtp/1` server and client: out-of-process extensions, IDE control API, MCP server adapter, permission manager | Decided (D-007, D-030: one protocol for both); library and wire shape Proposed - needs owner decision (AQ-58) |
 | `XTerminal.Modules` | Built-in modules, UI-free | U | Namespaces, one `IModule` each: Core commands (`Navigate`, `Set Environment`, `Undo`, `Help`, `Run`, history, library and alias commands, `Set Setting`, diagnostics), Files, Git, DotNet, NuGet, Editor (document model and `IEditorService`), System (`Show System Info`, `Show Resource Usage`), Assistant commands, Docs (index and `Help`). References only `Extensibility`. | Decided (D-032, D-046: built-ins are modules on the plugin API, each wrapper its own module) |
 | `XTerminal.Modules.UI` | Built-in module UI | n/a | Panels and views of the modules above: Files, Git, .NET Project, Problems, Test Results, Editor, Diff, System Monitor, System Info, AI Chat, Docs, Command Index; status items. References only `Extensibility.UI` and `Extensibility`. | Decided (D-032: AI chat and other built-in panels on the plugin API) |
 | `XTerminal.UI` | Host infrastructure, Avalonia 12 | n/a | Panel hosts (Tiled, HUD), Console (block list, input editor, strip, running tray), palette, Settings panel host, Notifications and Activity panels, status bar, pulse overlay, themes, built-in core item views. These are the explicit exceptions to rule 1 in 2.3. | Decided (D-013, D-055) |
-| `XTerminal.App` (`xTerminal.exe`) | Executable | composition root | Startup, single instance (5.1), DI wiring, plugin, script and extension discovery, crash recovery (10.9) | Proposed (AQ-19) |
-| `XTerminal.MSBuild.Logger.dll` | Loaded by the user's MSBuild | T | Custom `-logger:` forwarding build events as JSON lines over a pipe. References nothing of ours. | Proposed (AQ-29); spike S-07 |
-| `xterminal-askpass.exe`, `xterminal-bridge.exe` | Helper exes, NativeAOT, one project published twice | X, T | Askpass prints the user's answer to a prompt (git, ssh). Bridge modes: `edit` (git editor), `ctrl-signal`, `hold`, `mcp`. They share a source-linked message file with the app, not an assembly. | Proposed (AQ-24) |
-| `xterminal-elevated.exe` | Elevated helper, NativeAOT | X, T | Fixed catalog of privileged operations (D-052) | Decided (D-052); catalog Proposed (AQ-25) |
+| `XTerminal.App` (`xTerminal.exe`) | Executable | composition root | Startup, single instance (5.1), DI wiring, plugin, script and extension discovery, crash recovery (10.9) | Proposed - needs owner decision (AQ-19) |
+| `XTerminal.MSBuild.Logger.dll` | Loaded by the user's MSBuild | T | Custom `-logger:` forwarding build events as JSON lines over a pipe. References nothing of ours. | Proposed - needs owner decision (AQ-29); spike S-07 |
+| `xterminal-askpass.exe`, `xterminal-bridge.exe` | Helper exes, NativeAOT, one project published twice | X, T | Askpass prints the user's answer to a prompt (git, ssh). Bridge modes: `edit` (git editor), `ctrl-signal`, `hold`, `mcp`. They share a source-linked message file with the app, not an assembly. | Proposed - needs owner decision (AQ-24) |
+| `xterminal-elevated.exe` | Elevated helper, NativeAOT | X, T | Fixed catalog of privileged operations (D-052) | Decided (D-052); catalog Proposed - needs owner decision (AQ-25) |
 
 NativeAOT for sub-components is allowed by D-005.
 
@@ -444,8 +444,8 @@ public interface IResultWriter                 // thread-safe; callable from cal
 | Built-in value types | `Text`, `Secret`, `Number`, `Size` (`10 MB`), `Duration` (`2 days`), `Date`, `Bool`, `Choice<TEnum>`, `FilePath`, `FolderPath`, `FileOrFolder`, `PathPattern`, `Url`, `CommandRef`. Modules add `Branch`, `Commit`, `Remote`, `Stash`, `ProjectPath`, `PackageId`, `PackageVersion`, `TargetFramework`, `TestFilter`. | Proposed - needs owner decision (AQ-03) |
 | Validation | Synchronous `Parse` while typing; async checks (path exists, branch exists) run during the strip update and again before running. `[MustExist]`, `[MustNotExist]`, range attributes, and `IValidatableCommand` for cross-parameter rules. | Proposed - needs owner decision (AQ-03) |
 | Sensitive values | The `Secret` value type, or `[Sensitive]` on any parameter: redacted in history, logs, session restore and AI context (section 10.4). | Proposed - needs owner decision (AQ-50) |
-| Culture | Canonical text, `Format` and `Parse` are **culture-invariant** (`1.5 MB`, ISO dates), because canonical text is stored in history, the library, the journal and AI output and must parse on any machine. The strip and views show the user's culture (`1,5 MB` on de-DE); JSON, RPC and AI context use invariant forms. | Proposed - needs owner decision (AQ-67) |
-| Expansion in path values | `FilePath`, `FolderPath` and `PathPattern` could expand `%VAR%` and a leading `~` while binding, always showing the expanded value in the strip. Not designed in until AQ-63 decides it; today expansion happens only inside `Run` arguments (4.1). | Proposed - needs owner decision (AQ-63) |
+| Culture | Canonical text, `Format` and `Parse` are **culture-invariant** (`1.5 MB`, ISO dates), because canonical text is stored in history, the library, the journal and AI output and must parse on any machine. The strip and views show the user's culture (`1,5 MB` on de-DE); JSON, RPC and AI context use invariant forms. | Proposed - needs owner decision (AQ-64) |
+| Expansion in path values | `FilePath`, `FolderPath` and `PathPattern` could expand `%VAR%` and a leading `~` while binding, always showing the expanded value in the strip. Not designed in until AQ-61 decides it; today expansion happens only inside `Run` arguments (4.1). | Proposed - needs owner decision (AQ-61) |
 
 ```csharp
 public interface IValueType<T>
@@ -752,7 +752,7 @@ unparsed      = anything with no runnable candidate → chooser from the search 
 | Option words | Bare whole words (`Overwrite`, `IncludeHidden`, `Permanently`). Valued options take the next value: `Depth 3`. No dashes, no single letters (D-045). | Decided (D-045); valued form Proposed - needs owner decision (AQ-07) |
 | Quoting | Double quotes only; `""` inside is a literal quote. No backslash escapes, so Windows paths stay literal. **A quoted token is always a literal value**, never a keyword. | Proposed - needs owner decision (AQ-07) |
 | Keyword beats value | A bare word matching a keyword of the candidate's frame (option, role, command word such as `Up`) is that keyword. To pass it as a value, quote it or give a path form: `Navigate "Up"`, `Navigate .\Up`. | Proposed - needs owner decision (AQ-07) |
-| Globbing, variables | No implicit globbing: `*.cs` is a `PathPattern` only for parameters that accept patterns. No environment-variable expansion except inside `Run` arguments; expansion in path values is open (AQ-63). Special words cover the common cases. | Proposed - needs owner decision (AQ-07) |
+| Globbing, variables | No implicit globbing: `*.cs` is a `PathPattern` only for parameters that accept patterns. No environment-variable expansion except inside `Run` arguments; expansion in path values is open (AQ-61). Special words cover the common cases. | Proposed - needs owner decision (AQ-07) |
 | `Run` arguments | Everything after the program token is raw text, split with the Windows argv rules (`CommandLineToArgvW`) into `ArgumentList`, because that is how the target program reads it, so pasted `git commit -m "fix \"x\""` and `dotnet test --filter "Name~A\|B"` behave as they do elsewhere. The strip shows the resulting argv as one chip per argument before anything runs. Single quotes are not quotes on Windows; when the tail contains them, the strip warns. | Proposed - needs owner decision (AQ-07) |
 | Sequencing, pipes | None. No `;`, `&&` or `\|`; `\|` stays reserved (D-047, N-07). | Decided (D-047); pipes Proposed - needs owner decision (AQ-11) |
 | Abbreviations | Prefixes and fuzzy matches feed completion only. Running needs whole words or an alias. | Proposed - needs owner decision (AQ-08) |
@@ -886,6 +886,7 @@ cmd, PowerShell and Unix shell spellings), plugin packs, and the user's **My Ali
 | Teaching never rewrites text under the user's fingers; ghost text may suggest the descriptive form. | Proposed - needs owner decision (AQ-10) |
 | Aliases reference command ids, so renames don't break them. | Proposed - needs owner decision (AQ-03) |
 | Managed with `New Alias gs "Show Changes"`, `Remove Alias gs`, `Show Aliases`, the "Make alias" action on any block, and Settings → Aliases. | Proposed - needs owner decision (AQ-48) |
+| Spellings an alias can't express: a greedy final path for `Navigate` only (`cd Program Files` binds one path, shown in the strip), an explicit, never auto-run `Run cmd /d /c <line>` candidate in the chooser for unmapped cmd built-ins (a one-shot captured child process, not a hosted shell, D-044), and an offer to join pasted lines that end in `\`, `^` or a backtick. | Proposed - needs owner decision (AQ-62) |
 
 ### 4.6 Completion
 
@@ -949,7 +950,7 @@ This is the main defence against "easy to read, hard to write".
 | Keys | Arrows, Ctrl+arrows, Home/End, Shift selection, Ctrl+Z. No vi/emacs modes; keybindings come from the registry so keymaps stay possible. | Decided (D-023) |
 | Enter / Shift+Enter | Enter runs or opens the chooser. Shift+Enter inserts a newline **within one command** (multi-line quoted values such as commit messages). | Decided (D-023); semantics Proposed - needs owner decision (AQ-12) |
 | Paste of several command lines | Not run as a sequence. Offers "Create script command from these lines" (D-047). | Proposed - needs owner decision (AQ-12) |
-| Ghost text | History first (prefix match, weighted by the same Here), then library. Accept with → (or Tab when no menu is open). AI ghost text is not designed in: D-023 asks for it, D-063 says the model is never called automatically (AQ-71). | Decided (D-023) for history; AI part open (AQ-71) |
+| Ghost text | History first (prefix match, weighted by the same Here), then library. Accept with → (or Tab when no menu is open). AI ghost text is not designed in: D-023 asks for it, D-063 says the model is never called automatically (AQ-68). | Decided (D-023) for history; AI part Proposed - needs owner decision (AQ-68) |
 | History keys | Up/Down when single-line with no menu: this Console first, then global. Ctrl+R opens history search in the palette component. | Proposed - needs owner decision (AQ-43) |
 | Here chip | Breadcrumb left of the input; clicking a segment runs `Navigate <segment>` as a block. | Proposed - needs owner decision (AQ-08) |
 | `?` and unparsed text | A leading `?` sends the line to the AI, which fills the input; it never runs anything from here (D-063). Unparsed text without `?` opens the index chooser (4.3). | Decided (D-063); chooser Proposed - needs owner decision (AQ-13) |
@@ -979,7 +980,7 @@ flowchart TB
 
 | Decision point | Design | Status |
 | --- | --- | --- |
-| Process model | One app process per data folder. A second launch, "Open xTerminal here" (`--here <path>`) or a standalone Editor launch (AQ-60) forwards over the **instance channel** to the running instance and exits. One writer for history, journal and session stores. | Proposed - needs owner decision (AQ-19) |
+| Process model | One app process per data folder. A second launch, "Open xTerminal here" (`--here <path>`) or a standalone Editor launch (AQ-59) forwards over the **instance channel** to the running instance and exits. One writer for history, journal and session stores. | Proposed - needs owner decision (AQ-19) |
 | Instance channel | Always on and separate from the control API (which is off by default, 9.4). Its pipe and mutex names derive from a hash of the absolute data-folder path, so a dev build with another data folder is another instance. Current-user ACL, `FILE_FLAG_FIRST_PIPE_INSTANCE`, exactly one message: `open { here, args }`. The running instance also holds an exclusive lock on `data\run\instance.lock`; a process that can't take the lock never writes shared stores. If forwarding gets no answer within about 2 s, the new process says "Another xTerminal is not responding" and offers Wait, Start read-only or End it. | Proposed - needs owner decision (AQ-19) |
 | Session vs panel | A session is the state behind a Console (D-057). A layout may hold none, one or several Consoles (D-055). Each session has its own name, Here (D-053) and AI visibility scope (D-038). "Per tab" in D-038 and D-053 is read as "per Console" (AQ-14). | Proposed - needs owner decision (AQ-14) |
 | Console names | Every session has a user-visible, renameable name (default: the folder name of its first Here, made unique). The AI Chat uses it to bring other Consoles into context ("in the Logs console...", D-058); RPC and history show it. | Decided (D-058: Consoles referenced by name); naming rule Proposed - needs owner decision (AQ-54) |
@@ -1107,7 +1108,7 @@ Status: Decided (D-050: parallel commands); rules Proposed - needs owner decisio
 | Ctrl+C with no selection, or a block's Stop button | Stops the **focused** block if it is running: cancels `ct` and starts the process ladder (section 7.6). Never "the newest running block": a mis-aimed copy must not kill a long build. | Proposed - needs owner decision (AQ-18) |
 | Second Ctrl+C or Stop | External: escalates at once to job termination. In-process: after 5 s the block offers **Abandon**: detached, marked Cancelled, warning logged (threads can't be killed safely). | Proposed - needs owner decision (AQ-18) |
 | `Stop All` | Stops everything in the Console | Proposed - needs owner decision (AQ-18) |
-| Close a Console or exit with running blocks | Confirm, then cancel all; per-command jobs end attached children (7.3); detached and separate-window programs follow AQ-62 | Proposed - needs owner decision (AQ-18) |
+| Close a Console or exit with running blocks | Confirm, then cancel all; per-command jobs end attached children (7.3); detached and separate-window programs follow AQ-60 | Proposed - needs owner decision (AQ-18) |
 
 ### 5.6 Error model
 
@@ -1286,7 +1287,7 @@ flowchart TB
 | Layouts | Saved and named; switching mode or layout keeps every panel's state, including running commands (state lives in Core). | Decided (D-055) |
 | Classic look | The default Tiled layout: one Console with a side panel (the mock-up). | Decided (D-055) |
 | HUD windows | One borderless top-level window per panel: **always on top by default** (D-057), opacity, snap to screen edges and to each other, per-monitor placement. | Decided (D-055, D-057) |
-| HUD hotkey | **Ctrl+`** shows or hides the whole HUD (D-057). Registered through `IGlobalHotkey` only while HUD mode is on. If another app already holds it, a notification says so and offers "Change hotkey" (a normal setting). | Decided (D-057) for the key; registration and conflicts Proposed - needs owner decision (AQ-68) |
+| HUD hotkey | **Ctrl+`** shows or hides the whole HUD (D-057). Registered through `IGlobalHotkey` only while HUD mode is on. If another app already holds it, a notification says so and offers "Change hotkey" (a normal setting). | Decided (D-057) for the key; registration and conflicts Proposed - needs owner decision (AQ-65) |
 | HUD tray | HUD mode lives in a **tray icon, no taskbar button** (D-057). Tray menu: Show/Hide HUD, Switch Layout, Switch to Tiled, Exit. The tray icon also carries an attention state (6.6). | Decided (D-057); menu Proposed - needs owner decision (AQ-37) |
 | HUD rendering | HUD windows always use the composition rendering mode: tint-only see-through in Performance, desktop blur in Glass. Whether that mode is per process or per window, and its latency cost, are measured by spike S-08 before this is settled. | Proposed - needs owner decision (AQ-37) |
 | Status items in HUD | Shown in the Activity panel header; there is no separate status panel. | Proposed - needs owner decision (AQ-37) |
@@ -1327,7 +1328,7 @@ the AI and scripts get the same data from `Show Activity`, `Show Resource Usage`
 | Pulse configuration | Per event: enable, colour, scope (window edge, panel edge, both; in HUD mode the panel's own window edge), once or until acknowledged ("breathing", D-054). Reduce motion honoured (D-038). Drawn as a composition overlay, never on the typing path. | Decided (D-017, D-054) |
 | Events | Success (green), failure (red), long command finished while its Console isn't visible (amber), AI needs approval (blue per D-017; DL-09 may move it away from cyan), and the former bell slot (purple) | Decided (D-017); thresholds, bell slot and hues Proposed - needs owner decision (AQ-38) |
 | Default conditions | Success pulses only for runs ≥ 3 s or when the Console isn't focused (otherwise `Navigate` would flash green constantly); failures always except bind errors; "long" = 10 s. | Proposed - needs owner decision (AQ-38) |
-| When no window is visible | HUD hidden by the hotkey, or the Tiled window minimised or behind another app: pulses reach nobody. Candidate sinks on the same status stream: taskbar flash (`FlashWindowEx`) in Tiled mode, tray-icon state and badge in HUD mode, optional Windows toasts for configured events (approval always happens in the app). | Proposed - needs owner decision (AQ-69) |
+| When no window is visible | HUD hidden by the hotkey, or the Tiled window minimised or behind another app: pulses reach nobody. Candidate sinks on the same status stream: taskbar flash (`FlashWindowEx`) in Tiled mode, tray-icon state and badge in HUD mode, optional Windows toasts for configured events (approval always happens in the app). | Proposed - needs owner decision (AQ-66) |
 
 **One mapping from state to every surface** (design-language.md: the rail and the pulse share
 meanings). Status: Proposed - needs owner decision (AQ-38).
@@ -1441,7 +1442,7 @@ public interface IRunningProcess : IAsyncDisposable
 | Console | Pipes + `CreateNoWindow`: Windows gives each child its own **invisible** console. xTerminal **never reads, renders or parses** it; it exists only because Windows creates one. `StartDetached` is rejected for console tools because console grandchildren may pop windows. | process-hosting.md option A |
 | Job | `StartSuspended` → assign to a **per-command job object** → resume. The per-command job does **not** have `KILL_ON_JOB_CLOSE`; it is terminated only by Stop, Stop All, closing the Console or exiting the app. .NET 11's `KillOnParentExit` (itself a shared kill-on-close job, process-hosting.md §5.3) is the single app-level crash backstop, and per-command jobs nest under it. | Nothing escapes Stop; build servers survive the block that started them; one backstop, not two |
 | Completion | A captured command completes when its **root process exits**, followed by a bounded drain of the pipes (default 250 ms, a setting), never on pipe EOF alone. Descendants still running (build servers, `npm run dev` children) are reported ("2 background processes still running: VBCSCompiler") and left alive unless the user presses Stop or the profile says `killLingering`; their later output is dropped. | Grandchildren that inherit the pipe would otherwise keep a block running forever |
-| Lifetime | Profile `lifetime`: `attached` (default for console tools), `detached` (GUI-subsystem programs, detected from the PE header, plus entries such as `code`), `separate` (separate window). Detached and separate-window programs are created outside the backstop job (breakaway, with a separate non-killing job so Stop still works). Their block completes at launch ("Started Visual Studio Code, pid 1234") with a Stop action. Whether they outlive xTerminal is AQ-62. | `Run code .` must not wait for the editor or die with xTerminal by accident |
+| Lifetime | Profile `lifetime`: `attached` (default for console tools), `detached` (GUI-subsystem programs, detected from the PE header, plus entries such as `code`), `separate` (separate window). Detached and separate-window programs are created outside the backstop job (breakaway, with a separate non-killing job so Stop still works). Their block completes at launch ("Started Visual Studio Code, pid 1234") with a Stop action. Whether they outlive xTerminal is AQ-60. | `Run code .` must not wait for the editor or die with xTerminal by accident |
 | Reading | stdout and stderr read **concurrently** (Jupyter's deadlock) as raw chunks, never `OutputDataReceived` (line-based, swallows prompts and `\r`) | process-hosting.md §5.1 |
 | Encoding | Explicit: UTF-8 by default, per-program override (OEM/ANSI) in the profile, for stdin as well as stdout and stderr; the profile's `newline` (default `\r\n`) ends stdin lines. Never .NET's default, which comes from the parent's console code page, and a GUI app has none. | process-hosting.md §5.1 |
 | Environment | Base environment + session overlay + profile `env` + the injected set for this route (7.5) | Below |
@@ -1616,7 +1617,7 @@ The Editor keeps a file's encoding and line endings: one shared `ITextFileCodec`
 end-of-line kept) and is used by `Show File`, the Compare and Diff views and the Editor. The Editor
 saves with the detected encoding and line endings unless the user changes them, and shows both in
 its status bar. For the git bridge it writes back byte-compatible UTF-8 and never adds a BOM.
-Standalone launch outside a Console (Explorer, other tools) is AQ-60. Status: Decided (D-059: own
+Standalone launch outside a Console (Explorer, other tools) is AQ-59. Status: Decided (D-059: own
 module, also standalone); service and codec Proposed - needs owner decision (AQ-51).
 
 **Helpers and IPC.** Status: Proposed - needs owner decision (AQ-24), except the elevated helper's
@@ -1679,15 +1680,24 @@ flowchart LR
     DOM --> UIP["Status items, live panels (*.UI)"]
 ```
 
-**First wrappers, in order** (N-06; Proposed - needs owner decision, AQ-27): Files and Navigate,
-git (D-020 scope), .NET project/build/test/run, NuGet. winget (COM API, Windows TFM, own module),
-npm and pip (`--json` / `--format json`) later, each its own module.
+**First wrappers and modules, in order** (N-06; Proposed - needs owner decision, AQ-27): Files and
+Navigate, git (D-020 scope), .NET project/build/test/run, NuGet (its own `IModule`, sharing the
+.NET namespace's helpers), System (D-059). winget (COM API, Windows TFM), npm and pip (`--json` /
+`--format json`) later, each its own module.
 
 **Files** (the core of D-044): `Navigate` (`Up`, `Back`, `Home`; D-053), `Show Files`, `Find Files`,
 `Copy File`, `Copy Folder` (own recursive copy with `CopyFile2` progress; links not followed by
-default), `Move`, `Rename`, `Delete File`/`Delete Folder` (Recycle Bin; `Permanently` option makes it
-Destructive), `Create Folder`, `Open`, `Show File`, `Edit File`, `Compare Files`. All writes go
-through `ctx.Effects`, giving exact preview and undo.
+default), `Move`, `Rename`, `Delete File`/`Delete Folder` (Recycle Bin; `Permanently` option, or a
+target without a Recycle Bin, makes it Destructive, 3.6), `Create Folder`, `Open`, `Show File`,
+`Edit File` (opens the Editor), `Compare Files`, `Find Program` (where a program on PATH comes
+from), `Clear Console`. All writes go through `ctx.Effects`, giving exact preview and undo.
+
+- **Cloud placeholders** (OneDrive, Dropbox): `FileEntry` carries `IsCloudPlaceholder` and
+  `IsOffline` (from the recall-on-access, recall-on-open and offline attributes) and the view shows
+  a cloud badge. File queries never open placeholder content unless the command declares
+  `ReadsContent`; its preview then states "would download N MB". Icons, sizes and AI context never
+  hydrate a file.
+- Reparse points are not followed by default (7.3); errors go through `IFileErrorExplainer` (3.9).
 
 **Git** (D-020): git CLI only, porcelain v2 `-z` and NUL-separated formats; LibGit2Sharp not used
 in v1 (licence review of libgit2's GPLv2 linking exception, lag behind libgit2). Installed Git for
@@ -1696,12 +1706,12 @@ Proposed - needs owner decision (AQ-28).
 
 | D-020 item | Command (illustrative) | git invocation | Items |
 | --- | --- | --- | --- |
-| Branch and status in the status bar | Status item fed by `Show Changes` | `status --porcelain=v2 -z --branch --show-stash` (debounced; spike S-12) | `RepoStatus`, `GitChange` |
-| Changed-files panel | `Show Changes` (live view) | same | `GitChange` |
+| Branch and status in the status bar | Status item fed by `Show Changes` | `--no-optional-locks status --porcelain=v2 -z --branch --show-stash` (debounced by the change feed; spike S-12) | `RepoStatus`, `GitChange` |
+| Changed-files panel | `Show Changes` (Changes tab of the Git panel) | same, with `--no-optional-locks` | `GitChange` |
 | Stage, unstage | `Stage File`, `Unstage File` | `add -- <paths>`, `restore --staged -- <paths>` | Plan + `GitChange` |
-| Commit | `Save Changes "msg"`; without a message the edit panel opens | `commit -F <tempfile>` (hooks and GCM work) | `Commit` |
+| Commit | `Save Changes "msg"`; without a message the Editor opens | `commit -F <tempfile>` (hooks and GCM work) | `Commit` |
 | Diffs | `Show Diff [File]` | `diff --no-color` (patch parse) | `DiffDocument` |
-| Log graph | `Show History` | `log -z --format=%H%x00%P%x00%an%x00%aI%x00%s` (graph computed in-app) | `Commit` + graph view |
+| Log graph | `Show Commit History` | `log -z --format=%H%x00%P%x00%an%x00%aI%x00%s` (graph computed in-app) | `Commit` + graph view |
 | Branch switching | `Switch Branch main`, `Create Branch`, `Show Branches` | `switch`, `for-each-ref --format` | `GitBranch` |
 | Stash | names per AQ-48 (e.g. `Stash Changes`, `Restore Stash`, `Show Stashes`) | `stash push/pop/list` | `GitStash` |
 
@@ -1712,132 +1722,163 @@ runtime"). Status: Proposed - needs owner decision (AQ-29).
 | Capability | Mechanism | Items |
 | --- | --- | --- |
 | Project awareness | Upward search for `.sln`, `.slnx`, `.csproj`, `global.json`; `dotnet msbuild -getProperty:… -getItem:PackageReference` JSON, cached by file timestamps; SDKs via hostfxr environment info | `ProjectInfo`, `SdkInfo`, status item |
-| `Build Project` | `dotnet build -tl:off -noConsoleLogger -logger:XTerminal.MSBuild.Logger.dll;pipe=<name>`; the logger forwards JSON lines. If it never connects, fall back to canonical `file(l,c): error CODE` lines. Binlog only with `KeepLog` (it contains environment variables). | Per-project progress lanes, `Diagnostic` |
-| `Run Tests` | MTP projects (detected from `global.json` / `DOTNET_TEST_RUNNER`): build, then the server-mode JSON-RPC client per test app, live. VSTest: `--logger trx` into a temp folder, parsed at the end. | `TestResult` |
-| `Run Project`, `Watch Project` | Captured (it's the user's program, so it gets a stdin line); Watch gets a status item from text lines (tier 3, flagged fragile) | `TextOutput` |
+| `Build Project` | `dotnet build -tl:off -v:m -clp:NoSummary;ForceNoAlign;DisableConsoleColor -logger:XTerminal.MSBuild.Logger.dll;pipe=<name>`; the logger forwards JSON lines. The minimal console logger stays on and is captured in parallel; its canonical `file(l,c): error CODE` lines are parsed only when no logger events arrive, and deduplicated otherwise. `-p:ErrorLog=<tmp>.sarif,version=2.1` is a second structured source for compiler diagnostics that needs no custom DLL. If the logger assembly can't load, MSBuild is expected to refuse to build at all (spike S-07), so that failure is detected and the build re-run without the logger. Binlog only with `KeepLog` (it contains environment variables). Build-server reuse is kept or turned off by measurement, and the dotnet profile documents the choice. | Per-project progress lanes, `Diagnostic` |
+| `Run Tests` | MTP projects (detected from `global.json` / `DOTNET_TEST_RUNNER`): build, then the server-mode JSON-RPC client per test app, live; fallback: the captured text summary plus exit code, flagged tier 3 (`--report-trx` needs a package most MTP projects don't have). VSTest: `--logger trx` into a temp folder, parsed at the end. | `TestResult` |
+| `Run Project`, `Watch Project` | Captured (it's the user's program, so it gets a stdin line); Watch gets a status item from text lines (tier 3, flagged fragile). A GUI project is `detached` (7.3). | `TextOutput` |
 | `Clean`, `Publish`, `Restore Packages`, `Create Project`, `Show SDKs` | CLI with JSON where available | Diagnostics, `SdkInfo` |
 | Raw `dotnet …` completion | `--cli-schema` plus `dotnet complete` | Completion items |
 
-**NuGet:** `Find Package`, `Add Package`, `Remove Package`, `Show Packages` (`Outdated`,
-`Vulnerable` options), `Update Package`, via `dotnet package search/list --format json` (respects
-`nuget.config`). Package-id completion via the nuget.org V3 search API over HTTP with a cache; CLI
-search for private feeds. `Add Package` snapshots the project file for undo. NuGet.Protocol not
+**NuGet** (its own module): `Find Package`, `Add Package`, `Remove Package`, `Show Packages`
+(`Outdated`, `Vulnerable` options), `Update Package`, via `dotnet package search/list --format json`
+(respects `nuget.config`). Package-id completion answers from the local cache and the global
+packages folder; online search of nuget.org sends typed prefixes off the machine, so when it
+happens is part of AQ-63. CLI search for private feeds. `Add Package` snapshots the project file for undo. NuGet.Protocol not
 used in v1 (no API stability promise). Status: Proposed - needs owner decision (AQ-27).
+
+**System** (D-059): `Show System Info` (`PropertiesItem`s from `ISystemInfoSource`: hostname, OS
+edition and build, kernel, compositor, CPU, GPU and driver, memory, disks, displays, uptime, .NET
+runtimes and SDKs) and `Show Resource Usage` (`SeriesPoint` stream from `IResourceSampler`, plus
+top processes; `Interval` option). Both declare their platforms (D-060). Status: Decided (D-059);
+command shapes Proposed - needs owner decision (AQ-27).
 
 ---
 
 ## 8. AI subsystem
 
-### 8.1 Structure (D-004, D-008, D-010)
+### 8.1 Structure: one harness (D-004, D-008, D-010, D-058, D-062)
 
 ```mermaid
 flowchart LR
-    subgraph AIM["XTerminal.Ai"]
-        FAC["IAssistant facade<br/>(chat, Explain, Ask, ghost text)"]
-        CTX["Context builder<br/>(session blocks → compact text)"]
+    subgraph AIM["XTerminal.Ai: the one harness (D-062)"]
+        FAC["IAssistant facade<br/>(chat, ? fuzzy command, Explain, write a command)"]
+        Q["Request queue<br/>(interactive first, chat next, background last)"]
+        CTX["Context builder<br/>(target Console + named Consoles)"]
         SL["Command shortlist<br/>(search index)"]
-        TL["Tools: search_commands, get_help,<br/>run_command, read_block (+ MCP tools)"]
+        TL["Tools: search_commands, get_help, search_docs,<br/>run_command, read_block (+ MCP tools)"]
+        CS["Conversation store"]
         MM["Model manager"]
         MCPC["MCP client"]
     end
     CHAT["IChatClient pipeline<br/>(logging, redaction middleware)"]
     LS["XTerminal.Ai.LlamaSharp<br/>Gemma 4 E2B-it GGUF (D-010)"]
-    OPT["Optional: Ollama / OpenAI-compatible"]
     LANG["Language (M2)"]
     RUN["Runner (M3): policy, preview, approval"]
-    FAC --> CTX --> CHAT
+    FAC --> Q --> CTX --> CHAT
+    FAC --> CS
     FAC --> SL
     CHAT --> TL
     TL -->|"command line"| LANG --> RUN
     MCPC --> TL
     CHAT --> LS
-    CHAT -.-> OPT
     MM --> LS
 ```
 
 | Element | Design | Status |
 | --- | --- | --- |
-| Backend seam | `Microsoft.Extensions.AI.IChatClient`; LLamaSharp + Gemma 4 E2B-it GGUF by default; Ollama and OpenAI-compatible endpoints optional through the same interface. Windows ML can be added later as another backend. | Decided (D-010) |
-| Placement | In-process for v1, backend assembly loaded lazily; the `IChatClient` seam keeps a sidecar process possible if crashes or memory pressure appear. | Proposed - needs owner decision (AQ-30) |
-| Model manager | An app-level `IAssistantBackend` covers what MEAI lacks: catalogue (id, URL, SHA-256, size, RAM estimate, licence), resumable download into `data\models` (relocatable, D-040) as a normal progress block, hash check, load on first use, unload after idle (D-022), Vulkan/CPU/partial offload chosen from detected VRAM with an override (spike S-10). Never bundled. "Disable AI" switch. | Decided (D-010, D-040) |
-| Graceful degradation | No model or weak hardware: every AI surface shows "Set up the assistant"; nothing else changes (D-004). | Decided (D-004) |
-| Chat | One conversation per session (D-008), in the chat panel and through `Ask "..."`; optionally restored with the session. | Decided (D-008) |
+| One harness | AI Chat, `?` fuzzy commands, inline actions (Explain) and AI-written commands are surfaces on one harness: one pipeline, one safety path, one model and one request queue. Plugins reach it only through `IAssistant`. | Decided (D-062) |
+| Backend seam | `Microsoft.Extensions.AI.IChatClient`; LLamaSharp + Gemma 4 E2B-it GGUF is the only backend for now. Other backends (Ollama, OpenAI-compatible, cloud) are deferred; the seam keeps the door open. | Decided (D-010, D-062) |
+| Backend capabilities | What `IChatClient` lacks lives on an app-level `IAssistantBackend`: constrained completion with a per-request grammar (`SupportsGrammar`, `CompleteConstrainedAsync`), load, unload, offload choice. | Proposed - needs owner decision (AQ-30) |
+| Placement | In-process for v1, backend assembly loaded lazily; the seam keeps a sidecar process possible if crashes or memory pressure appear. | Proposed - needs owner decision (AQ-30) |
+| Model manager | Catalogue (id, URL, SHA-256, size, RAM estimate, licence) shipped as a **data pack** (D-030 layer 1), so a moved download doesn't need an app update. Before downloading: a free-space check (model + 10%). Download into `data\models` (relocatable, D-040) as a normal progress block, to `*.partial` with HTTP range resume, through the system proxy with default credentials; a hash mismatch deletes the partial file and explains. `Import Model <file.gguf>` registers a file the user already has (hashed; "user-supplied, unverified" when not in the catalogue), and a custom download URL is a setting. Each failure (hash, 401/403/404/429, too large for RAM) maps to an `ErrorItem` with a next step. Load on first use, unload after idle (D-022), Vulkan/CPU/partial offload chosen from detected VRAM with an override (spike S-10); the text-only model without the vision projector by default. Never bundled. "Disable AI" switch. | Decided (D-010, D-040: local model, data folder, never bundled); rest Proposed - needs owner decision (AQ-30) |
+| Graceful degradation | No model or weak hardware: every AI surface shows "Set up the assistant"; nothing else changes (D-004). The index chooser (4.3) works without a model. | Decided (D-004) |
+| Chat | **One shared AI Chat panel** with several conversations (new, history) (D-058). Conversations live in an app-level `IConversationStore` (list, new, open), each recording the Consoles it referenced; persisted under `data\ai\conversations\` with the history redaction rules. Retention and restore details: AQ-54. | Decided (D-058); store and persistence Proposed - needs owner decision (AQ-54) |
 
 ### 8.2 Context from structured blocks
 
-D-008's "read the visible screen and the scrollback" becomes "read this session's blocks" (AQ-47).
+D-008's "read the visible screen and the scrollback" becomes "read the Console's blocks" (AQ-47).
 
 | Rule | Detail | Status |
 | --- | --- | --- |
-| Scope | Current session only, unless the user shares other blocks or sessions (D-038). | Decided (D-038) |
+| Scope | The target Console (the focused or last-focused one, fixed when a turn starts), plus Consoles named in the conversation ("in the Logs console...") and blocks the user shares explicitly. | Decided (D-038, D-058) |
 | Session facts | Here, git branch, detected project and SDK | Proposed - needs owner decision (AQ-30) |
-| Per block | Canonical command, Here, status, duration, summary, item counts by type, first N items as compact JSON from the item schema, **all** `ErrorItem`, `Diagnostic` and `PlannedChange` items, captured text tail-truncated | Proposed - needs owner decision (AQ-30) |
-| Budget | Newest blocks first; older blocks reduced to one line. Small prompts for a small model. | Proposed - needs owner decision (AQ-30) |
-| Redaction | `Secret`/`[Sensitive]` values, masked stdin and secret prompt answers never enter context; a redaction middleware strips token-like strings before inference. | Decided (D-038); patterns Proposed - needs owner decision (AQ-50) |
+| Per block | Canonical command, Here, state, duration, summary, item counts by type, first N items as compact JSON from the item schema, **all** `ErrorItem`, `Diagnostic` and `PlannedChange` items, captured text tail-truncated. Full results are fetched on demand with `read_block`. | Proposed - needs owner decision (AQ-30) |
+| Budget | Newest blocks first; older blocks reduced to one line. Small prompts for a small model. The chat shows what the AI saw ("3 blocks from app, 1 from Logs"). | Proposed - needs owner decision (AQ-30) |
+| Redaction | `Secret`/`[Sensitive]` values, anything typed into a program's stdin and secret prompt answers never enter context; a redaction middleware strips token-like strings before inference. | Decided (D-038); patterns Proposed - needs owner decision (AQ-50) |
 
 ### 8.3 Commands as tools, sized for a ~2B model
 
 A 2B model can't hold hundreds of tool schemas, and llama.cpp converts only a flat subset of JSON
 Schema to grammars (no nested `$ref`, no `anyOf` with `properties`, no number bounds; prior-art.md
-§4). So the assistant gets **four flat tools** and acts by **writing command lines in xTerminal's
-own syntax**. Status: Proposed - needs owner decision (AQ-30).
+§4). So the assistant gets **five flat tools** and acts by **writing command lines in xTerminal's
+own syntax**. Status: Proposed - needs owner decision (AQ-30), which also reconciles this with the
+per-command calls sketched in `proposals/ai-harness.md`.
 
 | Tool | Input | Output |
 | --- | --- | --- |
-| `search_commands` | `query: string` | Top ≤ 8 descriptors from the search index (commands, aliases, library): canonical template, summary, safety |
-| `get_help` | `command: string` | Generated help for one command |
+| `search_commands` | `query: string` | Top ≤ 8 descriptors from the search index (commands, aliases, library): canonical template, summary, safety, one example |
+| `get_help` | `command: string` | Generated help for one command, with examples |
+| `search_docs` | `query: string` | Top doc passages with page ids, which the answer cites as clickable links (D-061) |
 | `run_command` | `commandLine: string` | The block summary (section 8.2), after the approval policy |
-| `read_block` | `blockId: string` | A block summary |
+| `read_block` | `blockId: string` | A block summary, or more items of it |
 
-- `run_command`'s argument goes through the **same language and runner** as typed input: candidates,
-  binding diagnostics, safety, preview, approval, history, teaching, undo. There is no second
-  execution path to secure. MEAI's automatic function invocation is not used for `run_command`; the
-  orchestrator hands the line to the runner with invoker = AI.
-- When the backend supports it, `run_command`'s argument is grammar-constrained (GBNF) to the
-  verbs, nouns, role and option words of the shortlisted commands; values stay free strings.
+- **The loop is the harness's own, not MEAI function invocation.** Each step, the orchestrator asks
+  the model for exactly one JSON action `{ "tool": ..., "argument": ... }`, constrained by a grammar
+  generated for that request through `IAssistantBackend.CompleteConstrainedAsync`. Inside the
+  grammar, `run_command`'s argument is limited to the verbs, nouns, role and option words of the
+  shortlisted commands; values stay free strings. Whether LLamaSharp's `IChatClient` adapter emits
+  tool calls for Gemma 4 at all is checked by spike S-10, but the design doesn't depend on it.
+- `run_command`'s argument goes through the **same language and runner** as typed input:
+  candidates, binding diagnostics, safety, preview, approval, history, teaching, undo, with
+  invoker = AI. There is no second execution path to secure.
 - A binding error is returned to the model as a tool error with the diagnostics, so it can fix the
-  line (up to 2 retries) before anything reaches the user.
+  line (up to 2 retries) before anything reaches the user. A step limit and token budget bound
+  every request.
 
 **Per-command schemas still exist.** One exporter turns any descriptor into a flat schema (one
 property per parameter: string with description, `enum`, `number`/`integer`, `boolean` for option
 flags; domain values as strings parsed by their value type). It is used by the MCP server, by
-`registry/query` over RPC, by generated docs, and by an optional per-command tool mode for larger
-backends. Every per-command tool call is converted back into canonical text and runs through the
-same path.
+`registry/query` over RPC and by generated docs. Every per-command call from those clients is
+converted back into canonical text and runs through the same path.
 
 ### 8.4 Safety, approval and preview-before-approve (D-012, D-038, D-050, D-052)
 
 ```mermaid
 flowchart TB
     S["BoundCommand from the AI"] --> E{"Effective safety = max(static,<br/>classifier, profile patterns for Run)"}
-    E -->|"Destructive or Elevated"| ASK["Always ask"]
-    E -->|Modifies| ASKP["Ask, preview shown first"]
+    E -->|"Destructive or Elevated"| ASK["Preview (strongest fidelity),<br/>then always ask"]
+    E -->|Modifies| ASKP["Preview, then ask"]
     E -->|ReadOnly| PROV{"Provenance trusted?<br/>(Core, BuiltIn, or a plugin / script /<br/>extension the user marked trusted)"}
-    PROV -->|no| ASK2["Ask"]
-    PROV -->|yes| AL{"On the D-038 allowlist?"}
+    PROV -->|no| ASK2["Preview, then ask"]
+    PROV -->|yes| AL{"Allowed by the policy store?"}
     AL -->|yes| AUTO["Run without asking"]
-    AL -->|no| ASK3["Ask"]
+    AL -->|no| ASK3["Preview, then ask"]
 ```
+
+**One policy store.** Everything that decides "may this run without asking" lives in
+`data\policy.json` (schema-backed, one Settings page and `Show Approval Rules`), written only
+through `ISafetyPolicy.Grant(...)`, which refuses Destructive and Elevated and which the AI can't
+call. `programs.json` keeps only the shipped classification (`readOnly`, `denyArgs`,
+`destructive`), never user grants.
+
+| Section of `policy.json` | Holds |
+| --- | --- |
+| `trustedSources` | Plugins, scripts and extensions the user marked trusted (`Trust Plugin X`, `Trust Command Y`) |
+| `allowedCommands` | The D-038 allowlist: the implicit rule "every trusted `ReadOnly` command" plus explicit user exceptions (removals and additions) |
+| `allowedRunPatterns` | Read-only `Run` patterns added by "Always allow" |
+| `allowedMcpTools` | MCP tools allowed to run without asking (8.7) |
+| `peerGrants` | Per-peer RPC permissions (9.4) |
 
 | Rule | Status |
 | --- | --- |
-| The D-038 allowlist is seeded with every trusted `ReadOnly` command and stays user-editable. For `Run <program>`, profile `readOnly` patterns are the allowlist and `destructive` patterns force "always ask"; an unmatched external counts as Modifies. | Decided (D-038); seeding Proposed - needs owner decision (AQ-32) |
-| **Provenance floor:** self-declared safety of plugins, scripts, extensions and especially AI-written scripts is not trusted for auto-run until the user marks that source trusted (`Trust Plugin X`, `Trust Command Y`). | Proposed - needs owner decision (AQ-32) |
-| **Preview before approval (D-050):** the approval card, in the block and the chat, shows the canonical command text exactly as the user would type it, each resolved argument (as in the strip), effective safety with the reason, and the preview at whatever fidelity exists. The pulse fires. Approve / Edit (opens the text in the input editor) / Deny. | Decided (D-050, D-012) |
-| The approved preview is a contract (section 3.5): divergence pauses and re-asks. | Proposed - needs owner decision (AQ-05) |
-| The card can add a **read-only** `Run` pattern to the allowlist ("Always allow `git log *`"). Pre-approving `Modifies` commands for the AI would amend D-012 and is **not** offered. | Decided (D-012); Proposed - needs owner decision (AQ-31) |
+| The D-038 allowlist is the rule "trusted ReadOnly" plus user exceptions, user-editable. Built-in read-only commands added by an update follow the rule, and `Show What's New` lists newly auto-runnable commands; whether they should be auto-allowed at all is part of AQ-32. For `Run <program>`, profile `readOnly` patterns (argument-aware through `denyArgs`) count as allowed and `destructive` patterns force "always ask"; an unmatched external counts as Modifies. | Decided (D-038); rule form Proposed - needs owner decision (AQ-32) |
+| **Provenance floor:** self-declared safety of plugins, scripts, extensions and especially AI-written scripts is not trusted for auto-run until the user marks that source trusted. | Proposed - needs owner decision (AQ-32) |
+| **Preview before approval (D-050):** every approval card, in the block and in the AI Chat, shows the canonical command text exactly as the user would type it, each resolved argument (as in the strip), effective safety with the reason, and the preview at the best fidelity available, labelled per provenance (3.5). `AttentionNeeded` fires. Approve / Edit (opens the text in the input editor) / Deny. | Decided (D-050, D-012) |
+| Just before an approved run, the preview digest is checked again; a difference re-asks (3.5). | Proposed - needs owner decision (AQ-05) |
+| The card can add a **read-only** `Run` pattern ("Always allow `git log *`"), checked against `denyArgs` so it can't cover `git log --output=x`. Pre-approving `Modifies` commands for the AI would amend D-012 and is **not** offered. | Decided (D-012); Proposed - needs owner decision (AQ-31) |
 | Destructive and elevated commands can never be allowlisted. | Decided (D-012, D-038, D-052) |
 | Prompts raised during an AI run go to the user, never to the model. | Proposed - needs owner decision (AQ-06) |
 
 ### 8.5 Assistant surfaces
 
-| Surface | Behaviour | Status |
-| --- | --- | --- |
-| Free text on the command line | *Ask the assistant* (or `?` prefix). The AI **fills the input** with a proposed command and a one-line rationale; the strip interprets it; you press Enter or edit. You see and learn the real command. | Proposed - needs owner decision (AQ-13) |
-| Chat panel (per session) | Conversation with tool use. Proposed commands appear as approval cards; executed ones become real blocks badged "by assistant". | Decided (D-008) |
-| Explain | Action on failed blocks, `ErrorItem`, `Diagnostic`, `TestResult`; opens chat with that block as context (D-008, D-009). | Decided (D-008) |
-| Ghost text | Only with a loaded model, when idle, short completions; setting. | Decided (D-023) |
-| `Create Command` | AI-written script commands (section 8.6) | Decided (D-050) |
+All surfaces are on the one harness (D-062) and follow `proposals/ai-harness.md` §8 (Proposed).
+
+| Surface | Trigger | Behaviour | Memory | Status |
+| --- | --- | --- | --- | --- |
+| Fuzzy command | A Console line starting with `?` (D-063); the only trigger, no hotkey, never automatic | The AI **fills the input** with a proposed command and a one-line rationale; the strip interprets it; you press Enter or edit. You see and learn the real command. Logged in the Console's history. | None; "Continue in chat" starts a new conversation seeded with the exchange | Decided (D-063) |
+| AI Chat panel | Typing in the one shared chat (D-058) | Conversation with tool use over the target Console and named Consoles. Proposed commands appear as approval cards; executed ones become real blocks in the target Console, badged "by assistant". | Per conversation | Decided (D-058) |
+| Inline actions | `Explain Block #n`, Explain on an `ErrorItem`, `Diagnostic` or `TestResult` (D-008, D-009); user-initiated actions | A small popover next to the item, with "Continue in chat" | None | Decided (D-008); popover Proposed - needs owner decision (AQ-30) |
+| Write a command | `Create Command <Name> With Assistant "description"`, or from the chat | Section 8.6 | Per task | Decided (D-050); name Proposed - needs owner decision (AQ-48) |
+| Ghost text | Proposed: none from the model, since D-063 says it is never called automatically; history and library ghost text stay (4.9) | n/a | n/a | Proposed - needs owner decision (AQ-68): D-023 and D-063 conflict |
 
 ### 8.6 AI-written script commands (D-050)
 
@@ -1846,27 +1887,30 @@ sequenceDiagram
     participant U as User
     participant A as Assistant
     participant S as Scripting (Roslyn)
-    participant E as Edit panel
-    U->>A: Create Command "clean bin and obj under a folder"
-    A->>A: shortlist APIs; draft C# against XTerminal.Extensibility (template + API summary)
-    A->>S: compile (diagnostics only, nothing loaded)
+    participant E as Editor (review)
+    U->>A: Create Command CleanBuildOutput With Assistant "clean bin and obj under a folder"
+    A->>A: shortlist APIs; draft C# against XTerminal.Extensibility (template + API summary + doc metadata)
+    A->>S: compile with the banned-API check (diagnostics only, nothing loaded)
     S-->>A: diagnostics (up to 3 fix rounds)
-    A->>E: source + descriptor card (name, parameters, declared safety, analyzer warnings)
+    A->>E: source + descriptor card (name, parameters, declared safety, examples, warnings)
     U->>E: review, edit, Approve
-    E->>S: save to data\commands\ai\CleanBuildOutput.cs, compile, load (provenance AiScript)
+    E->>S: save to data\commands\ai\CleanBuildOutput.cs, compile, validate docs, load (provenance AiScript)
     S-->>U: block "New command: Clean Build Output" + Help + Try with Preview
 ```
 
-Declared safety in a script **can't be verified** (in-process C# can do anything). AI-written
-commands start untrusted: whenever the AI wants to run one, it asks, whatever the declared safety,
-until the user marks it trusted. Status: Proposed - needs owner decision (AQ-32).
+Declared safety in a script **can't be verified**: the banned-API check (9.3) makes accidental
+direct writes a compile error, but in-process C# can still do anything through reflection. A
+script must carry the same doc metadata as any command (summary, parameter summaries, at least one
+example) before it can be saved (D-061). AI-written commands start untrusted: whenever the AI wants
+to run one, it asks, whatever the declared safety, until the user marks it trusted, and the
+approval card shows the source. Status: Proposed - needs owner decision (AQ-32).
 
 ### 8.7 MCP (D-030)
 
 | Direction | Design | Status |
 | --- | --- | --- |
-| Client | Configured servers (`settings.json` → `mcp.servers`). Their tools are offered to the assistant only, beside the four tools; they aren't typed commands (their names don't follow D-045). Each call is shown as a block ("assistant used *tool* from *server*") and needs approval unless the user allowlisted that tool; `readOnlyHint` counts only for servers the user marked trusted. | Decided (D-030); policy Proposed - needs owner decision (AQ-33) |
-| Server | `xterminal-bridge mcp` bridges stdio to the control pipe and exposes the four tools (and optionally per-command schemas) with invoker = MCP client, under the same policy and RPC permissions. Off by default. | Decided (D-030); default Proposed - needs owner decision (AQ-33) |
+| Client | Configured servers (`settings.json` → `mcp.servers`). Each tool is registered as a descriptor `mcp.<server>.<tool>` with `Typable = false`, offered to the assistant only (its name doesn't follow D-045), and runs through the normal runner: a block "assistant used *tool* from *server*", history, Activity, policy. A call always asks, except a tool that declares `readOnlyHint`, comes from a server the user marked trusted, and is in `allowedMcpTools`. A tool with `destructiveHint` always asks, even if allowed (D-012, D-038). Broader allowlisting would amend D-012 and is not offered (AQ-31). | Decided (D-030, D-012); policy Proposed - needs owner decision (AQ-33) |
+| Server | `xterminal-bridge mcp` bridges stdio to the control pipe and exposes the five tools (and optionally per-command schemas) with invoker = MCP client, under the same policy and RPC permissions. Off by default. | Decided (D-030); default Proposed - needs owner decision (AQ-33) |
 | SDK | The MCP SDK must pass a licence check under D-011. | Decided (D-011) |
 
 ---
@@ -1878,9 +1922,9 @@ until the user marks it trusted. Status: Proposed - needs owner decision (AQ-32)
 | Layer | Contributes | Isolation | Load / unload | Status |
 | --- | --- | --- | --- | --- |
 | 1. Declarative packs (JSON + media) | Themes, aliases, library packs, keybinding sets, program profiles, completion data for external programs, pulse rules, layouts, settings defaults | None needed; never code | Hot reload | Decided (D-030): first version |
-| 2. Out-of-process extensions over `xtp/1` = **the IDE control API** | Commands (descriptor JSON), completion, previews, undo tokens, items with declarative views, pulses, notifications. No live UI. | Separate process; clearest GPL boundary | Started on first use; restarted with backoff | Decided (D-030): first version |
-| 3. In-process plugins | Everything modules can do: commands, value types, item types, views, panels, status items, settings, providers, undo actions | None; full trust (D-032 warning) | Startup manifest scan; lazy assembly load; non-collectible; restart to update; `--safe-mode` disables | Decided (D-032); timing Proposed - needs owner decision (AQ-34) |
-| 4. C# script commands | Commands, value types, item types, aliases (no UI) | None; full trust | Collectible load context; hot reload on save | Decided (D-030, D-047); timing and mechanism Proposed - needs owner decision (AQ-34, AQ-35) |
+| 2. Out-of-process extensions over `xtp/1` = **the IDE control API** | v1: commands (descriptor JSON) returning core item kinds, progress, prompts, pulses, notifications. Later capabilities: completion, previews, undo tokens, custom items with declarative views (3.11). No live UI. | Separate process; clearest GPL boundary | Started on first use; restarted with backoff | Decided (D-030): first version; staging Proposed - needs owner decision (AQ-58) |
+| 3. In-process plugins | Everything modules can do: commands, value types, item types, views, panels, status items, settings, providers, undo actions | None; full trust (D-032 warning) | Loaded at startup; non-collectible; restart to update; safe mode disables (10.9) | Decided (D-032); timing Proposed - needs owner decision (AQ-34) |
+| 4. C# script commands | Commands and aliases only (no UI, no item, value or undo types of their own; 9.3) | None; full trust | Collectible load context, best-effort unload; hot reload on save | Decided (D-030, D-047); timing and mechanism Proposed - needs owner decision (AQ-34, AQ-35) |
 | MCP | AI tools in and out | Process | n/a | Decided (D-030) |
 
 **Timing.** D-030 says layers 3 and 4 come "later". D-032 makes built-ins use the layer-3 API, and
@@ -1918,8 +1962,9 @@ public interface IModuleBuilder
 | Folder | `data\plugins\<id>\plugin.json`: `{ id, version, apiVersion, targetFramework, entry, displayName, publisher }` plus the assembly and private dependencies | Decided (D-032: plugins folder) |
 | Isolation | One `AssemblyLoadContext` per plugin with `AssemblyDependencyResolver`. Shared assemblies (`Extensibility`, `Extensibility.UI`, Avalonia, `Microsoft.Extensions.*.Abstractions`) always resolve from the default context so types unify. | Decided (D-032) |
 | Compatibility | Same API major, minor ≤ host; `targetFramework` not newer than the host runtime; otherwise listed as incompatible with the reason. | Decided (D-032: versioned API) |
-| Lifecycle | Not collectible (UI objects make unloading unreliable): update or removal takes effect after a restart. Manifests read at startup; assemblies load on first use of a command, view or panel, using the descriptor cache. | Proposed - needs owner decision (AQ-35) |
-| Failure | A command exception fails only its block. A plugin that throws during `Register` is disabled with a notification; the app still starts. | Decided (D-032: no crash isolation) |
+| Lifecycle | Not collectible (UI objects make unloading unreliable): update or removal takes effect after a restart. Loaded at startup with reflection; startup cost is measured, and lazy loading (with a descriptor cache keyed by assembly hash and host API version) is added only if measurements need it. | Proposed - needs owner decision (AQ-35) |
+| Failure | A command exception fails only its block. A plugin that throws during `Register` is disabled with a notification; the app still starts. Faults outside awaited calls are handled by crash recovery (10.9). In-process code must not use fire-and-forget tasks or `async void`; the plugin guide says so. | Decided (D-032: no crash isolation); rest Proposed - needs owner decision (AQ-35) |
+| Missing contributors | Anything that references an unavailable command, panel, item type or undo type (a disabled or incompatible plugin, a removed script) is **kept, never deleted**, and shown as a placeholder: a "Panel from plugin X (disabled: needs API 2.x)" tile in layouts, library, alias and keybinding rows with an "unavailable" badge. Undo refuses with the reason. All of them are listed in `Show Diagnostics`; after an update, `Show What's New` lists disabled plugins and scripts that need recompiling. | Proposed - needs owner decision (AQ-35) |
 | Trust | First load shows the full-trust warning and records consent; provenance Plugin. | Decided (D-032) |
 | Licence | In-process plugins are a combined work under GPL-3.0; the plugin guide says so. Out-of-process extensions are the route for other licences. | Decided (D-032, D-011) |
 | Distribution | Drop a folder in, or `Install Plugin <zip or folder>`; no gallery; manual updates like the app (D-031). | Proposed - needs owner decision (AQ-35) |
@@ -1929,12 +1974,13 @@ public interface IModuleBuilder
 | Aspect | Design | Status |
 | --- | --- | --- |
 | Format | Ordinary `.cs` files in `data\commands\` (AI-written in `data\commands\ai\`) with command classes using the same attributes and base types as plugins. No new dialect, no top-level script syntax: one model from a 20-line script to a plugin. | Decided (D-047) |
-| Compile | `Microsoft.CodeAnalysis.CSharp` compilation into an assembly, **not** `CSharpScript` (each evaluation leaks an assembly, roslyn#41722). References: runtime reference assemblies, `Extensibility`, installed plugins' public assemblies. | Proposed - needs owner decision (AQ-35) |
-| Load | One **collectible** `AssemblyLoadContext` per file. On change: recompile, swap the registration; the old context unloads when no running block references it; a weak-reference check logs contexts that fail to unload (spike S-06). | Proposed - needs owner decision (AQ-35) |
+| Compile | `Microsoft.CodeAnalysis.CSharp` compilation into an assembly, **not** `CSharpScript` (each evaluation leaks an assembly, roslyn#41722). References: the reference assemblies of the pinned runtime plus an `Extensibility` reference assembly, shipped in `app\ref\` (copied from the SDK's ref pack at build time; a few MB, MIT), and installed plugins' public assemblies. The self-contained app has implementation assemblies only, so compiling against them is the fallback (spike S-06). Portable PDBs are embedded, with source paths mapped to `data\commands\*.cs`, so exceptions show file and line. | Proposed - needs owner decision (AQ-35) |
+| Banned APIs | For Script and AiScript provenance, xTerminal's compile step makes it an error to call `System.IO` write and delete APIs, `System.Diagnostics.Process`, `Microsoft.Win32.Registry`, `DllImport`/`LibraryImport`, `Assembly.Load*` or reflection `Invoke`. Writes go through `ctx.Effects`, processes through `ctx.Processes`, so previews stay honest (3.5). A symbol walk in our own compile step, no extra dependency. | Proposed - needs owner decision (AQ-35) |
+| Load | One **collectible** `AssemblyLoadContext` per compiled version. Scripts contribute only commands and aliases: `AddItemType`, `AddValueType` and `AddUndoAction` from a Script or AiScript context are rejected with a clear diagnostic, so completed blocks, the journal and the registry hold only core and module types. Unloading is best effort: each compiled script is a few KB, so a new version loads into a fresh context and an old one that can't unload is left; after N reloads a "restart to reclaim memory" hint appears. A script that needs its own types becomes a plugin. | Proposed - needs owner decision (AQ-35) |
 | Cache | `data\cache\scripts\<hash>.dll`, keyed by source hash, API version and compiler version. Startup never loads Roslyn when nothing changed. | Proposed - needs owner decision (AQ-35) |
 | Packages | No NuGet references in v1 (would need restore). Scripts needing packages become plugins. | Proposed - needs owner decision (AQ-35) |
-| Errors | Compile errors produce a notification and a `Show Script Errors` block of clickable `Diagnostic`s. | Proposed - needs owner decision (AQ-35) |
-| Authoring | `Create Command <Name>` creates the file plus a `commands.csproj` referencing the `XTerminal.Extensibility` package, for IntelliSense in any editor. xTerminal compiles the sources itself; a script folder can become a plugin unchanged. | Proposed - needs owner decision (AQ-35) |
+| Errors | Compile errors, banned-API errors and missing doc metadata produce a notification and a `Show Script Errors` block of clickable `Diagnostic`s. | Proposed - needs owner decision (AQ-35) |
+| Authoring | `Create Command <Name>` creates the file and opens it in the Editor, with compile diagnostics. For IntelliSense in an external IDE it also writes a `commands.csproj` referencing the `XTerminal.Extensibility` package at the running app's API version (rewritten after an update); that needs an installed .NET SDK and the package published per API version. xTerminal compiles the sources itself; a script folder can become a plugin unchanged. | Proposed - needs owner decision (AQ-35) |
 | Calling commands | `ctx.Commands.RunAsync(bound)`; root invoker inherited (section 3.8) | Proposed - needs owner decision (AQ-06) |
 | C# REPL (D-009, lower priority) | Not a script command (stateful submissions). Later, as an out-of-process REPL host so Roslyn scripting's leak ends with that process. | Proposed - needs owner decision (AQ-52) |
 
@@ -1960,48 +2006,51 @@ public sealed class CleanBuildOutput : Command<FileEntry>
 
 ### 9.4 Out-of-process extensions and the IDE control API (D-007, D-030)
 
-**One protocol, two roles.** `xtp/1` is JSON-RPC 2.0 with LSP-style framing, over stdio for
-extensions xTerminal starts and a named pipe for clients that connect (an IDE, the MCP bridge).
-"Extension" and "control client" are capability sets declared in `initialize`, so the IDE door and
-the extension system can't drift apart. Library: StreamJsonRpc (MIT) with the System.Text.Json
-formatter and source-generated contexts. Messages are **domain DTOs** (descriptors, BoundCommand
-data, items), never mirrors of internal objects.
+**One protocol, two roles** (D-030). `xtp/1` is JSON-RPC 2.0; "extension" and "control client" are
+capability sets declared in `initialize`, so the IDE door and the extension system can't drift
+apart. Everything else in this section (framing, transports, method set, library, version
+window, permissions) is Proposed - needs owner decision (AQ-58).
 
-| Method / notification | Direction | Purpose |
-| --- | --- | --- |
-| `initialize` / `initialized` / `shutdown` | both | Protocol version, capabilities, identity, token |
-| `registry/registerCommands`, `…/registerItemTypes`, `…/registerViews`, `…/registerAliases` | peer → host | Contribute descriptors |
-| `command/execute { invocationId, commandId, args, here, mode }` | host → extension | Run a contributed command (mode Run or Preview) |
-| `command/preview`, `command/undo { token }`, `completion/provide`, `valueType/validate` | host → extension | Preview, undo, completion, validation |
-| `result/items`, `result/progress`, `result/message` | extension → host | Stream results, keyed by invocation id |
-| `user/ask`, `user/confirm` | extension → host | Inline prompts in the block |
-| `registry/query`, `parse/explain`, `completion/get` | peer → host | Discovery and language services (an IDE can highlight xTerminal commands) |
-| `session/list`, `session/create`, `session/run { text or commandId+args }`, `session/cancel` | client → host | Control API: open sessions, run commands |
-| `block/get`, `block/items` (paged), `block/subscribe` → `block/event` | client ↔ host | Structured results and the same block events the UI consumes |
-| `events/subscribe` | client → host | The status stream (M7) |
-| `pulse/raise`, `notify` | peer → host | Edge pulse, notifications (D-017) |
-| `$/cancelRequest` | both | Cancellation |
+- **Wire shape:** LSP-style framing, over stdio for extensions xTerminal starts and a named pipe for
+  clients that connect (an IDE, the MCP bridge). Library: StreamJsonRpc (MIT) with the
+  System.Text.Json formatter and source-generated contexts. Messages are **domain DTOs**
+  (descriptors, BoundCommand data, items), never mirrors of internal objects.
+- **Staged by capability flags.** Each method is a versioned contract kept forever (9.5), so v1 is
+  small; later capabilities are added without breaking v1 peers.
 
-**Permission model** (D-030 requires one from day one). Permissions govern what a peer can do
-*through xTerminal*; an extension process already has the user's OS rights, and the docs say so.
-Status: Proposed - needs owner decision (AQ-33).
-
-| Permission | Grants | Extension default | Control client default |
+| Method / notification | Direction | Purpose | In |
 | --- | --- | --- | --- |
-| `commands.contribute` | Register commands, views, aliases | Granted at install (manifest) | Denied |
-| `session.read` | Read blocks, items, history (may include sensitive output) | Ask on first use | Ask on first connect |
-| `session.run.readonly` | Run trusted ReadOnly commands without per-call approval | Ask | Ask |
-| `session.run` | Request any command; non-ReadOnly goes through approval like the AI | Ask | Ask |
-| `session.create` | Open sessions | Denied | Ask |
-| `ui.prompt`, `ui.notify` | Inline prompts (own commands only); pulses and notifications | Granted | Denied / Ask |
-| `settings.read` | Read settings (never secrets) | Denied | Ask |
+| `initialize` / `initialized` / `shutdown` | both | Protocol version, capabilities, identity, token | v1 |
+| `registry/registerCommands` | peer → host | Contribute descriptors (parameters typed text, number, bool, choice) | v1 |
+| `command/execute { invocationId, commandId, args, here }` | host → extension | Run a contributed command | v1 |
+| `result/items`, `result/progress`, `result/message` | extension → host | Stream results (core item kinds), keyed by invocation id | v1 |
+| `user/confirm`, `user/ask` | extension → host | Inline prompts in the block | v1 |
+| `session/list`, `session/run { console, text or commandId+args }`, `session/cancel` | client → host | Control API: run commands in a named Console | v1 |
+| `block/get`, `block/items` (paged), `block/subscribe` → `block/event` | client ↔ host | Structured results and the same block events the UI consumes | v1 |
+| `events/subscribe` | client → host | The status stream (M7), attention events included | v1 |
+| `registry/query` | peer → host | Discovery, including commands hidden on this platform and why | v1 |
+| `pulse/raise`, `notify` | peer → host | Edge pulse and notifications (D-017) | v1 |
+| `$/cancelRequest` | both | Cancellation | v1 |
+| `command/preview`, `command/undo { token }`, `completion/provide`, `valueType/validate` | host → extension | Preview, undo, completion, validation | later |
+| `registry/registerItemTypes`, `…/registerViews`, `…/registerAliases` | peer → host | Custom item types, declarative views, alias packs | later |
+| `parse/explain`, `completion/get`, `session/create` | peer → host | Language services for an IDE; opening Consoles | later |
 
-- Grants are stored per peer id and shown in `Show Extensions` and `Show Connections`. Destructive
-  and elevated commands always ask, whatever the grants.
+**Permissions** (D-030 requires a model from day one). Permissions govern what a peer can do
+*through xTerminal*; an extension process already has the user's OS rights, and the docs say so.
+v1 has three levels:
+
+| Level | Grants | Extension default | Control client default |
+| --- | --- | --- | --- |
+| `read` | Read blocks, items, history and events (may include sensitive output) | Ask on first use | Ask on first connect |
+| `run` | Request any command; everything except trusted ReadOnly goes through approval like the AI (3.8) | Ask | Ask |
+| `contribute` | Register commands; prompts and notifications for its own commands | Granted at install (manifest) | Denied |
+
+- Grants live in the policy store (`peerGrants`, 8.4) and are shown in `Show Extensions` and
+  `Show Connections`. Destructive and elevated commands always ask, whatever the grants.
 - **Transport:** the control pipe exists only while the control API is enabled (off by default,
   AQ-33); current-user ACL; pipe name and a random token in `data\run\control.json`, which
-  `initialize` must present. The same pipe serves second-instance forwarding (section 5.1) with a
-  minimal built-in grant.
+  `initialize` must present. Second-instance forwarding uses the separate, always-on instance
+  channel (5.1), never the control pipe.
 - **Extension manifest** (`data\extensions\<id>\extension.json`): id, version, `protocol: "xtp/1"`,
   launch command, declared commands (so palette and completion know them before the process
   starts), requested permissions. A crashed extension's running blocks fail with a clear error.
@@ -2010,11 +2059,11 @@ Status: Proposed - needs owner decision (AQ-33).
 
 | Contract | Scheme | Promise | Enforcement | Status |
 | --- | --- | --- | --- | --- |
-| `XTerminal.Extensibility` (+ `.UI`) | SemVer on its own line ("API 1.4"); *preview* until third-party loading ships | Minors only add; a major may break after one major of `[Obsolete]`; `[Experimental("XT0xxx")]` for unstable APIs | PublicApiAnalyzers, SDK package validation against the last shipped API, a compat test loading a plugin built against the oldest supported minor | Decided (D-032); details Proposed - needs owner decision (AQ-34) |
-| `xtp` protocol | Integer major in `initialize` + capability flags | Additive within a major; unknown fields and notifications ignored; host supports current and previous major | JSON Schema; one contract suite against the in-process adapter and a real out-of-process sample extension | Decided (D-030) |
+| `XTerminal.Extensibility` (+ `.UI`) | SemVer on its own line ("API 1.4"); *preview* until third-party loading ships | Minors only add; a major may break after one major of `[Obsolete]`; `[Experimental("XT0xxx")]` for unstable APIs | From the slice that enables third-party loading: PublicApiAnalyzers, SDK package validation against the last shipped API, a compat test loading a plugin built against the oldest supported minor | Decided (D-032: versioned API); details Proposed - needs owner decision (AQ-34) |
+| `xtp` protocol | Integer major in `initialize` + capability flags | Additive within a major; unknown fields and notifications ignored; host supports current and previous major | JSON Schema; one contract suite against the in-process adapter and a real out-of-process sample extension | Decided (D-030: versioning and capability negotiation); support window Proposed - needs owner decision (AQ-58) |
 | Command ids, item type ids, value type names | Stable strings | Never reused; renames keep the old id as an alias | Registry tests | Proposed - needs owner decision (AQ-03) |
 | Packs, settings, `programs.json`, aliases, layouts | `$schema` + version | Additive; breaking changes migrated on load | Schema and migration tests with old fixtures | Decided (D-019, D-030) |
-| Saved data (history, sessions, journal, library) | Format version per file | Migrated forward; never silently dropped | Fixture tests | Proposed - needs owner decision (AQ-43) |
+| Saved data (history, restore state, journal, library, policy, conversations) | Format version per file | Migrated forward after a backup; never silently dropped; a build that finds a newer version opens that store read-only and says so (10.2) | Fixture tests, including torn and corrupt files | Proposed - needs owner decision (AQ-43) |
 | Helper IPC, MSBuild logger | Versioned with the app | Shipped together; logger tolerates older SDKs | Integration tests | Proposed - needs owner decision (AQ-24) |
 | .NET runtime | Pinned per release (D-029); move to .NET 12 LTS soon after it ships | Plugins built for net11.0 keep loading on a newer host | Manifest TFM check | Proposed - needs owner decision (AQ-34) |
 
@@ -2045,7 +2094,7 @@ meaning; expose no third-party types beyond section 2.3 rule 5.
 | `Compare` | Show differences | Diff |
 | `Set` / `Reset` / `Edit` | Change, restore or edit a value | Configure, Config |
 | `Import` / `Export` | Data in and out | Load, Dump |
-| `Undo`, `Help`, `Ask`, `Explain`, `Trust` | xTerminal itself | n/a |
+| `Undo`, `Help`, `Explain`, `Trust` | xTerminal itself (the AI is asked with `?`, D-063, not a verb) | n/a |
 
 | Element | Rule | Analyzer |
 | --- | --- | --- |
@@ -2054,8 +2103,13 @@ meaning; expose no third-party types beyond section 2.3 rule 5.
 | Short form | `DefaultForVerb` only when the verb alone stays clear (D-053); one per verb | XT0103 |
 | Options | Whole PascalCase words; positive booleans (`IncludeHidden`, not `NoHidden`); no single letters; not a role word | XT0104 |
 | Safety | Every command declares `Safety`; modifying commands need a preview path | XT0105 |
-| Summary | Every command, parameter and item type has one (help, completion, AI) | XT0106 |
+| Summary | Every command, parameter and item type has one (help, completion, AI, Docs) | XT0106 |
+| Examples | Every command has at least one `[Example]`, and every example parses and binds (D-061) | XT0107 |
 | Item types | Serializable shape and a stable id | XT0201 |
+
+The rules are checked by the registry validation test (10.7) for built-ins, and at load for
+scripts and AI-written commands. They ship as Roslyn analyzers for plugin authors in the slice
+that enables third-party loading.
 
 ---
 
@@ -2065,40 +2119,56 @@ meaning; expose no third-party types beyond section 2.3 rule 5.
 
 | Aspect | Design | Status |
 | --- | --- | --- |
-| Files | Shipped defaults in `app\defaults\` (read-only, replaced on upgrade). The user's `data\settings.json` holds **overrides only**. Keybindings, aliases, program profiles, layouts and the allowlist have their own files next to it so the main file stays readable; all are hot-reloaded and packable. | Decided (D-019, D-040); split Proposed - needs owner decision (AQ-43) |
+| Files | Shipped defaults in `app\defaults\` (read-only, replaced on upgrade). The user's `data\settings.json` holds **overrides only**. Keybindings, aliases, program profiles, layouts and the policy store have their own files next to it so the main file stays readable; all are hot-reloaded and packable (except the policy store, which is never packable). | Decided (D-019, D-040); split Proposed - needs owner decision (AQ-43) |
 | Format | JSON with comments and trailing commas, System.Text.Json source-generated contexts | Decided (D-019) |
 | One source of metadata (D-056) | Every setting is declared once in a typed section with attributes: type, default, range, description, category, live-preview flag. A **settings registry** (the same pattern as commands) feeds the settings panel, the published JSON schema, palette and settings search, generated docs and the AI's read-only view of settings. Plugin sections live under `plugins.<id>` with their own schema fragments. | Decided (D-056); mechanism Proposed - needs owner decision (AQ-43) |
 | Visual values | Every colour, size, radius, blur, density and motion value is a theme token, never hard-coded (D-056). | Decided (D-056) |
-| Hot reload | File watcher (debounced) → parse → validate → swap an immutable snapshot → `ISettingsSection<T>.Changed`. An invalid edit keeps the last good snapshot and shows a notification with the line number. | Decided (D-019) |
-| Settings panel (R-017) | Generated from the registry: grouped, searchable, live preview of looks (D-056). Writes go through a small **comment-preserving JSON patcher** that edits only the changed value span (STJ doesn't round-trip comments). Every setting is also reachable from the palette (`Set …`). | Decided (D-019, D-056); patcher Proposed - needs owner decision (AQ-43) |
+| Hot reload | Change feed (M11) → parse → validate → swap an immutable snapshot → `ISettingsSection<T>.Changed`. An invalid edit keeps the last good snapshot and shows a notification with the line number. A file that is invalid at startup follows the durability rules (10.2). | Decided (D-019); details Proposed - needs owner decision (AQ-43) |
+| Settings panel (R-017) | Generated from the registry: grouped, searchable, live preview of looks (D-056). Writes go through a small **comment-preserving JSON patcher** that edits only the changed value span (STJ doesn't round-trip comments) and refuses to write a file it couldn't parse. | Decided (D-019, D-056); patcher Proposed - needs owner decision (AQ-43) |
+| One way to change a setting | `Set Setting <Key> <Value>` (`core.set-setting`) is a normal command: a `SettingKey` value type takes completion and validation from the settings registry; it is Modifies and reversible (the old value is journaled). The settings panel, palette rows ("Set …") and keybindings all bind it. Settings tagged `Security` (approval rules, policy, MCP, control API) are `AiVisible = false` for writes, so the AI can read but never change them. | Proposed - needs owner decision (AQ-43) |
 | Secrets | Never stored in settings. A platform secret-store seam (DPAPI) if credentials are ever needed. | Proposed - needs owner decision (AQ-50) |
 
 ### 10.2 Persistence and the data folder (D-040)
 
 ```
-xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-user)
-  app\                                  binaries, defaults, helpers, MSBuild logger: replaced on upgrade
+xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-user; location Provisional in D-040)
+  app\                                  binaries, defaults, helpers, MSBuild logger, ref\ (script references): replaced on upgrade
   data\                                 preserved on upgrade; uninstall asks before deleting
-    settings.json  keybindings.json  aliases.json  programs.json  allowlist.json  settings.schema.json
+    settings.json  keybindings.json  aliases.json  programs.json  policy.json  settings.schema.json
     layouts\       named layouts (D-055)
-    sessions\      restore state: open layout, sessions, Here, navigation stacks, environment overlays
+    restore\       session restore: open layout, panels, sessions (name, Here, navigation, environment overlay), running blocks
     history\       history.jsonl
     library\       user entries, imported packs, AI-saved entries (JSON, D-018)
     undo\          journal.jsonl, blobs\
+    ai\            conversations\ (D-058)
     commands\      script commands (*.cs), ai\
     plugins\<id>\  extensions\<id>\  packs\<id>\
     models\        GGUF files (relocatable)
-    logs\          app-*.log, elevated.log
-    cache\         descriptors\, scripts\, blocks\ (spill), nuget\ (completion)
-    run\           control.json (only while the control API is enabled)
+    logs\          app-*.log, elevated.log, crash\
+    cache\         scripts\, blocks\ (captured text beyond the cap), nuget\ (completion)
+    backup\        copies taken before format migrations
+    quarantine\    files that failed to parse at startup
+    run\           instance.lock, startup phase sentinels, control.json (only while the control API is enabled)
 ```
 
 | Store | Format | Status |
 | --- | --- | --- |
-| History, undo journal, library | JSONL / JSON with in-memory indexes; compacted at startup above a size limit. No SQLite (no native dependency). | Proposed - needs owner decision (AQ-43) |
-| Command library (D-018) | One search index over user snippets, the built-in curated library (written in descriptive syntax), community cheat sheets (licence-checked per source; their shell-style lines resolve through aliases or `Run`), history and AI-saved entries, each with a source label. Entries are canonical command templates with typed placeholders, validated against the registry. "Save to Library" on any block. Import/export as packs from the settings panel. | Decided (D-018: sources, one index, local storage, import/export); entry format Proposed - needs owner decision (AQ-43) |
-| Session restore (D-024) | Always: the active layout, its panels, sessions with Here, navigation stacks and environment overlays. Optional (setting, off by default): block results and chat, capped, with the same redaction as history. Written on change, debounced. | Decided (D-024: session restore); content Proposed - needs owner decision (AQ-42) |
+| History, undo journal, library, conversations | JSONL / JSON with in-memory indexes; compacted at startup above a size limit. No SQLite (no native dependency). | Proposed - needs owner decision (AQ-43) |
+| Command library (D-018) | One search index over user snippets, the built-in curated library (written in descriptive syntax), community cheat sheets (licence-checked per source; their shell-style lines resolve through aliases or `Run`), history and AI-saved entries, each with a source label. Entries are canonical command templates with typed placeholders, validated against the registry. "Save to Library" on any block. Shown in the Command Index's My Library tab; import/export as packs (with My Aliases, D-064). | Decided (D-018: sources, one index, local storage, import/export; D-057: My Library tab); entry format Proposed - needs owner decision (AQ-43) |
+| Session restore (D-024) | Always: the active layout, its panels, and each Console's session with name, Here, navigation stack and environment overlay. Environment variables whose names match the redaction patterns (TOKEN, SECRET, KEY, PASSWORD, PAT) are restored as names only. Optional (setting, off by default): block results, capped, with the same redaction as history. AI conversations are not part of it: they are persisted app-wide by the conversation store (AQ-54). Written on change, debounced. | Decided (D-024: session restore); content Proposed - needs owner decision (AQ-42) |
 | Caches | Rebuildable; safe to delete | Proposed - needs owner decision (AQ-43) |
+| Backup | `Export Settings` and `Import Settings`: a zip of `data\` without caches, models, logs and `run\`. | Proposed - needs owner decision (AQ-43) |
+
+**Durability.** Status: Proposed - needs owner decision (AQ-43).
+
+| Risk | Rule |
+| --- | --- |
+| Torn JSON write (crash, power loss) | Every JSON write goes to a temporary file, then `File.Replace`, keeping a `.bak`. |
+| Torn last line in a JSONL store | Readers drop a torn final line and log it. |
+| A file that fails to parse at startup | Moved to `data\quarantine\<name>.<time>`; the app runs on `.bak` or the defaults, with a notification and an "Open file" action. The patcher never writes into a file it couldn't parse. |
+| Format migration | Originals are copied to `data\backup\<fromVersion>\` first. |
+| Downgrade (manual updates make rollbacks common, D-031) | Each file carries its format version; a build that finds a newer version opens that store read-only and says so, never downgrading it. |
+| Two writers | Only the instance holding `data\run\instance.lock` writes shared stores (5.1). |
 
 ### 10.3 Logging and diagnostics
 
@@ -2107,7 +2177,7 @@ xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-
 | Logging | `Microsoft.Extensions.Logging` abstractions with a small rolling file sink in `data\logs`; one logger scope per module and plugin | Proposed - needs owner decision (AQ-43) |
 | Metrics | `EventSource` counters: keystroke-to-paint, parse time, command start latency, items/s, queue lengths, frame times, process-host throughput, so standard .NET tools work on xTerminal itself | Proposed - needs owner decision (AQ-44) |
 | Commands | `Show Log`, `Show Diagnostics` (versions, startup phases, modules, plugins and extensions with load times, registry conflicts, helper and model state, missing tools such as git), `Export Diagnostics` (redacted zip) | Proposed - needs owner decision (AQ-48) |
-| Network touch points | Model downloads, NuGet search, MCP servers, optional update check: listed in the docs and in `Show Diagnostics` | Proposed - needs owner decision (AQ-49) |
+| Network touch points | Model downloads, NuGet search, MCP servers, `Check For Updates`. Each has a timeout and an offline state shown in the status bar; nothing on the input path waits for the network. All are listed in the docs and in `Show Diagnostics`; per-item switches and an "Offline mode" master switch are part of AQ-63. | Proposed - needs owner decision (AQ-63) |
 
 ### 10.4 Security
 
@@ -2115,14 +2185,15 @@ xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-
 | --- | --- | --- |
 | AI approval | Section 8.4 | Decided (D-012, D-038, D-052) |
 | Other invokers | Section 3.8; RPC permissions section 9.4 | Proposed - needs owner decision (AQ-06, AQ-33) |
-| Secrets | `Secret` type and `[Sensitive]`; masked stdin and secret answers never stored; user-editable redaction patterns (tokens, `password=`, connection strings, `--password` values in `Run` tails) applied before history, session files, logs and AI context; history exclusion patterns | Decided (D-038: no-echo input never recorded); rules Proposed - needs owner decision (AQ-50) |
+| Secrets | `Secret` type and `[Sensitive]`; nothing typed into a program's stdin and no secret answer is ever stored; `Set Environment` values are `[Sensitive]` when the name matches the redaction patterns; user-editable redaction patterns (tokens, `password=`, connection strings, `--password` values in `Run` tails) applied before history, restore files, conversations, logs and AI context; history exclusion patterns | Decided (D-038: no-echo input never recorded); rules Proposed - needs owner decision (AQ-50) |
 | Build logs | Binlogs opt-in and deleted after reading (they hold environment variables) | Proposed - needs owner decision (AQ-29) |
 | Links | Ctrl+click opens; target shown first | Decided (D-038) |
 | Images | Size and pixel caps before decoding | Proposed - needs owner decision (AQ-45) |
-| IPC | Three separate pipes with minimal surfaces: child channel (askpass/edit, per-block tokens, job-membership check), control pipe (ACL + token + permissions), elevated pipe (PID checks + nonce) | Proposed - needs owner decision (AQ-24) |
-| Elevation | Separate helper, fixed catalog, everything logged, idle exit, main app never elevated | Decided (D-052) |
-| Plugins and scripts | Full-trust warning; provenance floor for AI auto-run; `--safe-mode`; library packs never execute embedded generators (navi-style `$ var:` lines are not run) | Decided (D-032); rest Proposed - needs owner decision (AQ-32) |
-| Unsigned elevated helper in a user-writable folder | Same-user malware could replace it before a UAC prompt. The app checks the helper's hash (embedded at build) before launch; the fixed catalog limits what even the genuine helper can do; documented in SECURITY.md; revisit with signing (D-042). | Proposed - needs owner decision (AQ-25) |
+| IPC | Four separate pipes with minimal surfaces: instance channel (one `open` message, always on, 5.1), child channel (askpass/edit, per-block tokens, job-membership check), control pipe (off by default; ACL + token + permissions), elevated pipe (first-instance flag, PID checks + nonce) | Proposed - needs owner decision (AQ-24) |
+| Elevation | Separate helper, fixed catalog, everything logged, idle exit, main app never elevated | Decided (D-052); lifetime and trust Proposed - needs owner decision (AQ-56) |
+| Plugins and scripts | Full-trust warning; provenance floor for AI auto-run; banned-API check for scripts; safe mode (10.9); library packs never execute embedded generators (navi-style `$ var:` lines are not run) | Decided (D-032); rest Proposed - needs owner decision (AQ-32) |
+| Unsigned elevated helper in a user-writable folder | D-040 (per-user, user-writable folder), D-042 (unsigned) and D-052 (elevated helper) together leave a residual risk: same-user malware can replace the helper, or patch `xTerminal.exe` and its DLLs in the same folder, and the UAC prompt shows "Unknown publisher" for the genuine and a replaced helper alike. A hash check before launch is only a corruption check, not a defence. The catalog limits accidents, not attacks (7.7). How to treat this is AQ-56; until then it is documented in SECURITY.md. | Proposed - needs owner decision (AQ-56) |
+| Privacy | No telemetry and no automatic crash upload are designed. Crash reports stay local (10.9). What may leave the machine, and when, is AQ-63. | Proposed - needs owner decision (AQ-63) |
 | VT-specific D-038 items | OSC 52, DECRQCRA and Kitty graphics no longer apply: nothing is interpreted (D-044) | Proposed - needs owner decision (AQ-47) |
 
 ### 10.5 Accessibility (D-038)
@@ -2136,7 +2207,8 @@ Status: reduce motion and the high-contrast theme are Decided (D-038, D-054); re
 - Long captured text needs a text-range provider; whether Avalonia offers one is unconfirmed
   (spike S-09).
 - Keyboard paths for everything: blocks (Ctrl+Up/Down), items (arrows), actions (Ctrl+., Shift+F10,
-  Menu key), palette, panels (F6 cycles), HUD windows (global hotkey, palette focus rules).
+  Menu key), palette, panels (F6 cycles), HUD windows (Ctrl+` hotkey, `Focus Panel`, the panel
+  switcher, palette focus rules), pending prompts (6.1).
 - Reduce motion turns pulses, GIFs and animations down to minimal (D-038, D-054). High-contrast
   theme built in. Text zoom applies everywhere. Strong glass keeps a minimum tint behind text so
   contrast never drops below accessibility levels (D-054).
@@ -2147,18 +2219,18 @@ Same machine as D-022; AI excluded. Status: Proposed - needs owner decision (AQ-
 
 | Metric | Target |
 | --- | --- |
-| Warm start to input ready | < 500 ms (kept). Roslyn, the AI backend and plugin assemblies are never on the startup path. |
+| Warm start to input ready | < 500 ms (kept). Roslyn and the AI backend are never on the startup path; restore never waits on the network (7.3). |
 | Keystroke to painted input with highlighting and strip (Performance mode) | < 16 ms median, < 33 ms p99 |
 | Parse + classify per keystroke | < 2 ms |
 | Completion popup from in-memory sources | < 50 ms; slow sources stream in |
 | Enter to block visible with header | < 50 ms |
 | In-process command start overhead (bind + policy + block) | < 5 ms; first item painted < 50 ms |
 | Captured output | 50 MB/s ingest without UI freeze; Stop visibly takes effect < 300 ms; tree gone within the ladder timeout |
-| Large result | 1M-row table scrolls at 60 fps (virtualized); memory bounded by spilling |
+| Large result | A table at the 200k-item cap scrolls at 60 fps (virtualized); memory bounded by the caps (6.3) |
 | `Show Files` on 10k entries | First items < 100 ms; complete < 1 s |
 | `Show Changes` on a 10k-file repo | First items < 300 ms (spike S-12); status-bar refresh never blocks input |
 | Cooperative cancellation of built-ins | < 200 ms |
-| Idle memory (one session, 500 blocks, AI and Roslyn not loaded) | < 150 MB (kept) |
+| Idle memory (one Console, 500 blocks, AI and Roslyn not loaded) | < 150 MB (kept) |
 
 ### 10.7 Testing strategy
 
@@ -2168,16 +2240,17 @@ Status: Proposed - needs owner decision (AQ-46).
 | Layer | Tests | Runs |
 | --- | --- | --- |
 | Language | Table-driven golden tests: input → tokens, classes, candidates, bindings, completion, diagnostics (every example in section 4.4). Round-trip `Parse(ToCanonicalText(b)) == b`. Fuzzing: no throws, bounded time. | Windows and Linux, every PR |
-| Registry validation | Every built-in descriptor: naming rules, summaries, safety, a preview path, flat AI schemas within the llama.cpp subset, alias targets exist, `Format`/`Parse` round-trip | Every PR |
-| Commands | Through a test host: fake file system behind `IFileQueries`, effect recorder behind `IEffects` (checks that Preview performs **no** writes and that undo restores snapshots), scripted fake process runner | Every PR |
-| Engine | Runner pipeline with fake commands; bind-time snapshot rules; approved-plan guard; undo preconditions; policy matrix per invoker and provenance as a decision table | Every PR |
-| Process host | Pipeline tests on recorded raw bytes (`\r` progress, prompts without newline, mixed encodings, escapes to strip). Windows integration with a purpose-built child program: prompts, ignores Ctrl+C, spawns grandchildren, opens `CONIN$`, writes OEM bytes; verifies job cleanup, the ladder, console-window mode, `.cmd` refusals | Pipeline every PR; integration every PR on Windows runners |
-| Wrappers | git: parser fixtures plus real temporary repos (hooks, conflicts, renames, non-ASCII paths). dotnet: recorded logger streams, fixture projects for the logger route and its fallback, MTP and VSTest runs, package list/search | Fixtures every PR; real tools nightly against the latest SDK |
+| Registry validation | Every built-in descriptor: naming rules XT0101-XT0107 and XT0201 (summaries, examples that parse and bind, safety, a preview path), platform declarations, flat AI schemas within the llama.cpp subset, alias targets exist, `Format`/`Parse` round-trip in the invariant culture | Every PR |
+| Commands | Through a test host: fake file system behind `IFileQueries` (including cloud placeholders, reparse points, volumes without a Recycle Bin), effect recorder behind `IEffects` (checks that Preview performs **no** writes and that undo restores snapshots), scripted fake process runner | Every PR |
+| Engine | Runner pipeline with fake commands; block state machine; bind-time snapshot rules; preview digest check; undo preconditions; policy matrix per invoker and provenance as a decision table; live-view runs leave no trace | Every PR |
+| Process host | Pipeline tests on recorded raw bytes (`\r` progress, prompts without newline, mixed encodings, escapes to strip, binary output). Windows integration with a purpose-built child program: prompts, ignores Ctrl+C, spawns grandchildren that keep the pipe open, opens `CONIN$`, writes OEM bytes; verifies job cleanup, block completion with lingering descendants, the ladder, separate-window mode, detached GUI launches, `.cmd` argument escaping, the base environment | Pipeline every PR; integration every PR on Windows runners |
+| Wrappers | git: parser fixtures plus real temporary repos (hooks, conflicts, renames, non-ASCII paths, `safe.directory`, concurrent status and commit). dotnet: recorded logger streams, fixture projects for the logger route and its fallback, a localised (de-DE) MSBuild fixture (wrappers decide from codes and machine formats, never message text), MTP and VSTest runs, package list/search | Fixtures every PR; real tools nightly against the latest SDK |
 | Protocol | One contract suite against the in-process adapter and an out-of-process sample extension; all messages validated against the JSON Schema | Every PR |
-| API compatibility | PublicApiAnalyzers, package validation, oldest-minor plugin load test | Every PR |
-| Scripting | Compile/load/unload cycles with weak-reference leak checks; cache invalidation | Every PR |
-| UI | Avalonia.Headless: view snapshots, virtualization, keyboard flows, automation names, Tiled/HUD layout round-trips | Every PR |
-| AI | Fake `IChatClient` for orchestration, shortlist, retries and approval; offline eval set (request → expected canonical command) with the real model, reported, not gating | PR / nightly |
+| API compatibility | PublicApiAnalyzers, package validation, oldest-minor plugin load test | Every PR, from the slice that enables third-party loading |
+| Scripting | Compile/load cycles; banned-API errors; rejected type registrations; weak-reference unload check (reported, not gating); cache invalidation | Every PR |
+| UI | Avalonia.Headless: view snapshots, virtualization, keyboard flows (including focus arbitration and Destructive confirmations), automation names, Tiled/HUD layout round-trips, placeholders for missing contributors | Every PR |
+| Data | Durability fixtures: torn JSONL lines, corrupt and newer-version files, migrations with backups; crash-recovery sentinels | Every PR |
+| AI | Fake backend for orchestration, the JSON-action loop, shortlist, retries, approval and the request queue; offline eval set (request → expected canonical command) with the real model across every surface, reported, not gating | PR / nightly |
 | Security | Secrets never reach history, logs, session files or AI context; elevated catalog rejects unknown operations and wrong clients; child-channel tokens can't reach other blocks | Every PR |
 | Architecture | Dependency rules of section 2.3 | Every PR |
 | Performance | BenchmarkDotNet for parser, completion, text pipeline, result buffer; startup and keystroke-latency harness (D-022 consequence) | Nightly, trends kept |
@@ -2186,9 +2259,23 @@ Status: Proposed - needs owner decision (AQ-46).
 
 | Aspect | Design | Status |
 | --- | --- | --- |
-| Build | Self-contained ReadyToRun, untrimmed (plugins); composite R2R evaluated by measurement. Helpers NativeAOT. AI natives ship in `app\` but load only when AI is enabled; models never in the installer. | Decided (D-005, D-029; models not bundled: D-010); composite R2R, native loading and helpers Proposed - needs owner decision (AQ-24, AQ-44) |
-| Installer | Per-user into `%LOCALAPPDATA%\Programs\xTerminal` with `app\` and `data\`; Start menu entry; uninstaller that asks before deleting `data\`; optional "Open xTerminal here" (`--here <path>`, forwarded to the running instance). Upgrades replace `app\` only. Unsigned; README explains SmartScreen. | Decided (D-031, D-040, D-042); tool Proposed - needs owner decision (AQ-49); `--here` forwarding (AQ-19) |
-| Updates | Manual (D-031). A `Check For Updates` command instead of any background check. | Decided (D-031); command Proposed - needs owner decision (AQ-49) |
+| Build | Self-contained ReadyToRun, untrimmed (plugins); composite R2R evaluated by measurement. Helpers NativeAOT. Models never in the installer. AI natives: only the CPU and Vulkan llama.cpp backends ship in `app\` (not the CUDA ones), loaded only when AI is enabled; the release notes state their size. | Decided (D-005, D-029; models not bundled: D-010); composite R2R, backends and helpers Proposed - needs owner decision (AQ-24, AQ-30, AQ-44) |
+| Installer | Per-user, with `app\` and `data\`; Start menu entries for xTerminal and "xTerminal (safe mode)"; uninstaller that asks before deleting `data\`; optional "Open xTerminal here" (`--here <path>`, forwarded over the instance channel). Upgrades replace `app\` only. Before replacing it, the installer asks a running instance to exit (helpers included) over the instance channel, with Inno Setup's "close applications" as the backstop. Unsigned; README explains SmartScreen. | Decided (D-031, D-040: data next to the app, D-042); install location Provisional (D-040); tool and upgrade handling Proposed - needs owner decision (AQ-49) |
+| Supported platforms | Minimum Windows version, x64 and arm64, CPU baseline (R2R targets a recent x86-64 level, with extra startup on older CPUs) are not decided anywhere. | Proposed - needs owner decision (AQ-67) |
+| Helper self-test | At startup (off the input path) the helpers answer `--version` over the child channel. A helper blocked by Smart App Control or antivirus is reported in `Show Diagnostics`, and git operations that need it go to the separate window with an explanation. | Proposed - needs owner decision (AQ-24) |
+| Updates | Manual (D-031). A `Check For Updates` command instead of any background check. After an update, `Show What's New` (from the docs, D-061) lists changes, disabled plugins and scripts to recompile, and newly auto-runnable commands (8.4). | Decided (D-031); commands Proposed - needs owner decision (AQ-49) |
+
+### 10.9 Crash recovery
+
+xTerminal is one process (AQ-19), and in-process plugins, scripts, SkiaSharp and llama.cpp can take
+it down. Status: Proposed - needs owner decision (AQ-19).
+
+| Concern | Design |
+| --- | --- |
+| Crash loops | Phase sentinels in `data\run\` (startup, plugin load, layout restore, model load). If the previous run died inside a phase, the next start skips it: plugins disabled, default layout, or AI off or CPU-only. The first block says why and offers re-enable actions. `--safe-mode` and the "xTerminal (safe mode)" Start menu entry do the same on request. |
+| Unsealed undo entries | Sealed as Interrupted at startup and undoable through the normal preconditions (5.4). |
+| Commands killed by the crash | The restore store records running blocks (canonical text, Here, start time). After an unclean exit the restored Console shows "Interrupted by a crash: Re-run?" rows (state Interrupted). |
+| Faults outside awaited code | `AppDomain.UnhandledException` and `TaskScheduler.UnobservedTaskException` write a local crash report to `data\logs\crash\` that attributes the fault to a module by its stack, so the next start can offer to disable that plugin. Native faults are attributed by the phase sentinel. Reports never leave the machine on their own (AQ-63). |
 
 ---
 
@@ -2203,21 +2290,21 @@ profiles, M10 module API and packs.
 | Original note | Requirement | Realised by | Reuses |
 | --- | --- | --- | --- |
 | GPU Acceleration | R-001 | Avalonia 12's GPU-composited rendering (D-013); no grid renderer (D-044); virtualized blocks and views; frame-batched streaming | M6 |
-| WindowsML powered AI assistant (Gemma4:E2B or lighter) | R-002 | LLamaSharp + Gemma 4 E2B GGUF behind `IChatClient` (D-010); Windows ML as a later backend; model manager; four-tool command-line mode | M1, M2, M3, M6, M8 |
-| Searchable command library | R-003 | One index over D-018's five sources; entries are command templates with typed placeholders; palette and library panel | M1, M2, M4, M10 |
-| Colored edge pulse notification and status effects | R-004 | Pulse service over the status stream; status items; notification history panel. No shell integration needed (R-004's old dependency is gone). | M7, M6 |
+| WindowsML powered AI assistant (Gemma4:E2B or lighter) | R-002 | LLamaSharp + Gemma 4 E2B GGUF behind `IChatClient` (D-010); other backends deferred (D-062); one harness; model manager; five-tool command-line mode; `?` fuzzy commands (D-063); one shared AI Chat (D-058) | M1, M2, M3, M6, M8 |
+| Searchable command library | R-003 | One index over D-018's five sources; entries are command templates with typed placeholders; palette and the Command Index's My Library tab (D-057) | M1, M2, M4, M10 |
+| Colored edge pulse notification and status effects | R-004 | Pulse service over the status stream with one attention model; status items; Notifications and Activity panels. No shell integration needed (R-004's old dependency is gone). | M7, M6 |
 | Dark, modern, sleek, glassy transparency | R-005 | Dark-only theme tokens (D-054), Performance/Glass (D-014), strong in-app glass with legibility tint, HUD mode (D-055) | M10 |
-| Cross platform, performant, modular | R-006, R-007, R-008 | Platform seams (2.5) with Linux CI for the core; targets (10.6); assembly rule and interfaces (2.1, D-048) | M9, M10 |
-| R2R or NativeAOT | R-009 | R2R self-contained app with JIT for plugins and scripts (D-005, D-029); AOT-clean `Extensibility` and `Processes`; NativeAOT helpers | n/a |
+| Cross platform, performant, modular | R-006, R-007, R-008 | Platform seams (2.5) and per-command platform declarations (D-060) with Linux CI for the core; targets (10.6); assembly rule and interfaces (2.1, D-048) | M9, M10 |
+| R2R or NativeAOT | R-009 | R2R self-contained app with JIT for plugins and scripts (D-005, D-029); NativeAOT helpers | n/a |
 | C#/.Net | R-010 | net11.0 throughout; commands and scripts are C# (D-047) | M10 |
 | Tab completion | R-011 | Completion from descriptors and value types, by grammar position (4.6) | M1, M2, M4 |
-| Tabs and panes | R-012 | Panels tiled with splits and tab stacks; command sessions are panels (D-055) | M6 |
+| Tabs and panes | R-012 | Panels tiled with splits and tab stacks; Consoles are panels (D-055, D-057) | M6 |
 | Inline and background images, gifs, and video | R-013, R-014, R-015 (dropped, D-021) | `ImageResult` + SkiaSharp view; background image/GIF theme layer; no video | M4, M10 |
 | Configurable UI: centred with extras around, or floating | R-016 | Panel host: Tiled layouts and HUD mode (D-055), named layouts | M6, M10 |
 | In app settings panel | R-017 | Generated from the settings registry, comment-preserving writes, live preview (D-019, D-056) | M1, M10 |
 | File menu | R-018 | Compact menu button generated from registry categories (D-016) | M1 |
 | Syntax highlighting | R-019 | Input: token classes from the parse; results: code and diff views; captured text: D-026 detectors only | M2, M4 |
-| Git integration | R-020 | git wrapper (all seven D-020 items), status item, live panels, askpass/edit bridge | M1, M4, M5, M8, M9 |
+| Git integration | R-020 | git wrapper (all seven D-020 items), status item, one Git panel per repository with four tabs, askpass bridge, git's editor in the Editor | M1, M4, M5, M8, M9, M11 |
 | Support for custom commands/extensions | R-021 | Packs, `xtp/1` extensions, plugins, script commands, AI-written scripts, MCP | M1, M10 |
 | .Net integration and future IDE integration | R-022, R-023 | .NET wrapper (D-009 priorities), Explain on diagnostics and tests; embeddable core and `xtp/1` control API (D-007) | M1, M4, M6, M9 |
 
@@ -2225,24 +2312,31 @@ profiles, M10 module API and packs.
 
 | Decision or idea | Realised by | Reuses |
 | --- | --- | --- |
-| Self-descriptive syntax, shortest form (D-045, D-053) | Grammar, approved verbs, analyzers, default nouns | M1, M2 |
-| Teaching aliases (D-049) | Alias table, `typed → Canonical` header, completion, runner-up | M1, M2, M10 |
-| Result actions (D-050) | Subject value type `TryConvertFrom` | M1, M3, M4 |
-| Undo and preview (D-050) | Effects service, fidelity levels, journal of inverse actions | M3, M5 |
-| Parallel commands (D-050) | Block per task, bind-time snapshots, concurrency keys | M3, M6 |
-| AI-written commands (D-050) | Scripting + review card + untrusted provenance | M1, M3, M10 |
+| Self-descriptive syntax, shortest form (D-045, D-053) | Grammar, approved verbs, naming rules, default nouns | M1, M2 |
+| Teaching aliases (D-049), alias packs and the arrow (D-064) | Alias packs with precedence, `typed → Canonical` header configurable per alias, pack and globally, completion, runner-up | M1, M2, M10 |
+| Result actions (D-050) | Subject value type `TryConvertFrom`; block actions over `BlockRef` | M1, M3, M4 |
+| Undo and preview (D-050) | Effects service, fidelity levels, digest check, journal of inverse actions | M3, M5 |
+| Parallel commands (D-050) | Block per task, bind-time snapshots, concurrency keys, focus arbitration | M3, M6, M8 |
+| AI-written commands (D-050) | Scripting with banned-API check + Editor review card + untrusted provenance | M1, M3, M10 |
 | Elevation (D-052) | Elevated helper catalog via `ctx.Effects.Elevated` | M3, M5, M9 |
 | Navigate and Here (D-053) | Session-state command, Here chip, navigation stack | M2, M6 |
-| Palette first (D-016) | Registry + search index | M1, M2 |
-| Panels, Tiled and HUD (D-015, D-055) | Layout model, two hosts, live views | M3, M4, M6 |
-| Edge pulse (D-017) | Status stream rules | M7 |
-| Command library (D-018) | Search index, templates, placeholders in the input editor | M1, M2, M4 |
-| Settings (D-019, D-056) | Settings registry, theme tokens, hot reload | M1, M10 |
+| Palette first (D-016) | Registry + search index; every action a command | M1, M2 |
+| Panels, Tiled and HUD (D-015, D-055) | Layout model, two hosts, live views, instance keys | M3, M4, M6, M11 |
+| Panel names and HUD defaults (D-057) | Console, Command Index with two tabs, HUD always on top, Ctrl+`, tray only | M6, M7 |
+| One shared AI Chat (D-058) | Conversation store, target Console, Consoles referenced by name | M6 |
+| Activity, Editor, System Monitor, System Info, Diff (D-059) | Activity feed; Editor module with `IEditorService`; System module over `IResourceSampler` and `ISystemInfoSource`; chart view; Diff panel | M6, M4, M9 |
+| Android-ready core (D-060) | UI-free, OS-neutral Core; seams in 2.5; `Platforms` on descriptors | M1, M9 |
+| Built-in documentation (D-061) | Doc metadata in descriptors (examples mandatory), Docs panel, F1, `Help`, `search_docs` | M1, M2 |
+| One AI harness, other backends deferred (D-062) | `XTerminal.Ai` with one queue and pipeline; `IChatClient` only | M3 |
+| `?` fuzzy command (D-063) | `?` lines go to the harness and fill the input; unparsed lines get the index chooser and a hint | M1, M2 |
+| Edge pulse (D-017) | Status stream rules, one attention model | M7 |
+| Command library (D-018) | Search index, templates, placeholders in the input editor, My Library tab | M1, M2, M4 |
+| Settings (D-019, D-056) | Settings registry, theme tokens, hot reload, `Set Setting` | M1, M10 |
 | Input editor (D-023) | Section 4.9 | M2, M4 |
-| Session restore (D-024) | Session store, layouts | M6, M10 |
+| Session restore (D-024) | Restore store, layouts | M6, M10 |
 | Themes and fonts (D-025, D-054) | Token packs, scheme import, Fluent icons | M10 |
-| AI capabilities (D-008), safe commands (D-012, D-038) | Context from blocks; four tools; policy with provenance floor | M1, M2, M3, M6 |
-| No remote (D-051) | `ssh` routed to a console window by its profile | M9 |
+| AI capabilities (D-008), safe commands (D-012, D-038) | Context from blocks; five tools; policy store with provenance floor | M1, M2, M3, M6 |
+| No remote (D-051) | `ssh` routed to a separate window by its profile | M9 |
 | Project awareness, smart CLI, rich output (ideas/dotnet-integration.md) | `Show Project`, status item, `--cli-schema` completion, `Diagnostic`/`TestResult` items, clickable stack frames | M1, M4, M9 |
 | `dotnet new` template completion | `Create Project` with a template value type (data source to verify) | M4 |
 | `dotnet watch` status effect | `Watch Project` status item (text lines, flagged fragile) | M7, M9 |
@@ -2254,7 +2348,7 @@ profiles, M10 module API and packs.
 
 | Decision or doc | What is stale | Proposed revision |
 | --- | --- | --- |
-| D-007 | "terminal core (PTY + VT emulation + buffer)", "terminal view" | The embeddable core is the command engine + session model; the reusable control is the session panel |
+| D-007 | "terminal core (PTY + VT emulation + buffer)", "terminal view" | The embeddable core is the command engine + session model; the reusable control is the Console panel (D-057) |
 | D-008 | "read the visible screen and the scrollback" | Read the session's structured blocks |
 | D-013 | Grid renderer and its swappable interface; grid accessibility peer; terminal IME surface | Avalonia stays; no grid; blocks are controls; IME comes from the input editor control |
 | D-017 | Bell event | Reassign the purple slot (AQ-38) |
@@ -2268,6 +2362,16 @@ profiles, M10 module API and packs.
 | D-033 / roadmap | M0-M2 assume a terminal | Slices in section 12.3 (AQ-46) |
 | process.md | VT conformance, golden screens, shell-integration tests | Section 10.7 (AQ-46) |
 | requirements.md | R-004 "needs shell integration"; R-011, R-013, R-019 notes | Reword as in section 11.1 |
+| D-008 | "chat history per tab" | Already superseded by D-058; mark the clause in place |
+| D-015, D-055 | Panel lists; D-055's "one taskbar entry, a tray icon" | `panels.md` is the list; D-057 settled tray only |
+| D-017 | "a long command finishing in a background tab" | "...while its Console isn't visible" |
+| D-038, D-053 | "the current tab", "each tab" | "the current Console", "each Console" (AQ-14) |
+| D-038 | "Input typed while echo is off" | "Input typed into a running program" (xTerminal can't see echo state; 7.3) |
+| D-023 vs D-063 | Ghost text "from the AI" vs "the model is never called automatically" | Owner's choice (AQ-68) |
+| `panels.md` | Files "drag into a Console"; Problems "Ask AI to fix" | Realised as drop-on-Console and `Explain` (6.1, 6.5); no change needed |
+| `proposals/ai-harness.md` §9 | Every command as a tool; `SearchDocs`, `GetBlockResult`, `ReadFile`, `ListCommands` | Align with the five tools after AQ-30 |
+| `proposals/aliases.md` | Arguments always appended | Add the leftover-token rule of 4.5 |
+| `proposals/documentation.md` | "An analyzer fails the build" | Registry validation for built-ins now, analyzers when third-party loading ships (9.6) |
 
 ---
 
@@ -2277,64 +2381,76 @@ profiles, M10 module API and packs.
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| English-like syntax is easy to read but hard to write (AppleScript) | Users fight the command line | Strict small grammar; interpretation strip on every keystroke; chooser instead of guessing; aliases; AI fills the input; golden tests from real transcripts early |
+| English-like syntax is easy to read but hard to write (AppleScript) | Users fight the command line | Strict small grammar; interpretation strip on every keystroke; chooser instead of guessing; aliases; index chooser on unparsed lines; `?` fills the input; golden tests from real transcripts early |
 | Ambiguity grows as plugins add commands | Short forms change meaning | Canonical storage everywhere; default-noun ownership; ambiguous lines never auto-run; conflict report in `Show Diagnostics` |
 | Teaching aliases mislead (`git status -sb` isn't `Show Changes`) | Wrong results | Exact patterns; unmapped arguments run the real program with an explanation |
-| Captured programs hang on invisible `CONIN$` prompts | Stuck blocks | Profile env hooks, askpass and edit bridge, `GIT_TERMINAL_PROMPT=0`, "Waiting for input?", Stop always works (job), "Re-run in console window" |
+| Captured programs hang on invisible `CONIN$` prompts | Stuck blocks | Profile env hooks, askpass and edit bridge, `GIT_TERMINAL_PROMPT=0`, "Waiting for input?", Stop always works (job), "Re-run in separate window" |
 | Graceful Ctrl+C for children unverified | Rough cancellation | Spike S-02; fallbacks CTRL_BREAK, then job termination |
 | Tools behave differently without a TTY (`npx` assumes `--yes`) | Unexpected changes, especially by the AI | Profile notes shown on approval cards; un-wrapped programs always need AI approval unless matching a read-only pattern |
 | Loss of colour in captured output disappoints | Cosmetic | Wrappers give rich native views for daily tools; N-04 stays an owner question |
-| Effects-based preview runs a command twice | Cost on large operations; logic that diverges between modes | Queries are cheap and real; the approved-plan guard catches divergence; Described/Invocation levels for commands that can't preview exactly |
+| Effects-based preview runs a command twice | Cost on large operations; logic that diverges between modes; commands that read their own effects preview wrongly | Queries are cheap and real; the digest check before an approved run catches state changes; the authoring rule sends self-dependent commands to the Described level; Invocation level for the rest |
+| Plugins write files without `ctx.Effects` | An empty preview for a modifying command | Banned-API check for scripts; "not verified" label for plugin and extension previews (3.5) |
 | Wrapper scope creep (D-046) | Schedule | Short first list (AQ-27); captured fallback always works; one module per wrapper; tier-2 formats keep each small |
 | Tool formats change (MSBuild events, MTP, `--format json`) | A wrapper breaks on a new SDK | Version checks; canonical-line fallback; nightly tests against the latest SDK |
-| git per-query process cost | Slow status bar | Debounce; one query feeds status bar and panel; spike S-12; a read-only library path later behind the same parser interface |
-| Roslyn footprint and unload leaks | Memory, startup | Lazy load, compile cache, reference-counted unload with leak logging (S-06) |
-| Small local model is weak at choosing commands | Poor AI help | Four tools, shortlist, grammar constraints, retries on bind errors, canonical-text approval, eval set, optional larger backends |
+| git per-query process cost; status colliding with writes | Slow status bar; `index.lock` failures | Change-feed debounce; one query feeds status bar and panel; `--no-optional-locks`; git's built-in fsmonitor (spike S-12) |
+| Roslyn footprint and unload leaks | Memory, startup | Lazy load, compile cache; scripts limited to commands and aliases; best-effort unload with a restart hint (S-06) |
+| Small local model is weak at choosing commands | Poor AI help | Five tools, shortlist, grammar constraints, retries on bind errors, canonical-text approval, eval set across every surface |
+| 4 GB VRAM is shared with the desktop and Avalonia | Model doesn't fit; slow tokens | Text-only model, partial offload chosen from measured headroom (S-10), one request queue |
 | Avalonia 12 on net11.0, R2R, AvaloniaEdit unverified | Platform risk | Spike S-08 before feature work |
-| HUD mode costs latency or misbehaves across monitors | Feature quality | Glass-or-tint choice (AQ-37); one focus tracker; HUD after Tiled in the slices |
+| HUD mode costs latency or misbehaves across monitors | Feature quality | Composition-mode questions answered by S-08 before HUD work (AQ-37); one focus tracker; monitor-relative placement; HUD after Tiled in the slices |
 | Public API churn before it settles | Plugins break | Preview label until third-party loading; built-ins use it daily; `[Experimental]`; package validation |
 | Out-of-process model drifts from in-process | "Same model" claim fails; IDE API decays | Serializable descriptors canonical; one contract suite on both transports; sample extension in CI |
 | Self-declared safety of plugins, scripts, AI code | AI auto-runs something harmful | Provenance floor; classifiers only raise; destructive and elevated always ask |
-| Unsigned elevated helper in a user-writable folder | Same-user malware could hijack a UAC prompt | Hash check before launch; fixed catalog; SECURITY.md; revisit with signing |
-| In-process plugins and scripts are full trust | Crashes or misuse | Warnings, `--safe-mode`, per-module error attribution, out-of-process layer for risky code |
-| Large results consume memory | Freezes | Caps with spill to disk; virtualization |
-| One process: a crash takes every panel | Lost work | Debounced session store, persisted journal, job objects kill children |
+| Unsigned elevated helper in a user-writable folder | Same-user malware could hijack a UAC prompt | No real mitigation inside D-040 + D-042; stated plainly in SECURITY.md; options in AQ-56 |
+| In-process plugins and scripts are full trust | Crashes or misuse | Warnings, safe mode and phase sentinels (10.9), per-module crash attribution, out-of-process layer for risky code |
+| Large results consume memory | Freezes | Caps; captured text beyond the cap to a file opened in the Editor; virtualization |
+| One process: a crash takes every panel | Lost work | Debounced restore store, persisted journal, interrupted-block rows, crash-loop sentinels (10.9) |
+| Data-folder corruption or a downgrade | Lost settings and history | Atomic writes, quarantine, backups before migration, read-only newer stores (10.2) |
+| Stale environment in a long-lived process | `npm` "not found" after installing Node | Base environment rebuilt from the registry and refreshed on `WM_SETTINGCHANGE` (7.3) |
 | .NET 11 is STS | Runtime support ends | Planned .NET 12 LTS move (AQ-34) |
-| Libraries not yet licence-checked (table control, editor, MCP SDK, installer, TextMateSharp) | GPL conflict | Check each under D-011 before adoption; THIRD-PARTY-NOTICES |
-| Pressure to add a terminal "just for one program" | Vision erodes | Console hand-off covers it outside the app; editable profiles; the principle restated in the plugin guide |
+| Libraries not yet licence-checked (table control, AvaloniaEdit, chart drawing, MCP SDK, installer, TextMateSharp) | GPL conflict | Check each under D-011 before adoption; THIRD-PARTY-NOTICES |
+| Pressure to add a terminal "just for one program" | Vision erodes | The separate window covers it outside the app; editable profiles; the principle restated in the plugin guide |
 
 ### 12.2 Spikes (each has a fallback)
 
 | # | Question | If it fails |
 | --- | --- | --- |
-| S-01 | Under `CreateNoWindow`, does git without askpass hang on `CONIN$`, and does `GIT_TERMINAL_PROMPT=0` turn that into a fast failure? Do console grandchildren stay windowless? | Route affected programs to the console window; extend profiles |
-| S-02 | Does `ctrl-signal` (CTRL_C to group 0 of the child's own console) stop `dotnet run`, `npm run dev` and `python`, reaching only that tree? Do `StartSuspended` + per-command job + resume work nested under `KillOnParentExit`? | `CreateNewProcessGroup` + CTRL_BREAK; else close stdin → job kill; own `CreateProcess` P/Invoke with `CREATE_SUSPENDED` |
-| S-03 | Does Win32-OpenSSH honour `SSH_ASKPASS_REQUIRE=force` without a console? Do GCM dialogs parent to the app window? | Route the affected git operations to the console window |
+| S-01 | Under `CreateNoWindow`, does git without askpass hang on `CONIN$`, and does `GIT_TERMINAL_PROMPT=0` turn that into a fast failure? Do console grandchildren stay windowless? | Route affected programs to the separate window; extend profiles |
+| S-02 | Does `ctrl-signal` (started detached; CTRL_C to group 0 of the child's own console) stop `dotnet run`, `npm run dev` and `python`, reaching only that tree? Do `StartSuspended` + per-command job + resume work nested under `KillOnParentExit`? `dotnet build` twice in a row, `npm run dev`, and a `.cmd` that runs `start`: pipe EOF, block completion, job membership, build-server survival. `npm install "pkg@^1"` through cmd escaping. | `CreateNewProcessGroup` + CTRL_BREAK; else close stdin → job kill; own `CreateProcess` P/Invoke with `CREATE_SUSPENDED` |
+| S-03 | Does Win32-OpenSSH honour `SSH_ASKPASS_REQUIRE=force` without a console? Do GCM dialogs parent to the app window? | Route the affected git operations to the separate window |
 | S-04 | What bytes do `cmd /c dir`, a .NET console app and Python write for non-ASCII names under `CreateNoWindow`? | Per-program encoding entries |
-| S-05 | Console-window mode with Windows Terminal as default terminal: exit code and job membership preserved? | Use the `hold` wrapper's exit code relayed over the child channel |
-| S-06 | Roslyn compile → collectible load context → unload actually frees memory? Compile latency and Roslyn size? | Restart prompt after N reloads; rely on the cache |
-| S-07 | Which TFM can every supported SDK load for the MSBuild logger? Central vs distributed logger behaviour with worker nodes? | Canonical diagnostic lines; replay a binlog after the build |
-| S-08 | Avalonia 12 on net11.0, self-contained R2R: startup, memory; AvaloniaEdit and TextMateSharp on Avalonia 12; a virtualizing table control at 1M rows; HUD windows with blur | Adjust targets; plain `TextBox` editor; another grid control; tint-only HUD |
+| S-05 | Separate-window mode with Windows Terminal as default terminal: exit code and job membership preserved? | Use the `hold` wrapper's exit code relayed over the child channel |
+| S-06 | Roslyn compile → collectible load context → does unload free memory? Compile latency (cold, with Roslyn R2R) and Roslyn size? Compiling against shipped reference assemblies vs the app's implementation assemblies? | Restart hint after N reloads (the default anyway); rely on the cache |
+| S-07 | Which TFM can every supported SDK load for the MSBuild logger? What happens when the logger can't load? Central vs distributed logger behaviour with worker nodes? | Console-logger lines and SARIF; replay a binlog after the build |
+| S-08 | Avalonia 12 on net11.0, self-contained R2R: startup, memory; AvaloniaEdit and TextMateSharp on Avalonia 12; a virtualizing table at the 200k cap. Rendering: is the composition mode per process or per window, and can it change at run time? Can the low-latency swap chain draw any per-pixel-transparent window? Keystroke-to-photon in the composition mode without blur vs the low-latency swap chain. Does in-app backdrop blur work over Mica or Acrylic windows? | Adjust targets; plain `TextBox` editor; another grid control; AQ-37 options |
 | S-09 | Can a screen reader read captured text and result tables? | Custom automation peers |
-| S-10 | Gemma 4 E2B on the RX 6500 XT (Vulkan, partial offload, CPU): time to first token, tokens/s; GBNF from generated grammars; shortlist accuracy on an eval set | CPU fallback; smaller shortlist; plain-text command lines without grammar |
-| S-11 | Can an item be restored from the Recycle Bin programmatically (needed for Undo of deletes)? | Undo opens the Recycle Bin with the item selected; delete undo marked "assisted" |
-| S-12 | Cost of `git status --porcelain=v2 -z` on a large repo on Windows | fsmonitor hint; a read-only library path for the status bar only (AQ-28) |
-| S-13 | MTP server-mode orchestration across a solution | TRX path for all projects |
+| S-10 | Gemma 4 E2B on the RX 6500 XT (Vulkan, partial offload, CPU): time to first token, tokens/s; per-request grammar through LLamaSharp; whether its `IChatClient` emits tool calls for Gemma 4; VRAM headroom with xTerminal running in Glass and HUD modes; the text-only model without the vision projector; interactive latency while a chat turn runs; shortlist accuracy on an eval set | CPU fallback; smaller shortlist; plain-text command lines without grammar |
+| S-11 | Can an item be restored from the Recycle Bin programmatically (needed for Undo of deletes)? Does `CanRecycle` predict the shell's behaviour on UNC, USB, oversized and long paths? | Undo opens the Recycle Bin with the item selected; delete undo marked "assisted"; treat unknown volumes as Destructive |
+| S-12 | Cost of `git --no-optional-locks status --porcelain=v2 -z` on a large repo on Windows | git's built-in fsmonitor, and `--untracked-files=no` for the status-bar count. No libgit2 in v1 (AQ-28). |
+| S-13 | MTP server-mode orchestration across a solution | Captured text summary plus exit code (tier 3) for MTP; TRX for VSTest only |
 | S-14 | Elevated pipe authentication under over-the-shoulder UAC (a different account) | Pipe created by the app with a one-time nonce and explicit SID grant |
+| S-15 | Can external programs use a working folder longer than `MAX_PATH`? | The 8.3 short path if one exists; otherwise refuse with a clear error |
+| S-16 | Install to a path with spaces and non-ASCII characters: git commit (editor), git fetch (askpass), `dotnet build` (logger argument), `.cmd` shims. Are unsigned NativeAOT helpers blocked by Smart App Control or antivirus? | Quote and escape per route; helper self-test routes affected operations to the separate window (10.8) |
 
 ### 12.3 Suggested first slices (replaces roadmap M0-M2; Proposed - needs owner decision, AQ-46)
 
-1. **Spikes S-01 to S-05 and S-08**, plus the `Extensibility`, `Language` and `Core` skeleton
-   running headless golden tests.
-2. **Usable core:** Tiled panel host with the session panel, input editor with completion,
-   highlighting and strip; Core and Files modules; effects, preview and undo; captured `Run`,
-   console-window route, program profiles; blocks with basic views; palette, settings registry and
-   panel, themes, pulse, history.
-3. **Developer wrappers:** git (all of D-020) with the askpass/edit bridge; dotnet build, test, run,
-   project awareness; NuGet; live panels.
-4. **AI:** model manager, the four tools, approval cards, chat, Explain, `Create Command`.
-5. **Extensibility and release:** `xtp/1` extensions and control API, packs, MCP, session restore,
-   HUD mode, installer; then script commands and third-party plugins per AQ-34.
+Every slice ends releasable (D-033), so the installer and release pipeline come early.
+
+1. **Spikes S-01 to S-05, S-08 and S-16**, plus the `Extensibility` and `Core` skeleton running
+   headless golden tests.
+2. **Usable core and first release:** Tiled panel host with the Console, input editor with
+   completion, highlighting and strip; Core and Files modules; effects, preview and undo; captured
+   `Run`, separate-window route, program profiles, base environment; blocks with basic views;
+   palette, settings registry and panel, themes, pulse, history, Activity, Docs and `Help`;
+   durability and crash recovery; installer and release pipeline (D-031, D-041).
+3. **Developer wrappers and panels:** git (all of D-020) with the askpass and editor bridge and the
+   Editor module; dotnet build, test, run, project awareness; NuGet; System Monitor and System
+   Info; Git, .NET Project, Problems, Test Results, Diff and Command Index panels.
+4. **AI:** model manager, the harness and its five tools, `?`, approval cards, the AI Chat with
+   conversations, Explain, `Create Command ... With Assistant`.
+5. **Extensibility and HUD:** `xtp/1` v1 extensions and control API, packs, MCP, HUD mode with tray
+   and hotkey; then script commands and third-party plugins per AQ-34. Whether D-030's "first
+   version" for layer 2 means it must land before the first public release is part of AQ-46.
 
 ---
 
@@ -2348,91 +2464,131 @@ that shape the rest of the design are marked **(shaping)** and are worth decidin
 
 | ID | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| AQ-01 **(shaping)** | Adopt the assembly rule (one assembly only where packaging, UI-freedom, trust, lazy loading or a separate executable demands it) and the layout in section 2? | Yes. Every other part is a folder behind a small interface inside these assemblies (D-048). | 2 |
-| AQ-02 | Package names and dependency limits of the public API (`XTerminal.Extensibility` UI-free and AOT-clean; `.Extensibility.UI` for views; `XTerminal.Protocol` with no xTerminal dependencies); the AI exposed to modules only through a small `IAssistant` facade | Yes, as listed in section 2. Keep `Microsoft.Extensions.AI` out of the public API. | 2, 8 |
-| AQ-03 **(shaping)** | Commands as sealed C# classes with attributes, compiled into serializable descriptors by a source generator; runtime providers for scripts, extensions and MCP; stable command ids | Yes. The descriptor is the one shape every consumer reads (palette, completion, AI, RPC, docs). | 3.1-3.3 |
-| AQ-04 **(shaping)** | Output model: push `IResultWriter` with typed item records, `Command<TItem>` as the convenient adapter, errors as `Problem` items plus exit status, prompts through the prompt service (M8) | Yes. Push keeps progress, partial results and several result kinds in one simple model. | 3.2, 3.9, 3.10 |
-| AQ-05 **(shaping)** | Effects service with Exact, Described and Invocation preview levels; the approved preview is a contract (the run stops if it would do something the plan didn't show); inverse actions in the journal | Yes. One code path for preview and run, so preview can't drift from what runs. | 3.5, 3.6 |
-| AQ-06 | Approval per invoker (user typed, palette, action, AI, script, extension, RPC); nested commands are judged against the root invoker; prompts always reach a person | Yes, per the table in section 3.8. | 3.8 |
+| AQ-01 **(shaping)** | Adopt the assembly rule (an assembly only for P public contract, U UI-free, T target framework / OS / NativeAOT, L lazy heavy dependency, X separate process, D third-party dependency kept out of the core) and the layout of section 2: language and the OS-neutral process layer inside Core; built-in modules as namespaces in `XTerminal.Modules` and `XTerminal.Modules.UI`; `Ai` and `Rpc` separate under D; the platform seam list of 2.5 | Yes. About 15 projects instead of 24; every other part is a namespace behind a small interface (D-048). | 2 |
+| AQ-02 | Package names and dependency limits of the public API (`XTerminal.Extensibility` UI-free; `.Extensibility.UI` for views; `XTerminal.Protocol` with no xTerminal dependencies); the AI exposed to modules only through a small `IAssistant` facade | Yes, as listed in section 2. Keep `Microsoft.Extensions.AI` out of the public API. | 2, 8 |
+| AQ-03 **(shaping)** | Commands as sealed C# classes with attributes, read into serializable descriptors by reflection in v1 (a cache or source generator only if startup measurements need it); runtime providers for scripts, extensions and MCP; stable command ids; descriptor fields including `Platforms` (D-060), `Remarks` and `[Example]` (D-061), `Typable` | Yes. The descriptor is the one shape every consumer reads (palette, completion, Docs, AI, RPC). | 3.1-3.4 |
+| AQ-04 **(shaping)** | Output model: push `IResultWriter` with typed item records, `Command<TItem>` as the convenient adapter, failures as `ErrorItem`s, the `BlockState` machine of 5.2, prompts through the prompt service (M8), shared file-error explanations | Yes. Push keeps progress, partial results and several result kinds in one simple model. | 3.2, 3.9, 3.10, 5.2 |
+| AQ-05 **(shaping)** | Effects service with Exact, Described and Invocation preview levels; Exact only for commands whose queries don't depend on their own effects; a digest check just before an approved run (no mid-run pause); inverse actions in the journal; a delete whose target has no Recycle Bin becomes Destructive; metadata-only preconditions for cloud placeholders | Yes. One code path for preview and run, and no silent permanent deletes. | 3.5, 3.6 |
+| AQ-06 | Approval per invoker (user, palette, keybinding, action, undo, re-run, live view, AI, script, extension, RPC, MCP), with the preview shown on every approval; nested commands judged against the root invoker; `Clipboard` bound by a non-user invoker needs approval; prompts always reach a person | Yes, per the table in section 3.8. | 3.8 |
 
 ### 13.2 Command language
 
 | ID | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| AQ-07 **(shaping)** | Grammar lexical rules: whole PascalCase words, role words (`To`, `Into`, `From`, `In`, `At`, `With`, `Using`, `As`), valued options written as word + value (`Depth 3`), quoting, special words | Yes. Keep the role-word list closed; adding one is a language change. | 4.1-4.2 |
-| AQ-08 **(shaping)** | Resolution: source precedence (commands > user aliases > module and pack aliases > existing path > program on PATH > fuzzy / assistant, among valid candidates only), the Enter rule (Enter runs only a runnable, unique, non-fuzzy, collision-free top candidate), chooser instead of guessing, `Run` collisions, bare path uses the item's default action, bare program runs captured, missing required arguments never guessed | Yes. Ambiguous lines never auto-run; the runner-up is always visible in the strip. | 4.2-4.4, 4.8 |
+| AQ-07 **(shaping)** | Grammar lexical rules: whole PascalCase words, role words (`To`, `Into`, `From`, `In`, `At`, `With`, `Using`, `As`), valued options written as word + value (`Depth 3`), quoting, special words; a `Run` tail split by Windows argv rules and shown as chips, with a warning for single quotes | Yes. Keep the role-word list closed; adding one is a language change. | 4.1-4.2 |
+| AQ-08 **(shaping)** | Resolution: source precedence (commands > My Aliases > plugin packs > built-in packs > existing path > program on PATH > fuzzy, among valid candidates only), the Enter rule (Enter runs only a runnable, unique, non-fuzzy, collision-free top candidate), chooser instead of guessing, `Run` collisions, bare path uses the item's default action, bare program runs captured, missing required arguments never guessed | Yes. Ambiguous lines never auto-run; the runner-up is always visible in the strip. | 4.2-4.4, 4.8 |
 | AQ-09 | Are short forms (default nouns) a stable contract once released? | Yes for built-ins; history and library always store canonical text, so a changed short form never changes stored meaning. | 4.3 |
-| AQ-10 | Teaching aliases: whole-token patterns with captures and flag maps; unmapped arguments fall through to `Run <program>`; the `typed → Canonical` header shown `always`, `until learned` or `never`; teaching never rewrites typed text | `until learned` by default (stops after the descriptive form has been typed 5 times); D-049's header otherwise always shown. | 4.5 |
-| AQ-11 | Composition (N-07): no pipes; commands combine through `Last`, `Selection`, collections, actions and script commands | Yes. Revisit only if real use shows a gap that script commands don't fill. | 4.1 |
+| AQ-10 | Alias details under D-064: whole-token patterns with captures and flag maps; trailing tokens appended or placed with `{1}`, `{*}`; leftover tokens make the alias invalid so the program reading wins; a confirmed user alias may shadow a command; an optional `until learned` arrow mode; teaching never rewrites typed text | Yes. The arrow defaults to shown (`always`), as D-049 and D-064 say; `until learned` is a user option only. Making it the default would amend D-049. | 4.5 |
+| AQ-11 | Composition (N-07): no pipes; commands combine through `Last`, `Selection`, collections, actions and script commands | Yes. Revisit only if real use shows a gap that script commands don't fill (see OP-01 and OP-03 in section 14). | 4.1 |
 | AQ-12 | Multi-line input and paste: Shift+Enter is a newline inside one command; pasted command lines are never run as a sequence; xTerminal offers "Create script command from these lines" (D-047) | Yes. | 4.9 |
-| AQ-13 | Free text and `?`: the AI fills the input with a canonical command and never runs it from there | Yes. The user's Enter is the approval. | 4.9, 8.5 |
+| AQ-13 | A line that doesn't parse and has no `?`: Enter opens a chooser filled from the search index (commands, aliases, library, docs) with the 9.6 synonyms, with no model involved; the hint mentions `?` (D-063) | Yes. Nobody hits a dead end, and the model still runs only when asked. | 4.3, 4.9 |
 
-### 13.3 Engine and sessions
+### 13.3 Engine, sessions and Consoles
 
 | ID | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| AQ-14 **(shaping)** | A session is a command-session panel (D-055); read the "per tab" wording in D-008, D-038 and D-053 as "per session" | Yes. | 1.2, 5.1 |
-| AQ-15 | Shared-state rules: state read at bind time is snapshotted; `SessionState` commands run on the session's serial queue; everything else runs in parallel with concurrency keys | Yes. | 5.3 |
-| AQ-16 | Undo: one app-wide journal; `Undo` targets the current session's latest entry; `Show Undo History` lists all; persisted across restarts; retention 200 entries or 30 days plus a blob size cap | Yes. Preconditions are checked before every undo, and a failed precondition explains itself. | 3.6, 5.4 |
-| AQ-17 | Actions on results create visible compact blocks; UI-only commands (`New Session`, `Show Panel Git`, `Switch Layout`) use `Presentation = Silent`; keybindings map to canonical command text; the keyboard paths and announcer of section 10.5 | Yes. | 3.4, 3.10, 6.1, 6.4, 10.5 |
-| AQ-18 | Ctrl+C: copies when text is selected, otherwise cancels the running command in the focused session; a second press escalates external programs to job termination; an in-process command that won't stop can be Abandoned after 5 s | Yes. | 5.5, 7.6 |
-| AQ-19 | One process for all windows and panels (single instance; a second launch forwards `--here` and exits) | Yes. Crash risk is covered by the debounced session store and job objects. | 2, 5.1 |
+| AQ-14 **(shaping)** | A session is the UI-free model behind a Console (D-057); read "per tab" in D-038 and D-053 as "per Console" | Yes. | 1.2, 5.1 |
+| AQ-15 | Shared-state rules: state read at bind time is snapshotted; `SessionState` commands run on the session's serial queue; everything else runs in parallel with concurrency keys, including profile keys for captured `Run` lines | Yes. | 5.3 |
+| AQ-16 | Undo: one app-wide journal; `Undo` targets the target Console's latest entry; entries addressed by block (`Undo Block #12`); `Show Undo History` lists all; persisted across restarts; entries interrupted by a crash sealed and undoable; retention 200 entries or 30 days plus a blob size cap | Yes. Preconditions are checked before every undo, and a failed precondition explains itself. | 3.6, 5.4 |
+| AQ-17 | Actions on results create visible compact blocks; block actions are commands over `BlockRef`; UI-only commands use `Presentation = Silent`; keybindings map to canonical command text; palette on Ctrl+Shift+P; focus arbitration for prompts; one `IItemTransfer` for copy, drag and drop; the keyboard paths and announcer of 10.5 | Yes. | 3.4, 3.10, 6.1, 6.4, 10.5 |
+| AQ-18 | Ctrl+C: copies when any selection exists; otherwise stops only the focused running block; a second press escalates external programs to job termination; an in-process command that won't stop can be Abandoned after 5 s | Yes. | 5.5, 7.6 |
+| AQ-19 | One process per data folder; an always-on instance channel named from the data-folder path, an instance lock, and a "not responding" choice; crash recovery with phase sentinels, safe mode and local crash reports | Yes. | 5.1, 10.9 |
+| AQ-54 | Console names and AI conversations (D-058 details): default Console name = the folder name of its first Here, made unique and renameable; conversations persisted in `data\ai\conversations\` with history redaction; retention; what reopens at start | Keep the last 50 conversations or 90 days, whichever is more, with delete and "clear all"; reopen the last active conversation. | 5.1, 8.1, 10.2 |
+| AQ-55 **(shaping)** | A layout with no Console (D-055): where do commands from the palette, keybindings, panel actions and the AI run, which Here applies, and what does the AI Chat see? | Core always keeps one background session that no Console shows; it is the target when no Console exists, with Here = the last-used folder (home on first run); its blocks appear in Activity with "Open in Console"; the AI Chat falls back to it. Alternative: open a Console on demand. | 1.2, 5.1, 6.5 |
+| AQ-57 | `Navigate` and `Set Environment` started by the AI, RPC, MCP or an extension change the Here the user's next line binds to | Require approval for them from non-user invokers and announce the change in the strip. Alternative: let them change only a scratch copy of the session for that AI turn. | 3.8, 5.3 |
 
 ### 13.4 External programs and wrappers
 
 | ID | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| AQ-20 **(shaping)** | Captured launch recipe: `CreateNoWindow`, redirected streams, start suspended, per-command job object, then resume; stop ladder close stdin → CTRL_C to the child's console → terminate the job | Yes, pending spikes S-01 and S-02. | 7.3, 7.6 |
+| AQ-20 **(shaping)** | Captured launch recipe: `CreateNoWindow`, redirected streams, suspended start, a per-command job without kill-on-close nested under .NET's `KillOnParentExit`, completion at root exit plus a short drain, lifetimes (attached, detached, separate), one cmd escaping rule, a base environment rebuilt from the registry with a scrub list and refresh, the path rules of 7.3; stop ladder close stdin → CTRL_C → terminate the job | Yes, pending spikes S-01, S-02 and S-15. | 7.3, 7.6 |
 | AQ-21 | Colour in captured output (N-04): strip all escape sequences and set `NO_COLOR=1`; no SGR interpretation | Yes. Wrappers give colour through native views; reconsider only as an explicit owner decision, never as a hidden terminal (D-044). | 7.3 |
-| AQ-22 | Console escape hatch (N-05): `Run <program> InConsoleWindow`, profile `mode: console`, "Re-run in console window"; an optional `hold` keeps short-lived windows open after exit (off by default) | Yes. The console window is outside xTerminal and is the only route for full-screen programs. | 7.7 |
-| AQ-23 | Program profiles (`programs.json`): mode, encoding, exit-code map, env injection, prompt patterns, read-only patterns for the AI, notes; stderr is not an error signal | Yes, one table, user-editable and packable. | 7.4, 7.5 |
-| AQ-24 | Helpers and IPC: NativeAOT `xterminal-askpass.exe` and `xterminal-bridge.exe` (modes `edit`, `ctrl-signal`, `hold`, `mcp`), published from one small project; per-block tokens on the child channel; three separate pipes (child, control, elevated) | Yes. A separate askpass exe avoids the argument-passing ambiguity of `GIT_ASKPASS`. | 7.7 |
-| AQ-25 | Elevated helper catalog (`RunProcess`, file copy/move/delete/write, `CreateDirectory`, registry set/delete, machine environment variables, service start/stop/configure) and the hash check before launch | Yes, typed and versioned with the app, not extensible by plugins; every addition reviewed like a decision. | 3.7, 7.7, 10.4 |
+| AQ-22 | Escape hatch (N-05) names, now that Console is the panel (D-057): `Run <program> InSeparateWindow`, profile `mode: separate`, "Re-run in separate window", `Open Separate Window`; or the familiar `InConsoleWindow` / `Open Console Window`; optional `hold` (off by default) | The "separate window" names: `Open Console` would read as "open a Console panel". The window itself is outside xTerminal and is the only route for full-screen programs. | 1.2, 7.1, 7.7 |
+| AQ-23 | Program profiles (`programs.json`): mode, lifetime, concurrency key, encoding, newline, exit-code map, env and query env, argument-aware read-only patterns (`denyArgs`), notes; never user grants; stderr is not an error signal | Yes, one table, user-editable and packable. | 7.4, 7.5 |
+| AQ-24 | Helpers and IPC: NativeAOT `xterminal-askpass.exe` and `xterminal-bridge.exe` (modes `edit`, `ctrl-signal`, `hold`, `mcp`) from one project sharing a source-linked message file; per-block tokens on the child channel; four separate pipes (instance, child, control, elevated); a helper self-test at startup | Yes. A separate askpass exe avoids the argument-passing ambiguity of `GIT_ASKPASS`. | 7.7, 10.4, 10.8 |
+| AQ-25 | Elevated helper catalog (`FileCopy`, `FileMove`, `FileDelete`, `CreateDirectory`, `WriteFile`, registry set/delete, machine environment variables, service start/stop/configure, `RunProcess`), and how to narrow `RunProcess`: (a) only programs that commands declare, (b) a per-invocation confirmation showing the full command line, (c) leave it out | Typed and versioned with the app, not extensible by plugins. For `RunProcess`: (a), and separate-window only in v1. | 3.7, 7.7 |
 | AQ-26 | Reading D-046's tier 2: a wrapper may parse a tool's documented machine format (porcelain, JSON, logger events) instead of re-implementing it | Yes. It keeps each wrapper small and honest. | 7.8 |
-| AQ-27 | First wrappers and modules (N-06): Files (built-in), git, dotnet (build, test, run, project awareness), NuGet search and list with cached completion | Yes, in that order; everything else runs captured until a wrapper earns its place. | 7.8 |
-| AQ-28 | git through the CLI (porcelain v2 `-z`, Q-026) rather than LibGit2Sharp | CLI. It matches the user's git exactly (hooks, config, credentials); a read-only library path only if spike S-12 shows status is too slow. | 7.8 |
-| AQ-29 | dotnet build and test route: an out-of-process MSBuild logger streaming events to the app; MTP server mode or TRX for tests; binlogs opt-in and deleted after reading | Yes, with canonical diagnostic lines as the fallback (spikes S-07, S-13). | 7.8 |
+| AQ-27 | First wrappers and modules (N-06): Files (built-in), git, dotnet (build, test, run, project awareness), NuGet as its own module, System (`Show System Info`, `Show Resource Usage`) | Yes, in that order; everything else runs captured until a wrapper earns its place. | 7.8 |
+| AQ-28 | git through the CLI (porcelain v2 `-z`, Q-026) rather than LibGit2Sharp, with `--no-optional-locks` for queries and git's fsmonitor if status is slow | CLI, and no libgit2 in v1: it matches the user's git exactly (hooks, config, credentials, sparse checkout). | 7.5, 7.8 |
+| AQ-29 | dotnet build and test route: an out-of-process MSBuild logger plus the minimal console logger captured in parallel and SARIF; a re-run without the logger if it can't load; MTP server mode with a text fallback; TRX for VSTest; binlogs opt-in and deleted after reading | Yes (spikes S-07, S-13). | 7.8 |
+| AQ-56 | The unsigned elevated helper in a user-writable folder (D-040 + D-042 + D-052): (a) accept same-user compromise as out of scope and say so in SECURITY.md; (b) at the first elevation, under the UAC prompt that happens anyway, install the helper into an admin-only folder (`%ProgramFiles%\xTerminal\Elevated\`) and always launch it from there (uninstall then needs elevation); (c) sign the helper only (revisits D-042). And lifetime: keep D-052's idle model, or one helper per approved elevated command (a UAC prompt each time, which changes D-052's behaviour) | (b), keeping D-052's idle model with a short idle timeout (60 s). | 3.7, 10.4 |
+| AQ-59 | Standalone Editor (D-059, placement Provisional): `xTerminal.exe edit <file> [--wait]` forwarded over the instance channel (or starting the app with no Console), opening a standalone Editor window from the same process; `--wait` blocks until Save or Close, so it can serve as an editor for tools run outside xTerminal | Yes. | 5.1, 7.7 |
+| AQ-60 | Do detached GUI programs (`Run code .`) and separate-window programs survive xTerminal exiting or crashing? | Yes: they are the user's programs. Only attached console tools die with their Console or the app. | 5.5, 7.3 |
+| AQ-61 | Environment commands: `Show Environment [Name]`; `Import Environment From <script>` (runs the script once, captured, as `cmd /d /c "call <script> >nul && set"`, and applies the difference as a session overlay after a preview; a one-shot child process, never a hosted shell, D-044); `Use Developer Environment` built on it with vswhere; expansion of `%VAR%` and a leading `~` in path values, shown expanded in the strip | Yes to all four. They restore what dropping D-024 profiles took away, and expansion is always visible. | 3.3, 4.1 |
+| AQ-62 | Spellings an alias can't express: a greedy final path argument for `Navigate` only; an explicit, never auto-run `Run cmd /d /c <line>` chooser candidate for unmapped cmd built-ins (a one-shot captured child, D-044, D-046); joining pasted continuation lines | Yes to the greedy `Navigate` path and the continuation offer; yes to the cmd candidate, kept visible and last. | 4.5 |
 
 ### 13.5 AI
 
 | ID | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| AQ-30 **(shaping)** | AI tool mode: four flat tools (`search_commands`, `get_help`, `run_command(commandLine)`, `read_block`) where the AI writes command lines parsed like the user's; AI in its own assembly; context from the session's blocks | Yes. One grammar for people and the model; works with a small local model and grammar-constrained output. | 8.1-8.3 |
-| AQ-31 | Pre-approval of Modifies commands for the AI | Not offered. D-012 and D-038 allow only read-only commands without asking; the approval card stays quick. | 8.4 |
-| AQ-32 | Provenance floor: plugin, script and extension commands are not auto-run by the AI on their self-declared read-only safety until the user marks the source trusted; AI-written scripts start untrusted; the D-038 allowlist is seeded with every trusted `ReadOnly` command | Yes. | 3.8, 8.4, 8.6 |
-| AQ-33 | MCP client (server tools offered to the assistant only, approval unless the user allowlisted a tool, `readOnlyHint` trusted only for trusted servers); MCP server through `xterminal-bridge mcp`, off by default; the `xtp/1` control API off by default with a token and per-client permissions | Yes. | 8.7, 9.4 |
+| AQ-30 **(shaping)** | The one harness (D-062): five flat tools (`search_commands`, `get_help`, `search_docs`, `run_command(commandLine)`, `read_block`) where the AI writes command lines parsed like the user's; one grammar-constrained JSON action per step through `IAssistantBackend`, not MEAI function invocation; context from the target Console and named Consoles; the model manager of 8.1 (catalogue as a data pack, `Import Model`, resume, proxy); CPU and Vulkan backends only; inline actions as popovers. This replaces the per-command tool calls sketched in `proposals/ai-harness.md` §9. | Yes. One grammar for people and the model; works with a small local model; update `ai-harness.md` §9 to match. | 8.1-8.3, 8.5, 10.8 |
+| AQ-31 | Pre-approval of Modifies commands for the AI, or of MCP tools beyond trusted read-only ones | Not offered. Both would amend D-012; the approval card stays quick. | 8.4, 8.7 |
+| AQ-32 | Provenance floor: plugin, script and extension commands are not auto-run by the AI on their self-declared read-only safety until the user marks the source trusted; AI-written scripts start untrusted; the D-038 allowlist is the rule "trusted ReadOnly" plus user exceptions in one policy store. Should read-only built-ins added by an update be auto-allowed? | Yes; and yes to new built-ins by the rule, listed in `Show What's New`. | 3.8, 8.4, 8.6 |
+| AQ-33 | MCP client (tools registered as non-typable descriptors; a call asks unless the tool is `readOnlyHint` from a trusted server and allowed; `destructiveHint` always asks); MCP server through `xterminal-bridge mcp`, off by default; the `xtp/1` control API off by default with a token | Yes. | 3.4, 8.7, 9.4 |
+| AQ-68 | D-023 wants ghost text "from the AI"; D-063 says the model is never called automatically. Drop AI ghost text (history and library only), or keep it as an off-by-default setting that amends D-063? | Drop it for v1. History and library ghost text need no model, and the request queue stays simple. | 4.9, 8.5 |
 
 ### 13.6 Extensibility
 
 | ID | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| AQ-34 **(shaping)** | Timing: built-ins use the public API from day one; third-party loading follows D-030's "later" with script commands first; the API carries a preview label until then; the embedding API is unstable; plan the move to .NET 12 LTS | Yes. Changing D-030's timing is the owner's call; this design works either way. | 9.1, 9.5 |
-| AQ-35 | Script and plugin loading: scripts compiled by Roslyn into collectible load contexts with a compile cache; plugins in their own load contexts with shared contract assemblies; `--safe-mode` loads none | Yes, pending spike S-06. | 9.2, 9.3 |
+| AQ-34 **(shaping)** | Timing: built-ins use the public API from day one; third-party loading follows D-030's "later" with script commands first; the API carries a preview label until then; analyzers and API-compatibility tooling arrive with third-party loading; the embedding API is unstable; plan the move to .NET 12 LTS | Yes. Changing D-030's timing is the owner's call; this design works either way. | 9.1, 9.5 |
+| AQ-35 | Script and plugin loading: scripts compiled against shipped reference assemblies with a banned-API check, contributing only commands and aliases, in collectible contexts with best-effort unload; plugins loaded at startup in their own contexts; missing contributors kept as placeholders; safe mode | Yes, pending spike S-06. | 9.2, 9.3 |
+| AQ-58 | `xtp/1` wire shape: LSP-style framing over stdio and named pipes, StreamJsonRpc, the v1 method set of 9.4 with later capabilities, support for the current and previous protocol major, three permission levels (`read`, `run`, `contribute`) | Yes. A small v1 is a small forever-contract. | 3.11, 9.4, 9.5 |
 
 ### 13.7 Results, panels and look
 
 | ID | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| AQ-36 | Panels as live views (a read-only command plus refresh triggers); a panel follows the focused session's Here unless pinned | Yes. Most panels then need no code beyond a command. | 6.5 |
-| AQ-37 | HUD rendering, focus and taskbar: glass in Glass mode, tint-only in Performance mode; one focus tracker; one taskbar entry plus a tray icon | Yes, after measuring typing latency in HUD (spike S-08). | 6.5 |
-| AQ-38 | Edge pulse: reuse the former bell slot (purple) for "AI is working"; the approval hue (DL-09); success only for runs of 3 s or more or in an unfocused session; a "waiting for input?" pulse | Purple for "AI is working" (as DL-09 proposes); approval keeps a distinct hue that isn't the cyan accent (D-054); success threshold 3 s. | 6.6 |
+| AQ-36 | Panels as live views (a read-only command plus change-feed triggers); live-view runs leave no block, history or pulse; the `IPanel` members; instance keys for Git, .NET Project and Files | Yes. Most panels then need no code beyond a command. | 6.5 |
+| AQ-37 | HUD and rendering: the focus tracker and target-Console rule; tray menu; status items in the Activity header; monitor-relative placement; Tiled Performance as an opaque tinted window; HUD always in the composition mode. If spike S-08 finds the composition mode is per process: (1) run the whole app in it whenever HUD or Glass is on, (2) restart on mode switch and restore the session (running commands lost, amends D-055), or (3) opaque HUD windows in Performance | Option 1 if S-08 shows the latency difference is under one frame; otherwise option 3. | 6.5, 6.6, 6.7 |
+| AQ-38 | Attention and pulse: one attention model and the state-to-surface table of 6.6; purple (the old bell slot) for "AI is working"; an approval hue that isn't the cyan accent (DL-09); needs-input uses the approval hue; the user's own Destructive confirm doesn't pulse; a warning rail colour distinct from the amber background-finished pulse; success pulses for runs of 3 s or more; "long" = 10 s | Yes to all, with violet for approval and needs-input as DL-09 proposes. | 5.2, 6.6, 7.3 |
 | AQ-39 | Font placement: Inter for chrome and prose, JetBrains Mono for input, code, captured text and id columns | Yes. | 6.7 |
-| AQ-40 | Menu button contents (R-018) | File, Edit, View, Session, Help, generated from registry categories. | 6.4 |
+| AQ-40 | Menu button contents (R-018) | File, Edit, View, Console, Help, generated from registry categories. | 6.4 |
 | AQ-41 | D-024 profiles (shell presets) no longer fit (D-044): drop them, add no workspaces, use named layouts (D-055) and session restore | Yes. Reword D-024 to keep only session restore. | 1.2, 10.2 |
-| AQ-42 | What session restore brings back | Always layout, panels, sessions, Here, navigation and environment overlays; block results and chat optional and off by default. | 10.2 |
-| AQ-53 | First run: a short welcome block in the session (try a few commands, pick Glass or Performance, optional model download), never a wizard | Yes. | 6.8 |
+| AQ-42 | What session restore brings back | Always: layout, panels, each Console's name, Here, navigation and environment overlay (sensitive variable values as names only) and the rows of blocks interrupted by a crash; block results optional and off by default. Conversations are kept separately (AQ-54). | 10.2 |
+| AQ-53 | First run: a short welcome block in the first Console (try a few commands, pick Glass or Performance, optional model download), never a wizard | Yes. | 6.8 |
+| AQ-65 | The HUD hotkey (D-057: Ctrl+`): register it only while HUD mode is on, and on a conflict notify and offer "Change hotkey". Ctrl+` is also Visual Studio Code's terminal toggle, which the target audience uses. | Register only in HUD mode, handle conflicts as described, keep Ctrl+` as the default; the owner may reconsider the key itself. | 6.5 |
+| AQ-66 | Attention when no xTerminal window is visible: taskbar flash in Tiled mode, tray-icon state and badge in HUD mode, optional Windows toasts for configured events (approval always in the app), with per-event "notify when hidden" settings beside the D-017 pulse settings | Taskbar flash and tray state on by default; toasts off by default. | 6.6 |
 
 ### 13.8 Cross-cutting
 
 | ID | Question | Recommendation | Where |
 | --- | --- | --- | --- |
-| AQ-43 | Storage: JSONL/JSON stores, settings split across files, comment-preserving writer, history keys, saved-data version fields, the D-056 settings registry | Yes. No database until a measured need. | 4.9, 10.1, 10.2 |
+| AQ-43 | Storage: JSONL/JSON stores, settings split across files, one `policy.json`, the comment-preserving patcher, `Set Setting` as the one way to change a setting, history keys, format versions, the durability rules of 10.2, `Export Settings` / `Import Settings`, the D-056 settings registry | Yes. No database until a measured need. | 4.9, 10.1, 10.2 |
 | AQ-44 | Performance targets replacing D-022's terminal metrics (section 10.6); background GIF fallback; zoom | Yes, measured from the first slice. | 6.7, 10.6 |
-| AQ-45 | Large result caps and spilling to disk | Per-block caps of 200k items or 64 MB of text, spilling older segments to the cache; caps editable in settings. | 6.3 |
-| AQ-46 | Testing strategy (section 10.7) and slices (section 12.3) replacing roadmap M0-M2 and the VT lines in `process.md` | Yes. Update `roadmap.md` and `process.md` once accepted. | 10.7, 12.3 |
-| AQ-47 | Reword stale text in D-007, D-008, D-013, D-017, D-018, D-022, D-024, D-025, D-026, D-038, `process.md` and R-004, R-011, R-013, R-019 | Yes, per section 11.3, as new entries that supersede the old wording. | 11.3 |
-| AQ-48 | The approved verb list, git command names, the naming analyzers (XT0101-XT0107, XT0201) and diagnostics commands (`Show Commands`, `Show Log`, `Show Diagnostics`); command names in this document are illustrative until then | Approve a short verb list before the first module; analyzers as errors for built-ins, warnings for plugins. | 9.6 |
-| AQ-49 | Installer tooling and an update notice | Inno Setup (per-user, preserves `data\`), subject to the D-011 licence check; a manual `Check For Updates` command, no background check. | 10.8 |
-| AQ-50 | Secret handling: the `Secret` type, `[Sensitive]`, redaction patterns, history exclusions; DPAPI only if credentials are ever stored | Yes. | 3.3, 10.4 |
-| AQ-51 | Input editor control | AvaloniaEdit if spike S-08 passes; otherwise a plain `TextBox` with inline highlighting. | 4.9 |
+| AQ-45 | Large results: caps of 200k items or 64 MB of text, captured text beyond the cap to a file opened in the Editor, no spilling of items; find; binary detection; "Export to file" for large copies | Yes; caps editable in settings. | 6.3 |
+| AQ-46 | Testing strategy (section 10.7) and slices (section 12.3) replacing roadmap M0-M2 and the VT lines in `process.md`, with the installer and release pipeline in slice 2. Does D-030's "first version" for layer 2 mean before the first public release? | Yes to the strategy and slices. Read "first version" as the first feature-complete release (slice 5); if it means the first public build, `xtp/1` v1 moves into slice 2 or 3. | 10.7, 12.3 |
+| AQ-47 | Reword stale text per section 11.3 (D-007, D-008, D-013, D-015, D-017, D-018, D-022, D-023 vs D-063, D-024, D-025, D-026, D-038, D-053, D-055, `process.md`, R-004, R-011, R-013, R-019, and three proposals) | Yes, as new entries that supersede the old wording. | 11.3 |
+| AQ-48 | Names: the approved verb list; git command names; `Show Commit History` (git) vs `Show Command History` (xTerminal); `Open Panel <Name>`, `Focus Panel`, `New Console`, `Close Console`, `Clear Console`; the escape-hatch names (AQ-22); `Create Command <Name>` (scaffold) vs `Create Command <Name> With Assistant "..."`; `Show Commands`, `Show Library`, alias commands, `Set Setting`, `Refresh Environment`, `Trust Repository`, `Find Program`, `Gather Panels`, diagnostics commands; block references `#12` scoped to a Console (`Logs#12` from another one); rules XT0101-XT0107 and XT0201, plus a test that fails on duplicate display names | Approve a short verb list and these names before the first module; rules as registry validation for built-ins now, analyzers (errors for built-ins, warnings for plugins) when third-party loading ships. Command names in this document are illustrative until then. | 4.5, 6.4, 9.6 |
+| AQ-49 | Installer tooling, upgrade with a running instance, an update notice and `Show What's New` | Inno Setup (per-user, preserves `data\`, close-applications backstop), subject to the D-011 licence check; a manual `Check For Updates` command, no background check. | 10.8 |
+| AQ-50 | Secret handling: the `Secret` type, `[Sensitive]`, sensitive `Set Environment` names, redaction patterns, history exclusions; DPAPI only if credentials are ever stored | Yes. | 3.3, 10.4 |
+| AQ-51 | Input editor control and Editor component: AvaloniaEdit shared by both, `IEditorService`, `ITextFileCodec` preserving encoding and line endings | AvaloniaEdit if spike S-08 passes; otherwise a plain `TextBox` for input and a simpler Editor. | 4.9, 7.7 |
 | AQ-52 | C# REPL | Later, as an out-of-process REPL host. | 9.3 |
+| AQ-63 | Privacy: no telemetry and no automatic crash upload; crash reports shared only through `Export Diagnostics` (redacted); every network touch point listed, with per-item switches and an "Offline mode" master switch; online NuGet search only on an explicit trigger (a second Tab or "search online") or for feeds in `nuget.config`, never for prefixes typed into other parameters | Yes to all. | 7.8, 10.3, 10.4, 10.9 |
+| AQ-64 | Localisation: canonical text, `Format` and `Parse` are culture-invariant (3.3); wrappers decide from codes and machine formats, never message text. Are UI strings and docs localisable, and do command words stay English? | English command language only (canonical text is a stored contract); UI strings in resources from day one; no translations in v1. | 3.3, 10.7 |
+| AQ-67 | Supported platforms: minimum Windows version, x64 and arm64, CPU baseline | Windows 10 22H2 and Windows 11, x64 first, arm64 once the llama.cpp backend is verified there; Glass degrades on Windows 10 per D-014. | 10.8 |
+| AQ-69 | Which opportunities in section 14 to adopt | Per the recommendation column of section 14. | 14 |
+
+---
+
+## 14. Opportunities (proposed)
+
+Ideas that fit the vision and D-048 but that no decision requires. **Every row is Proposed - needs
+owner decision (AQ-69)**; nothing in sections 1-12 depends on them.
+
+| ID | Opportunity | Fits slice | Recommendation | Status |
+| --- | --- | --- | --- | --- |
+| OP-01 | **Typed filter and sort as data.** One UI-free `ItemQuery` record (column filters with fixed operators per column type, sort keys, group, columns, take) evaluated over `ResultBuffer`. The Table view's sort and filter write the block's query, and `Selection`, Copy, Export, `block/items` and `read_block` honour what the user sees. "Keep as block" turns the view into `Filter Last Where Size Above "10 MB" SortBy Modified`, which teaches the command and becomes `Last`. Composition without pipes or an expression language (D-047, AQ-11). | 2 (query and view), 2-3 (commands) | Yes, with column-type operator words only | Proposed - needs owner decision (AQ-69) |
+| OP-02 | **The AI queries results instead of reading them.** Optional flat fields on `read_block` (`where`, `orderBy`, `groupBy`, `take` ≤ 50) built on OP-01, plus cheap per-column aggregates in each block's context. Answers cite the block and query and open the same filtered view. | 4 | Yes, if OP-01 is adopted | Proposed - needs owner decision (AQ-69) |
+| OP-03 | **Block references as values.** Today `#12` is only a `BlockRef` for block actions (3.10, AQ-17). The proposal: let `#n` also bind any collection parameter, resolved at bind time like `Last` (honouring the block's view), frozen into the BoundCommand; completion after a collection parameter lists recent blocks. `Last` becomes shorthand for the newest block with items. | 2 | Yes (a grammar change, so with AQ-07) | Proposed - needs owner decision (AQ-69) |
+| OP-04 | **Compare runs.** A generic `ResultDiff` over item keys and columns producing `ItemChange` items: "Re-run and compare", `Compare Blocks #12 #18`, live views highlighting what changed, "3 newly failing, 2 fixed" on test and build blocks, a `ResultChanged` status event for pulse rules. | 2 (engine), 3 (test and diagnostic deltas) | Yes | Proposed - needs owner decision (AQ-69) |
+| OP-05 | **Script object model.** `ICommandInvoker.QueryAsync<T>(line)` for ReadOnly commands, `Items<T>` so a script parameter binds `Last`, `#12` or `Selection` to full records, and a read-only `IBlockReader`, shaped like `block/get` and `block/items`. Best decided while the API skeleton is built, since built-ins compile against it (AQ-03, AQ-11). | 1-2 | Yes | Proposed - needs owner decision (AQ-69) |
+| OP-06 | **One `BlockRecord` format.** A versioned record (texts, Here, invoker, state, duration, view, items as `{typeId, json}`) through the redaction rules, used by restore, RPC `block/get` and `Export Block #12 To bug.xtblocks`; opening such a file shows read-only blocks; CSV, JSON, Markdown and HTML exporters over the same record. | 2 (format), 5 (export and open) | Yes for the format; notebooks not proposed | Proposed - needs owner decision (AQ-69) |
+| OP-07 | **Undo groups and checkpoints.** `groupId` and kind on journal entries (assistant conversation, script run, user checkpoint), `Create Checkpoint "before cleanup"`, `Undo To Checkpoint` and "undo everything the assistant did in this conversation" as one combined, precondition-checked plan. | 2 (checkpoints, scripts), 4 (assistant) | Yes (extends AQ-16) | Proposed - needs owner decision (AQ-69) |
+| OP-08 | **`Watch <command line>`.** Re-run a user-started ReadOnly command, `Build Project` or `Run Tests` in the same block on change-feed events, showing the OP-04 delta; never for Destructive commands; an AI- or RPC-started watch needs approval as a whole. A structured build-and-test loop without scraping. | 3 | Yes | Proposed - needs owner decision (AQ-69) |
+| OP-09 | **Workspace model for .NET.** One observable model (solution → projects → TFMs, references, packages from `project.assets.json`, test projects) invalidated by the change feed; conversions `FilePath → ProjectPath` and `TestResult → TestFilter`, so Build and Run Tests become actions on files, changes and diagnostics and `Run Tests Last` re-runs exactly the failed tests; `Run Tests For Changes`; `Show Tests` from MTP discovery; `Explain Package X`. | 3 | Model and conversions yes; `Explain Package` optional (extends AQ-27, AQ-29) | Proposed - needs owner decision (AQ-69) |
+| OP-10 | **"Chart this column".** The chart view (6.2, required for System Monitor) offered on any Table header: build time per project, test durations, folder size by extension. Bar and line only; no dashboard builder (D-048). | 3 | Yes | Proposed - needs owner decision (AQ-69) |
+| OP-11 | **Repository packs.** An optional `.xterminal\` folder at a repository root with a declarative pack (aliases, library templates, profiles, keybindings, layouts), loaded after a one-time "Trust this repository's pack?" prompt recorded per path and content hash; scripts in `.xterminal\commands` stay disabled until explicitly trusted and never run by the AI without approval. Team sharing rides on git, with no server (D-018, D-031). | 5 | Declarative pack yes; repository scripts only behind explicit trust | Proposed - needs owner decision (AQ-69) |
+| OP-12 | **More for the IDE door.** `xtp/1` capabilities `ui.approve` (approval requests to a connected client or a D-060 companion app; Modifies only, Destructive and Elevated stay with the local user), `editor.openLocation` (a connected IDE claims file:line opens through `IShellOpen`), `actions/list` and `actions/run` for item actions. | 5 | `openLocation` and `actions/*` yes; `ui.approve` with the restriction (extends AQ-33, AQ-58) | Proposed - needs owner decision (AQ-69) |
+| OP-13 | **Local examples for the model.** Store request → final canonical command pairs (`data\ai\examples.jsonl`, redacted) when an AI proposal is accepted or edited and run; retrieval adds the 2-3 best matches to the prompt; `Show Assistant Examples` to review and delete; the same file seeds the eval set; a setting turns it off. | 4 | Yes, on by default, local only | Proposed - needs owner decision (AQ-69) |
+| OP-14 | **Developer loop.** `--data <path>` (dev builds default to `artifacts\devdata`, which doesn't change D-040's installed layout and gives a separate instance, 5.1); `--plugin <build output>` loads one plugin flagged as dev; a public `XTerminal.Extensibility.Testing` package with the command test host (fake `IFileQueries`, `IEffects` recorder, scripted process runner). | 2 (`--data`), 5 (the rest) | Yes; the testing package is a new public contract | Proposed - needs owner decision (AQ-69) |
