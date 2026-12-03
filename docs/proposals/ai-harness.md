@@ -92,7 +92,7 @@ settings:
 
 | Surface | Trigger | Where the answer appears | Steps | Memory |
 | --- | --- | --- | --- | --- |
-| **Fuzzy command** (Console) | An explicit "ask" key or prefix, or "Ask AI" when typed input doesn't parse | The proposed command goes into the **input line**, as if you'd typed it, with a one-line explanation. You press Enter to run it. | One | None |
+| **Fuzzy command** (Console) | Start the line with **`?`**, e.g. `? delete all the bin folders` (D-063) | The proposed command goes into the **input line**, as if you'd typed it, with a one-line explanation. You press Enter to run it. | One | None |
 | **AI Chat** panel (D-058) | Typing in the chat | The conversation. Proposed commands appear as cards with Run / Edit / Preview; results stream back in | Several, with a step limit | Per conversation |
 | **Inline actions** | "Explain this error", "Summarise", "Fix" on a block or Problems item | A small popover next to the item, with "Continue in chat" | One | None |
 | **Write a command** (D-050) | `New Command` / from chat | Editor, with a compile-and-fix loop (§5) | Several | Per task |

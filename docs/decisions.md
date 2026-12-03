@@ -913,3 +913,13 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     actions and AI-written commands are surfaces on top of it, sharing the pipeline, safety,
     the model and the request queue.
 - Rationale: Keeps scope down (D-048) and keeps every AI path under the same rules.
+
+## D-063: `?` starts a fuzzy command
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: In a Console, a line starting with `?` is a request to the AI
+  (`? delete all the bin folders`). The AI puts the real command in the input line for the user
+  to run. This is the only trigger: no separate hotkey, and the model is never called
+  automatically. When typed input doesn't parse, the error's hint mentions `?`, which is
+  documentation, not a trigger.
+- Rationale: One obvious, discoverable way in (D-048). The model only runs when asked.
