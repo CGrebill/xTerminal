@@ -2,6 +2,9 @@
 
 > **Draft, under discussion.** Visual and verbal identity for xTerminal. Items marked
 > **Decided** trace to `decisions.md`. Everything else is a proposal.
+>
+> Visual style board (private to the owner): https://claude.ai/artifact/2Cq438b3MDBdQXcCtsbQ2Q.
+> It has three artboards: foundations, the app window, and components.
 
 ## Already decided
 
