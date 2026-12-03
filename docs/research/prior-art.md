@@ -546,7 +546,8 @@ These are implications, not decisions. Each one follows from the findings above.
    in-process. Because #41722 is unfixed, load each compiled snippet into a collectible
    `AssemblyLoadContext`, or accept the leak for short sessions. Treat `dotnet run app.cs` as
    "run a user script as an external" (needs the SDK). Don't build on .NET Interactive or
-   Polyglot Notebooks: they were deprecated and archived in April 2026.
+   Polyglot Notebooks: both were deprecated in 2026, and the repository was scheduled for
+   archiving on 2026-04-24.
 8. **Hosting PowerShell is a real but heavy option.** The 7.7 SDK targets net11.0, so xTerminal
    could expose PowerShell as an extra command source (all of PowerShell's cmdlets, as
    structured objects) next to its own commands. That would reintroduce PowerShell's syntax
@@ -582,5 +583,7 @@ These are implications, not decisions. Each one follows from the findings above.
 - **Plan 9 not covered.** Plan 9's `rio`/`9term`/`acme` are often cited as terminal-less
   precedents. The 9term man page I read describes raw/cooked heuristics and "hold mode" but
   doesn't state a design position on cursor addressing, so I left it out of the findings.
+- **dotnet/interactive archive.** The README announces archiving on 2026-04-24. I couldn't
+  check the GitHub archive flag (API not reachable from this session).
 - **Eshell source.** The official gnu.org Eshell pages returned HTTP 503. Eshell quotes come
   from a static mirror of the Emacs 30.2 manual and from doc.emacsen.de.
