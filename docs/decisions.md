@@ -165,3 +165,65 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   needs explicit user approval. Destructive commands always need approval, whatever the settings.
 - Open: how commands are classified as safe (allowlist, per-shell rules, a parser, user-editable
   rules) is Q-042.
+
+## D-013: UI framework: Avalonia 12, with a swappable terminal-grid renderer
+- Date: 2026-12-03
+- Status: Provisional (recommended; owner has not objected, to be confirmed)
+- Context: Q-010, `research/ui-rendering.md`.
+- Options considered: Avalonia 12, Uno Platform 7, .NET MAUI (no Linux), a fully custom stack
+  (Silk.NET / Vortice / Metal).
+- Decision: Avalonia 12.x (MIT) provides windowing, IME, accessibility, menus, panels, settings UI
+  and window transparency. The terminal grid is drawn by xTerminal's own renderer behind an
+  interface:
+  1. **v1:** Skia inside Avalonia (custom draw operation, glyph atlas or cached text blobs).
+  2. **Later, if measurements demand it:** a dedicated D3D11/Vulkan/Metal glyph-atlas renderer
+     composed into Avalonia via its GPU interop.
+- Consequences:
+  - Verify Avalonia 12 on net11.0 early (no official statement found).
+  - The terminal surface must implement Avalonia's text-input-method client for IME.
+  - The grid needs a custom accessibility peer.
+  - Avoid depending on SkiaSharp 4 until Avalonia ships on it.
+
+## D-014: Default rendering mode is "Performance"; "Glass" is optional
+- Date: 2026-12-03
+- Status: Accepted
+- Context: On Windows, desktop blur behind the window (acrylic) needs a composition mode with
+  higher input latency than Avalonia's lowest-latency swap-chain mode.
+- Decision: The setting is **Performance** (default: lowest latency; transparency or tint without
+  desktop blur) vs. **Glass** (desktop blur behind the window). Floating panels over the terminal
+  use in-app blur effects in both modes.
+- Consequences: Window glass falls back per OS (Mica → Acrylic → tinted transparency → opaque).
+
+## D-015: Extras panels
+- Date: 2026-12-03
+- Status: Accepted (list); placement and v1 cut TBD
+- Decision: The extras are AI chat, command library, git panel, file tree, .NET project panel
+  (build/test quick actions), build-error list, test results and notification history. Each one
+  can be docked around the terminal or floated over it (R-016).
+- Consequences: Panels are modules sharing one panel-host contract (dock or float, persisted
+  layout). The same contract should be open to extensions.
+
+## D-016: Command palette first; menu bar only if it earns its keep
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: A searchable command palette is the primary command surface. Every action is a named,
+  searchable command with an optional keybinding. A classic menu bar is included only if it adds
+  something the palette doesn't (decide during UI design). It may be hidden by default or
+  replaced by a compact menu button.
+- Consequences: A central command registry (id, title, category, keybinding, enablement) feeds the
+  palette, keybindings, menus, context menus, the AI's tool list and extensions.
+
+## D-017: Edge pulse events and configurability
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Built-in pulse events:
+  - command success (green),
+  - command failure (red),
+  - a long command finishing in a background tab (amber),
+  - the AI needing approval (blue),
+  - the bell (purple).
+
+  The following are all configurable in settings: per-event enable and colour, scope (window
+  edge, pane edge, or both), and behaviour (pulse once, or repeat until acknowledged).
+- Consequences: Pulses are drawn as a composition overlay. Extensions should be able to raise
+  their own pulse events. Respect OS "reduce motion" settings (Q-033).

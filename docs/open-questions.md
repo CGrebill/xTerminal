@@ -70,7 +70,16 @@ decided. Options considered: always ask; ask unless the command is on an allowli
 per-session "auto" mode; never for destructive commands (rm, git push --force, format, ...).
 
 ### Q-043: AI model format and first backend
-**Resolved (D-010):** llama.cpp / GGUF first. Still open: the owner's hardware, for the benchmark spike.
+**Resolved (D-010):** llama.cpp / GGUF first.
+Owner's dev hardware: AMD Radeon RX 6500 XT (VRAM to confirm: 4 GB or 8 GB) and 16 GB DDR4-3200.
+- llama.cpp's Vulkan backend supports this card. ROCm/HIP is not a dependable path for it.
+- E2B at Q4 text-only is about 3.1 GB of weights plus KV cache. That probably fits a 4 GB card,
+  barely, so plan for partial offload or CPU.
+- E4B (about 5 GB at Q4) won't fit in 4 GB of VRAM, and partial offload is hurt by the card's
+  PCIe x4 link.
+- Benchmark spike: measure time to first token and tokens/s for E2B Q4 with Vulkan, Vulkan
+  partial offload and CPU only, using text-only (no mmproj). Default model tier is chosen from
+  the results.
 From `research/ai-runtime.md`:
 - **(A) Windows ML first.** ONNX model via ONNX Runtime GenAI on Windows ML. Gets NPU access and
   vendor GPU providers. The catch: no official Gemma 4 E2B ONNX build in the right layout exists,
@@ -83,7 +92,7 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 
 ## Round 2: technology choices (after Round 1 and research)
 
-- Q-010: UI framework and renderer (e.g. Avalonia, Uno, custom on Silk.NET/Vulkan/D3D/Metal).
+- Q-010: UI framework and renderer. **Provisionally resolved (D-013): Avalonia 12 + swappable grid renderer.**
 - Q-011: VT parser and emulation core: build, port or adopt?
 - Q-012: Media pipeline for images, GIFs and video.
 
@@ -92,14 +101,14 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 - Q-020: Command library: what goes in it (user snippets, curated library, tldr-style docs,
   history, AI-generated)? Local or synced?
 - Q-021: Inline video: what triggers it (built-in command, custom escape sequence, file preview)?
-- Q-022: What are the "extras" in the layout (AI chat, command library, git panel, file tree,
+- Q-022: **Resolved (D-015).** What are the "extras" in the layout (AI chat, command library, git panel, file tree,
   ...)?
 - Q-023: Config format (JSON / TOML / YAML), file location, hot reload, and the relationship
   to the settings panel.
-- Q-024: Menus: a traditional menu bar (File/Edit/View...), a command palette, or both?
+- Q-024: **Resolved (D-016).** Menus: a traditional menu bar (File/Edit/View...), a command palette, or both?
 - Q-025: Syntax highlighting of output (logs, JSON, diffs) as well as of input?
 - Q-026: Git integration scope: status bar, prompt info, a panel, diff viewer, staging UI?
-- Q-027: Edge-pulse semantics: which events (command success/failure, long command finished,
+- Q-027: **Resolved (D-017).** Edge-pulse semantics: which events (command success/failure, long command finished,
   bell, AI attention), colors, and per-pane or whole-window?
 
 ## Round 4: quality and process
