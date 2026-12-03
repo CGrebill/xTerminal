@@ -354,7 +354,11 @@ trim-safe; untested; a spike is needed.**
 - **Release:** 0.30.0, **2026-10-17**, **MIT**, release note "Updated llama.cpp version to
   c0c7e147…" ([nuget](https://www.nuget.org/packages/LLamaSharp/0.30.0)).
 - **Gemma 4:** per a search summary of its GitHub releases, 0.27.0 (2026-04-26) added "Qwen3.5/Gemma4
-  support" and Windows arm64 CPU (not verified on GitHub directly).
+  support" and Windows arm64 CPU. The Gemma 4 part is confirmed by the version table in the
+  `master` README ("v0.27.0 | Qwen3.5 & Gemma4", read 2026-12-03 from
+  [raw README](https://raw.githubusercontent.com/SciSharp/LLamaSharp/master/README.md)). The same
+  table already lists a `v1.0.0` row pinned to llama.cpp `b1b770d9`, which is not on NuGet yet
+  (latest NuGet is 0.30.0). NuGet also skips 0.28.0 and 0.29.0.
 - **Backends:** [`LLamaSharp.Backend.Cpu` 0.30.0](https://www.nuget.org/packages/LLamaSharp.Backend.Cpu/0.30.0) contains natives for win-x64 (noavx/avx/avx2/avx512),
   win-arm64, linux-x64 and linux-musl-x64 (all AVX levels), linux-arm64, **osx-arm64 including
   `libggml-metal.dylib`** and osx-x64 (including a rosetta2 variant). GPU backends:
@@ -506,8 +510,9 @@ from the terminal UI process.
   points. The Windows ML licence includes a data-collection clause (section 2), worth noting for a
   privacy-sensitive terminal.
 - **Q-032 (licence/distribution):** if xTerminal is GPL-licensed, the Windows ML licence's
-  copyleft restriction (5.c.ii) needs legal review. MIT/Apache options (ORT GenAI, LLamaSharp,
-  Foundry Local SDK, Gemma 4) have no such issue.
+  distribution clauses 5(b)(ii) and 5(c)(ii) need legal review (quoted in Findings). MIT/Apache
+  options (ORT GenAI, LLamaSharp, llama.cpp, Foundry Local SDK, Gemma 4) have no such issue.
+  Apache-2.0 is compatible with GPLv3 (not with GPLv2-only).
 
 ## Uncertainties
 
@@ -525,11 +530,72 @@ from the terminal UI process.
   hypothesis.
 - **Whether Gemma 4 is in the Foundry Local catalog**, and whether Foundry Local v2 accepts
   user-supplied (BYO) models.
-- **Not verified:** the Ollama latest version (0.40.19, Wikipedia only), Ollama's and OllamaSharp's
-  licences, LLamaSharp's 0.27.0 Gemma 4 note (search summary of GitHub releases), and the Windows
-  ML EP "D-week" servicing detail.
+- **Not verified:** the Ollama latest version (0.40.19, Wikipedia only) and the Windows ML EP
+  "D-week" servicing detail. (Ollama's and OllamaSharp's licences and LLamaSharp's 0.27.0 Gemma 4
+  support were confirmed in the fact-check pass; see below.)
 - **Not re-read:** the Gemma Terms of Use text. Only relevant if Gemma 3n is chosen.
 - **Not measured:** RAM and tokens/s for E2B on typical hardware. Google's table is weights-only
   (plus about 20% overhead). KV cache at long contexts can add several GB; E2B's sliding window
   (512) and shared KV (15 of 35 layers own a cache) reduce this, but no number was verified.
 - **Not inspected:** the `.Cuda` ORT GenAI package's RIDs.
+
+## Fact-check notes
+
+Fact-check pass on 2026-12-03 (a separate skeptical pass, trying to refute the key claims from
+primary sources). Some web pages were read through a summarising fetch tool. Those items are
+marked "(page summary)"; everything else was read directly (NuGet API, nupkg contents, raw files).
+
+**Confirmed**
+- **Gemma 4 release, licence and sizes.** Dated 2026-04-02, "released under a commercially
+  permissive Apache 2.0 license", in E2B, E4B, 26B MoE and 31B Dense
+  ([Google blog](https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/), page
+  summary).
+- **E2B figures.** 2.3B effective (5.1B with embeddings), 35 layers, 128K context, text/image/audio.
+  The card also lists the 12B Unified model
+  ([model card](https://gemma.ai/models/gemma-4/model-card/), page summary).
+- **Memory table.** 11.4 / 5.7 / 2.9 / 1.1 / 0.84 GB, with about 20% overhead and no KV cache
+  ([gemma.ai](https://gemma.ai/models/gemma-4/), page summary).
+- **Google's QAT GGUF.** The Hugging Face API file list shows `gemma-4-E2B_q4_0-it.gguf` at
+  3,349,516,256 bytes and `gemma-4-E2B-it-mmproj.gguf` at 986,833,664 bytes. The repo is
+  `gated: false` and `apache-2.0`, last modified 2026-07-17
+  ([HF API](https://huggingface.co/api/models/google/gemma-4-E2B-it-qat-q4_0-gguf/tree/main)).
+- **Windows ML scope.** Windows ML is the "Windows-supported and maintained copy of ONNX Runtime".
+  It runs on Windows PCs (x64 and ARM64) and Windows Server. CPU and DirectML are supported on all
+  supported Windows versions, and hardware-optimised NPU/GPU EPs need 24H2 (build 26100) or later.
+  There is **no non-Windows support**
+  ([overview](https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview), ms.date
+  2026-11-13).
+- **Windows ML deployment.** Self-contained adds about 41 MB, and both unpackaged and MSIX are
+  supported. It needs .NET 8+ and a Windows TFM: 17763 for `Microsoft.WindowsAppSDK.ML`, 18362 for
+  the standalone `Microsoft.Windows.AI.MachineLearning`
+  ([deploy page](https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/distributing-your-app),
+  ms.date 2026-07-28). The file already states both TFMs.
+  - **Newer prerelease:** NuGet now also lists `Microsoft.WindowsAppSDK.ML` 2.7.1-experimental
+    (2026-12-01).
+- **Windows ML licence.** "solely for use on Windows" is confirmed from `license.txt` in the 2.6.93
+  nupkg. The earlier paraphrase "forbids distributing it in a way that would subject it to a
+  copyleft licence" overstated clause 5(c)(ii). Findings now quote 5(b)(ii) and 5(c)(ii)
+  verbatim.
+- **Windows ML GGUF.** The post says "Windows adds experimental llama.cpp support to Windows ML so
+  you can run GGUF models locally". It describes a Text Generation API that accepts GGUF and ONNX
+  and an OpenAI-compatible endpoint, under "Windows ML 2.7.2021 Experimental" (post dated
+  2026-10-07, [devblog](https://devblogs.microsoft.com/foundry-on-windows/build-on-winml-oct-7-26/),
+  page summary). NuGet shows `Microsoft.Windows.AI.MachineLearning` 2.7.2021-experimental
+  published 2026-10-07, with a single `net8.0-windows10.0.17763` dependency group.
+- **ONNX Runtime GenAI 0.20.0.**
+  - Published 2026-11-14. The managed package's LICENSE is MIT.
+  - The main nupkg's `runtimes/` holds win-x64, win-arm64, linux-x64, linux-arm64, osx-arm64, ios
+    (xcframework) and android (aar). There is no osx-x64.
+  - `libonnxruntime-genai.so` (linux-x64) contains the strings `gemma4`, `gemma4_text` and
+    `gemma4_unified`.
+- **LLamaSharp.** 0.30.0 was published 2026-10-17 under MIT, and Gemma 4 support has been there
+  since 0.27.0 (README table). llama.cpp itself is MIT
+  ([LICENSE](https://raw.githubusercontent.com/ggml-org/llama.cpp/master/LICENSE)), so the llama.cpp
+  route has no GPLv3 conflict. Gemma 4 weights are Apache-2.0, which is GPLv3-compatible.
+- **OllamaSharp 5.5.2** (2026-11-05). It is MIT, and its README says "Opt-in support for Native AOT"
+  via a custom `JsonSerializerContext`. Ollama itself is MIT
+  ([LICENSE](https://raw.githubusercontent.com/ollama/ollama/main/LICENSE)).
+
+**Not re-checked in this pass:** the Ollama tag sizes (4.6 / 4.3 / 6.0 / 6.6 GB), the Foundry Local
+SDK claims (in-process, about 20 MB, macOS WebGPU/Metal), the "0.x preview" wording on the GenAI
+WinML page, and Unsloth and ONNX community model sizes.

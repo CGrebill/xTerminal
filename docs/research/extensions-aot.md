@@ -633,8 +633,9 @@ Compilation-mode summary (startup and memory numbers are indicative only; see §
   were inferred; the pages omit years.
 - **Windows Terminal "Extensions" settings page** and the claim that fragments can't change
   globals/keybindings come from secondary sources and were not verified.
-- **Warp open-sourcing** details (date, licence split) come from search summaries of the Warp blog
-  and news articles. The repo licence file was not opened.
+- **Warp open-sourcing** date comes from search summaries of the Warp blog and news articles. The
+  licence split was confirmed in the fact-check pass from the repo README ("`warpui_core` and
+  `warpui` crates ... MIT"; "The rest of the code ... AGPL v3").
 - **GPL licence compatibility** of MIT/BSD/Apache-2.0-with-LLVM-exception was not re-verified,
   because the FSF licence list was unreachable. The whole GPL section reflects the FSF's
   interpretation and is not legal advice.
@@ -642,3 +643,44 @@ Compilation-mode summary (startup and memory numbers are indicative only; see §
   posts, not full reads.
 - **VS Code's extension host process model:** the fetched page did not explicitly say "separate
   process".
+
+## Fact-check notes
+
+Fact-check pass on 2026-12-03. Microsoft Learn pages were fetched in full, including their ms.date
+metadata. GitHub issue pages were read through a summarising fetch tool ("page summary").
+
+**Confirmed**
+- **NativeAOT limitations.** The page (ms.date 2026-11-03) lists "No dynamic loading, for example,
+  `Assembly.LoadFile`", "No runtime code generation, for example, `System.Reflection.Emit`",
+  "Windows: No built-in COM" and "Requires trimming". It also says "The `IsAotCompatible` assembly
+  metadata was introduced in .NET 10" and that `VerifyReferenceAotCompatibility` emits IL3058
+  ([page](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)). The list does not
+  forbid loading native libraries, so native or out-of-process plugins remain possible.
+- **Trimming and plugins.** The quote "Trimming relies on seeing all assemblies at build time ...
+  it's not possible for the trimmer to identify what code is needed" is verbatim (ms.date
+  2023-11-08, [page](https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/incompatibilities)).
+  "Ship untrimmed" is a fair inference, not a quote.
+- **.NET 11 hardware baseline and R2R targets** (ms.date 2026-11-10, updated for GA):
+  - **Minimum:** x86-64-v2 on all OSes.
+  - **x64 R2R target:** x86-64-v3 on Windows and Linux; Apple is unchanged.
+  - **Arm64 R2R target:** `armv8.2-a + RCPC` on Windows and `armv8.0-a + LSE` on Linux.
+  - **Startup:** "there might be additional startup overhead on some supported hardware".
+  - **Source:** [page](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime).
+    The file already states all of this.
+- **dotnet/runtime#137854.** The title is "Linux PID 1: NativeAOT can reap a CoreCLR child, leaving
+  Process.WaitForExit blocked". It was opened 2026-11-18, is open, and has milestone 12.0.0
+  ([issue](https://github.com/dotnet/runtime/issues/137854), page summary).
+- **Warp licence split.** `warpui_core`/`warpui` are MIT and the rest is AGPL v3
+  ([README](https://raw.githubusercontent.com/warpdotdev/warp/master/README.md)). Under GPLv3, do
+  not copy Warp's AGPL code into xTerminal unless we accept AGPL section 13 obligations for that
+  part.
+
+**Could not verify**
+- **GPL FAQ quotes.** gnu.org returned 503 and then a connection reset in this pass, so the
+  quotations in section 9 could not be re-read from the primary page. Secondary sources quote the
+  same "pipes, sockets and command-line arguments are communication mechanisms normally used
+  between two separate programs" wording. Treat section 9 as correct but not re-verified.
+
+**Not re-checked in this pass:** the StreamJsonRpc AOT guide and version, the Wasmtime .NET PR #348
+status, NLua issue #500, the plugin tutorial wording, the .NET 11 SDK NativeAOT CLI host and its
+DESIGN.md, and the vercel/hyper archive date.

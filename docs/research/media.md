@@ -612,3 +612,42 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
   target were not found.
 - **ImageSharp community keys:** how forks with different assembly names are handled isn't stated.
   This is moot if we don't adopt ImageSharp.
+
+## Fact-check notes
+
+Fact-check pass on 2026-12-03, limited to the licence and dependency claims that affect
+architecture. The ffmpeg.org and Six Labors docs pages were read through a summarising fetch tool
+("page summary"). The licence files and nupkgs were read directly.
+
+**Confirmed**
+- **FFmpeg licensing.** FFmpeg is LGPL-2.1-or-later, and optional parts are GPL-2-or-later; "If
+  those parts get used the GPL applies to all of FFmpeg". The checklist asks for dynamic linking,
+  shipping matching source and a configure-line text file, and avoiding GPL libraries such as
+  libx264 when targeting LGPL. Patent issues are explicitly not cleared, and MPEG LA is named
+  ([legal](https://ffmpeg.org/legal.html), page summary). This fits the file's GPL-3.0 (D-011)
+  analysis: a GPLv3 app can use both LGPL-2.1+ and GPL-2+ FFmpeg builds. Patents remain a separate
+  risk.
+- **FFmpeg.AutoGen 9.0.1.1.** Published 2026-08-16. `LICENSE.txt` inside the nupkg is the MIT
+  License (© 2025 Ruslan Balanukhin). The package has no dependencies and targets net8.0,
+  netstandard2.0 and netstandard2.1. The earlier LGPL licensing was not re-checked.
+- **ImageSharp.**
+  - **Licence.** The `LICENSE` file is the "Six Labors Split License Version 1.0, June 2022". It
+    gives Apache-2.0 terms when "consuming the Work in for use in software licensed under an Open
+    Source or Source Available license" ([LICENSE](https://raw.githubusercontent.com/SixLabors/ImageSharp/main/LICENSE)).
+  - **Licence keys.** Build-time keys apply from 3.2.0/4.0.0, to direct dependencies only.
+    Assembly-scoped community keys "can be committed to a public repository"
+    ([docs](https://docs.sixlabors.com/articles/imagesharp/), page summary).
+  - **Latest release.** 4.1.4, published 2026-11-24.
+- **SkiaSharp and Avalonia.Skia.** Avalonia.Skia 12.2.1 (2026-12-01) depends on SkiaSharp
+  `[3.119.4, )`. SkiaSharp 4.159.0 was published 2026-12-02.
+
+**Not re-checked in this pass:**
+- the Kitty graphics protocol changelog;
+- Ghostty 1.4.0 release notes;
+- arewesixelyet;
+- Windows Terminal issue #8389;
+- ConPTY Sixel/Kitty passthrough reports;
+- mpv VO docs;
+- XTerm.NET image budgets;
+- SkiaSharp 3.119.4 `IsTrimmable`;
+- WezTerm and Windows Terminal background-image docs.

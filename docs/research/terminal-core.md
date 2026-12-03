@@ -219,6 +219,9 @@ Checked: 2026-12-03
   rendering or a PTY; the embedder supplies those (the "Ghostling" example is ~1,500 lines of C).
 - **.NET bindings (all community, none official):**
   - **DeBlasis.GhosttyVt** 1.4.1 stable (2026-10-22), with CI prereleases daily up to 2026-12-03.
+    The 1.4.1 stable **predates the libghostty-vt 1.0 ABI (2026-11-06)**. Every build since then is a
+    `1.4.2-ci.*` prerelease, so no stable binding against the 1.0 ABI exists yet (fact-check
+    2026-12-03).
     MIT, net9.0, about 12K downloads. Uses source-generated `LibraryImport` ("AOT-compatible
     native surface"). Exposes Terminal, RenderState, KeyEncoder/MouseEncoder, OSC/SGR parsers,
     Formatter, Kitty image queries and a raw generated ABI. Natives: win-x64, linux-x64 (glibc
@@ -379,7 +382,7 @@ Checked: 2026-12-03
 | --- | --- | --- | --- | --- | --- |
 | **XTerm.NET 3.0.3** (managed) | Anything .NET 10 runs on | Not documented; likely (no deps), needs a test | MIT (+ xterm.js/wcwidth notices) | Very active (3 majors in 2026; latest 2026-11-09); ~134K downloads; ~44 stars | Broad modern features (Kitty kbd/graphics, Sixel, OSC 8/52/133, reflow, DECSLRM). No benchmarks. API churn. Pure C#, so debuggable and extensible in-process. |
 | **libghostty-vt 1.0.2** (native) via P/Invoke | Win x64 (tested), Win arm64 (built, untested), Linux, macOS, + more | Yes (plain C ABI with `LibraryImport`) | MIT; permissive deps | Stable ABI since 2026-11-06; production in Ghostty and JetBrains; Neovim adopting | Fastest and most battle-tested core available. Native binary per RID; Zig build toolchain. Interop cost per frame (render-state API mitigates). |
-| DeBlasis.GhosttyVt 1.4.1 (binding) | win-x64, linux-x64, osx-arm64 | Claims AOT-compatible | MIT | Active (daily CI builds) | Missing linux-arm64, osx-x64 and win-arm64 natives. Single maintainer. |
+| DeBlasis.GhosttyVt 1.4.1 (binding) | win-x64, linux-x64, osx-arm64 | Claims AOT-compatible | MIT | Active (daily CI builds) | Missing linux-arm64, osx-x64 and win-arm64 natives. Single maintainer. Stable 1.4.1 predates the libghostty-vt 1.0 ABI; post-1.0 builds are CI prereleases only. net9.0. |
 | RoyalApps.RoyalTerminal Vt.Managed / Vt.Ghostty | Win/Linux/macOS | Unknown | MIT | Active (0.7.2, 0.8 preview, Nov 2026) | Pre-1.0. Tied to its Avalonia stack. Useful as a reference design. |
 | XtermSharp | Any .NET | Unknown | MIT | Dormant since 2020 | No reflow or graphemes. Not recommended. |
 | VtNetCore | netstandard | Unknown | (see repo) | Abandoned 2019 | Not recommended. |
@@ -466,3 +469,40 @@ Checked: 2026-12-03
 - **Licence gaps.** The libvterm and VtNetCore licences weren't read directly. Quick.PtyNet shows no
   licence on NuGet.
 - **Porta.Pty under NativeAOT on Linux/macOS** isn't documented. Only the Windows AOT demo is.
+
+## Fact-check notes
+
+Fact-check pass on 2026-12-03. NuGet data came from the registration API and the nupkg contents
+were inspected directly. Web pages were read through a summarising fetch tool ("page summary").
+
+**Confirmed**
+- **ConPTY package.** `Microsoft.Windows.Console.ConPTY` 1.25.261109001 was published
+  2026-11-11T18:47Z under MIT. Preview 1.26.261109003-preview is listed. The NuGet page says it
+  "should work on all versions of Windows 10.0.17763.0 and above", and its top dependent is
+  Porta.Pty (about 388K downloads) (page summary). 1.24.260710001 was published 2026-07-13.
+- **Porta.Pty 2.2.4.**
+  - Published 2026-11-09 under MIT (licence expression), with a single `net10.0` target. It
+    depends on `Microsoft.Windows.Console.ConPTY` `>= 1.24.260710001`, so an app that wants 1.25.x
+    must reference it directly.
+  - `runtimes/` holds `libporta_pty` for linux-x64, linux-arm64, osx-x64 and osx-arm64.
+  - The packaged README says: "Out-of-band ConPTY ... falling back to the in-box console host when
+    it is unavailable" and "Native AOT: Interop is source-generated, so the library works in a
+    `PublishAot` application".
+- **XTerm.NET 3.0.3.** Published 2026-11-09 under MIT, `net10.0`, with no dependencies. The feature
+  list was not re-checked.
+- **libghostty-vt 1.0.** The post is dated 2026-11-06. It confirms semver with strict ABI promises,
+  libabigail CI, MIT with "no copyleft code" in the dependency tree, Windows x86_64 tested and
+  Windows arm64 built but untested, JetBrains IDE terminal use, and an approved but unmerged
+  Neovim PR ([post](https://mitchellh.com/writing/libghostty-1-0), page summary).
+- **DeBlasis.GhosttyVt 1.4.1.** Published 2026-10-22 under MIT, `net9.0`. Its `runtimes/` holds
+  only win-x64, linux-x64 and osx-arm64.
+- **vs-pty.net.** The latest commits on `main` are 2024-05-14 ("Update nuget.config") and then
+  2021-11-01 ([commits](https://github.com/microsoft/vs-pty.net/commits/main), page summary).
+
+**Corrected or added**
+- **DeBlasis.GhosttyVt timing.** Stable 1.4.1 predates the libghostty-vt 1.0 ABI. Findings and the
+  options table now say so.
+
+**Not re-checked in this pass:** the microsoft/terminal discussion #17608 quotes, the Windows
+Terminal 1.22 ConPTY performance figures, "current 1.0.2" for libghostty-vt, synchronized output
+support, the xterm.js reflow typings, OSC 7501, and esctest2's licence.

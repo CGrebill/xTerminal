@@ -1,7 +1,7 @@
 # Engineering process
 
-> **Proposed** (D-041: "a real application"). The owner reviews these practices; each becomes
-> accepted when confirmed.
+> **Accepted** (D-041, D-042). Practices may be refined during implementation; record changes in
+> `decisions.md`.
 
 ## Repository and branching
 - `master` is always releasable. Work happens on short-lived branches merged through pull
@@ -39,9 +39,9 @@
 - `CHANGELOG.md` in "Keep a Changelog" format, updated in each PR.
 - The plugin API (D-032) and the JSON-RPC protocol (D-030) are versioned separately, with a
   documented compatibility policy.
-- **Code signing:** unsigned installers trigger Windows SmartScreen warnings. Options include
-  a free open-source signing service (e.g. SignPath Foundation; eligibility to verify) or a paid
-  certificate. Owner decision needed.
+- **Code signing:** releases ship **unsigned** for now (D-042). Users will see a SmartScreen
+  "unknown publisher" warning; the README explains it. Revisit later (e.g. SignPath Foundation
+  for OSS, or a paid certificate).
 
 ## Community files
 - `README.md` (what it is, screenshots, install, build from source).

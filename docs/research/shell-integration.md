@@ -671,3 +671,18 @@ cmd without Clink has no exit code, so use a neutral pulse there.
   HTTP 503.
 - **cheat.sh upstreams.** The licences of cheat/cheatsheets and learnxinyminutes were not
   checked.
+
+## Fact-check notes
+
+Fact-check pass on 2026-12-03. This file already had its own fact-check pass, so this one
+re-checked a single claim.
+
+- **Confirmed: Warp licence split.** The repo README says "Warp's UI framework (the `warpui_core`
+  and `warpui` crates) are licensed under the MIT license. The rest of the code in this repository
+  is licensed under the AGPL v3"
+  ([README](https://raw.githubusercontent.com/warpdotdev/warp/master/README.md), read directly).
+  Under a GPLv3 project, the MIT crates can be reused. Copying AGPL parts would bring in AGPL
+  section 13 obligations for those parts.
+- **Not re-checked in this pass:** the other shell-integration claims (Windows Terminal and VS Code
+  docs, ConPTY #8698, VS Code terminal-suggest, Fig specs, Amazon Q/Kiro, Carapace, the PowerShell
+  SDK, PSReadLine predictors, tldr-pages/CC BY).

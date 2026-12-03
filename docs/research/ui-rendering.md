@@ -87,7 +87,7 @@ Takeaways for a .NET implementation:
 
 ### 2. Avalonia (current major: 12)
 
-**Versions and licence.** Avalonia 12.0.0 was published to NuGet on 2026-04-07; 12.1 on 2026-07-08;
+**Versions and licence.** Avalonia 12.0.0 was published to NuGet on 2026-04-07; 12.1.0 on 2026-07-09 (blog post dated 2026-07-08);
 12.2.0 on 2026-11-23; 12.2.1 on 2026-12-01 ([releases](https://github.com/AvaloniaUI/Avalonia/releases),
 NuGet registration). The core is MIT (nuspec licence expression). Avalonia 12 "targets .NET 10" and
 SkiaSharp 3 ([12.0 blog](https://avaloniaui.net/blog/avalonia-12)). Avalonia.Skia 12.2.1 depends
@@ -148,8 +148,10 @@ on **SkiaSharp 3.119.4**. Text shaping is in a separate `Avalonia.HarfBuzz` pack
 - `CompositionCustomVisualHandler` gives per-frame callbacks on the render thread (`RequestNextFrameRendering`).
 - **GPU interop** (`ICompositionGpuInterop`, `CompositionDrawingSurface`): import an external GPU
   image and semaphores, then `UpdateWithKeyedMutexAsync` / `UpdateWithTimelineSemaphoresAsync`. Handle
-  types: D3D11 shared handle and Vulkan opaque NT on Windows, IOSurface/Metal on macOS, DmaBuf/Vulkan FD on
-  Linux ([docs](https://docs.avaloniaui.net/docs/graphics-animation/custom-rendering),
+  types: images `D3D11TextureNtHandle`/`VulkanOpaqueNtHandle` and semaphores `D3D11Fence`/`VulkanOpaqueNtHandle`
+  on Windows; image `IOSurfaceRef` and semaphore `MetalSharedEvent` on macOS (no Metal texture handle, so a
+  Metal renderer must draw into an IOSurface-backed texture); images `DmaBuf`/`VulkanOpaqueFd` and semaphore
+  `VulkanOpaqueFd` on Linux ([docs](https://docs.avaloniaui.net/docs/graphics-animation/custom-rendering),
   [API](https://docs.avaloniaui.net/api/avalonia/rendering/composition/icompositiongpuinterop)).
   This lets an **own D3D11/Vulkan/Metal atlas renderer** produce the terminal surface while Avalonia
   composes panels, overlays and effects around and over it. The cost is cross-API synchronization
@@ -374,3 +376,52 @@ Avalonia and Skia. These are README-level claims and have not been benchmarked.
   names and docs. They were not read in full.
 - **.NET terminal projects:** maturity, VT conformance and performance claims are README-level only.
 - **Avalonia MAUI backend:** still `rc.3` on NuGet at the time of checking. GA timing is unknown.
+
+## Fact-check notes
+
+Fact-check pass on 2026-12-03. Avalonia source was read directly from the `12.2.1` tag on
+raw.githubusercontent.com, and NuGet data came from the registration API. Avalonia docs pages were
+read through a summarising fetch tool ("page summary").
+
+**Confirmed**
+- **Skia lease.** `ISkiaSharpApiLeaseFeature`, `ISkiaSharpApiLease` (`SkCanvas`, `GrContext`,
+  `SkSurface`, `CurrentOpacity`, `TryLeasePlatformGraphicsApi()`) and
+  `ISkiaSharpPlatformGraphicsApiLease` are all `[Unstable]`
+  ([source](https://raw.githubusercontent.com/AvaloniaUI/Avalonia/12.2.1/src/Skia/Avalonia.Skia/ISkiaSharpApiLeaseFeature.cs)).
+- **X11 blur.** `IsSupported(Blur)` returns `_globals.IsCompositionEnabled && _globals.WmName == "KWin"`
+  and sets `_KDE_NET_WM_BLUR_BEHIND_REGION`
+  ([TransparencyHelper.cs](https://raw.githubusercontent.com/AvaloniaUI/Avalonia/12.2.1/src/Avalonia.X11/TransparencyHelper.cs)).
+- **macOS blur.** `TopLevelImpl.cs` maps `AcrylicBlur` to `AvnWindowTransparencyMode.Blur`.
+  `WindowBaseImpl.mm` calls `ShowBlur`, and `AutoFitContentView.mm` creates an `NSVisualEffectView`
+  with `NSVisualEffectBlendingModeBehindWindow`. The Windows platform guide still says "macOS
+  supports only `Transparent`" (page summary), so the docs/source conflict stands.
+- **Win32 options.** The `LowLatencyDxgiSwapChain` remark is quoted correctly. Defaults are
+  `RenderingMode = { AngleEgl, Software }` and composition `WinUIComposition` → `DirectComposition`
+  → `RedirectionSurface`
+  ([Win32PlatformOptions.cs](https://raw.githubusercontent.com/AvaloniaUI/Avalonia/12.2.1/src/Windows/Avalonia.Win32/Win32PlatformOptions.cs)).
+- **Wayland (12.1).** The blog says "considered experimental, so it isn't picked up by
+  `UsePlatformDetect()` yet". It is enabled with `UseWayland()`, renders "through EGL (with an
+  optional dmabuf path)", and KDE blur-behind is a planned follow-up
+  ([blog](https://avaloniaui.net/blog/release-12-1), page summary).
+- **NativeAOT.** `PublishAot`, `IsAotCompatible` and compiled bindings are required, and
+  `BuiltInComInteropSupport=false` is "Necessary before Avalonia 12.0"
+  ([docs](https://docs.avaloniaui.net/docs/deployment/native-aot), page summary).
+- **Packages.**
+  - Avalonia.Skia 12.2.1 (2026-12-01, MIT) depends on SkiaSharp `[3.119.4, )`.
+  - SkiaSharp 4.159.0 was published 2026-12-02 (MIT).
+- **MAUI.** The supported-platforms page (ms.date 2026-09-08) has a `net-maui-11.0` moniker listing
+  Android API 24+, iOS 12.2+, macOS 12+ via Mac Catalyst and Windows 10 1809+/11, plus
+  Samsung-provided Tizen. There is no Linux
+  ([page](https://learn.microsoft.com/en-us/dotnet/maui/supported-platforms)).
+
+**Corrected**
+- **12.1 date.** NuGet `published` for Avalonia 12.1.0 is 2026-07-09. 2026-07-08 is the blog post
+  date.
+- **GPU-interop handle types on macOS.** Metal is only a semaphore type (`MetalSharedEvent`); the
+  image type is `IOSurfaceRef`
+  ([custom rendering docs](https://docs.avaloniaui.net/docs/graphics-animation/custom-rendering),
+  page summary). The Findings text now lists the exact handle names.
+
+**Not re-checked in this pass:** the Avalonia.HarfBuzz → HarfBuzzSharp 8.3.1.3 dependency, the Uno
+Platform 6.6/7.0 claims (including the InfoQ article), and the Windows Terminal AtlasEngine README
+wording.

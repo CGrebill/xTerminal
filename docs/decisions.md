@@ -548,6 +548,13 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-041: Run it as a real application
 - Date: 2026-12-03
-- Status: Accepted (principle); the specific practices are in `process.md` (Proposed)
+- Status: Accepted; the practices in `process.md` were accepted by the owner
 - Decision: xTerminal is developed as a real, publicly released application, not a hobby
   project. Engineering process, quality gates and release practices are set up from the start.
+
+## D-042: Ship unsigned
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Installers and binaries are not code-signed for now.
+- Consequences: Windows SmartScreen shows an "unknown publisher" warning on first run. The README
+  and release notes explain how to proceed. Revisit when the user base grows.
