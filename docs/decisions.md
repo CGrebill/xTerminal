@@ -935,3 +935,21 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Rationale: Keeps D-049's teaching behaviour, lets users shape their own vocabulary, and keeps
   aliases simple (D-048). Multi-step needs go to the Command Library or script commands.
 - Extends: D-049.
+
+## D-065: Guiding principle: new, not retro
+- Date: 2026-12-03
+- Status: Accepted (guiding principle, not a hard rule)
+- Decision: xTerminal is something new, not a terminal, shell or command line in the
+  traditional sense. Prefer a modern, sensible architecture over convention for its own sake,
+  and avoid the technical debt of backward compatibility. A convention is kept only when it
+  earns its place on its merits (e.g. Ctrl+C to cancel, familiar keyboard shortcuts), never
+  because older tools did it.
+- How it's applied:
+  - Familiarity is offered through **translation**, not emulation: teaching aliases
+    (D-049, D-064), the AI (`?`, D-063), and help that points to the new way. There are no
+    compatibility layers that recreate old behaviour.
+  - Reviews and proposals ask "is this here because it's good, or because terminals always did
+    it?"
+  - External programs are integrated on xTerminal's terms (native wrappers, captured output,
+    D-046), not by imitating a terminal (D-044).
+- Rationale: The owner's stated intent. It generalizes D-044 and complements D-048.

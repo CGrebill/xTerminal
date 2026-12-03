@@ -24,6 +24,9 @@ comes first (D-003).
 4. **Cross-platform:** runs on more than Windows. Which platforms, and in what order, is Q-003.
 5. **Developer-centric:** git integration, .NET integration and, later, IDE integration.
 6. **Assisted:** a local AI assistant and a searchable command library.
+7. **New, not retro (D-065):** xTerminal is a new kind of tool, not another terminal or shell. Its
+   architecture is modern and sensible on its own terms, free of backward-compatibility debt.
+   Conventions are kept only when they earn their place.
 
 ## Audience
 
