@@ -12,7 +12,7 @@ discussed on its own. **Proposed** = suggestion awaiting the owner.
 | # | Panel | What it's for | Instances | Status | Source |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **Console** | Type commands and see results as blocks: the input line with completion and ghost text, live output, results, actions on results, approvals inline | Many (each has its own current folder, history and tab) | Agreed | D-044, D-053, D-055, D-057 |
-| 2 | **AI Chat** | Talk to the assistant: explain errors, turn requests into commands, approve AI actions, have it write script commands | One per Console, or one shared (open, P-01) | Agreed | D-004, D-008, D-012, D-050 |
+| 2 | **AI Chat** | Talk to the assistant: explain errors, turn requests into commands, approve AI actions, have it write script commands. Context = the focused Console; others can be referenced by name; several conversations | One (shared) | Agreed | D-004, D-008, D-012, D-050, D-058 |
 | 3 | **Command Index** | Tab **All Commands**: browse and search every command with help and examples. Tab **My Library**: saved commands and snippets, import/export | One | Agreed | D-018, D-057 |
 | 4 | **Files** | Folder tree of the current folder (or a pinned one); actions on files and folders; drag into a Console | Many | Agreed | D-015 |
 | 5 | **Git** | Tabs: **Changes** (stage/unstage, commit message, Save Changes), **History** (log graph), **Branches**, **Stash** | One per repository | Agreed | D-020 |
@@ -21,18 +21,21 @@ discussed on its own. **Proposed** = suggestion awaiting the owner.
 | 8 | **Test Results** | Test runs as a tree or table: passed/failed/skipped, durations, failure details, re-run failed | One | Agreed | D-015, D-009 |
 | 9 | **Notifications** | History of pulses, finished background commands and AI requests; jump to the source | One | Agreed | D-015, D-017 |
 | 10 | **Settings** | Searchable settings for behaviour and looks with live preview; includes the AI model manager, plugins, themes, layouts, keybindings, aliases | One | Agreed | D-019, D-056 |
-| 11 | **Editor** | A built-in text editor for commit messages (git's editor is redirected here), quick file edits, reviewing AI-written script commands, and viewing files | Many | Implied | D-046 (process hosting), D-047, D-050 |
-| 12 | **Diff** | Side-by-side or inline diff of a file or commit, opened from Git, result actions or the AI ("Show the change") | Many | Implied | D-020 (syntax-highlighted diffs), D-050 |
-| 13 | **Activity** | Every running and recently finished command across all Consoles, with progress, Stop and "go to block"; useful in HUD mode, where Consoles may be hidden | One | Proposed (P-02) | D-050 (parallel commands), D-055 |
+| 11 | **Editor** | A nano-like built-in text editor: keyboard-first, standard shortcuts, syntax highlighting, large files. Used for commit messages (git's editor opens here), quick edits, reviewing AI-written commands. Its own module, also launchable standalone (`Edit File notes.txt`) | Many | Agreed | D-046, D-047, D-050, D-059 |
+| 12 | **Diff** | Side-by-side or inline diff of a file or commit, opened from Git, result actions or the AI ("Show the change") | Many | Agreed | D-020, D-050, D-059 |
+| 13 | **Activity** | Every running and recently finished command across all Consoles, with progress, Stop and "go to block"; useful in HUD mode, where Consoles may be hidden | One | Agreed | D-050, D-055, D-059 |
+| 14 | **System Monitor** | Live graphs of CPU (per core), GPU, RAM, disk and network usage, with top processes. Also available as the `Show Resource Usage` command | Many (e.g. one per metric in HUD mode) | Agreed | D-059 |
+| 15 | **System Info** | Hostname, OS edition and build, kernel version, compositor (DWM), CPU, GPU and driver, memory, disks, displays, uptime, .NET runtimes and SDKs. Also available as `Show System Info` | One | Agreed | D-059 |
 
 The **command palette** isn't a panel. It's a transient overlay that opens over whatever has focus,
 in either mode (D-016).
 
 ## Open points
 
-- **P-01:** AI Chat: one per Console (each conversation follows its Console's context), or one
-  shared chat that can see every Console?
-- **P-02:** Add the Activity panel?
+- **P-01:** **Resolved (D-058):** one shared AI Chat.
+- **P-02:** **Resolved (D-059):** the Activity panel is added.
+- **P-03:** System Monitor: one panel with all graphs, or allow a separate small panel per metric
+  (handy as HUD widgets)? Proposed: both. One panel, plus a "pop out this graph" action.
 
 ## Panel contract (summary, details in `architecture.md`)
 

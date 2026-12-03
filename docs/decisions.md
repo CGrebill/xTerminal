@@ -837,3 +837,37 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - HUD mode defaults: panels are **always on top**, the global show/hide hotkey is
     **Ctrl+`**, and HUD mode lives in a **tray icon** (no taskbar button).
 - Consequences: The running list of panels is kept in `panels.md`.
+
+## D-058: One shared AI Chat
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: There is one AI Chat panel. By default its context is the **focused (or last-focused)
+  Console**, and the user can bring others in by name ("in the Logs console..."). The panel
+  holds several conversations (new conversation, history), not one endless thread.
+- Rationale: One place to talk to the assistant suits HUD mode. Defaulting to the focused
+  Console keeps the context small, which matters for a small local model (D-010).
+- Supersedes: the "chat history per tab" part of D-008.
+
+## D-059: New and expanded panels: Activity, Editor, System Monitor, System Info
+- Date: 2026-12-03
+- Status: Accepted (Editor scope and placement Provisional)
+- Decision:
+  - **Activity** panel (was proposed P-02): all running and recent commands across Consoles.
+  - **Editor**: a capable built-in text editor in the spirit of nano: simple, keyboard-first,
+    standard shortcuts (Ctrl+S, Ctrl+F, Ctrl+G), syntax highlighting, large-file friendly. It
+    is not an IDE. It's built as its **own module**, used as a panel, and also launchable on its own
+    (e.g. `Edit File notes.txt`, or as git's editor) in a standalone window. So it behaves like a
+    separate program without duplicating themes and settings.
+  - **System Monitor**: live graphs of CPU, GPU, RAM, disk and network usage (per core, per
+    disk and per adapter where useful), with top processes.
+  - **System Info**: hostname, OS edition and build, kernel version, compositor (DWM), CPU,
+    GPU and driver, memory, disks, displays, uptime, .NET runtime and SDKs.
+  - **Diff** is confirmed (was Implied).
+- Consequences:
+  - Each panel's data is also available as commands (`Show System Info`, `Show Resource Usage`,
+    `Show Activity`) that return structured results, so the AI and scripts can use them. Panels
+    and commands share one data source.
+  - Windows data sources: performance counters/PDH (CPU, disk, network, GPU engine
+    utilisation), DXGI (VRAM), and WMI/registry (system info), behind interfaces so other OSes
+    can be added (D-003).
+  - Candidate editor component: AvaloniaEdit (MIT); licence and maintenance to verify.
