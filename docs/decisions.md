@@ -1019,3 +1019,38 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Consequences: Windows 11 APIs and visuals can be relied on (e.g. Mica/acrylic backdrops and
   modern notification APIs) without Windows 10 fallbacks. D-003's "Windows first" stays, and the
   core stays OS-agnostic (D-060).
+
+## D-069: Owner answers on the daily-use questions (AQ-77..AQ-95)
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: The recommendations in architecture §13.9 are accepted for AQ-77, AQ-78, AQ-79
+  (Steps library entries and a visible paste queue; amends D-064's "multi-step goes to the
+  library or scripts"), AQ-80, AQ-82, AQ-83, AQ-84, AQ-85, AQ-86, AQ-87, AQ-88, AQ-89, AQ-90,
+  AQ-91, AQ-92, AQ-94 (Glass: Acrylic first, then tint, then opaque; Mica optional; amends
+  D-014) and AQ-95. The opportunities OP-15 to OP-19 are adopted.
+  - **AQ-81** (name collisions) is replaced by D-070, which changes the naming scheme itself.
+  - **AQ-93** (newcomer usability test) stays open: the owner asked what it means.
+
+## D-070: Commands are one word, followed by arguments
+- Date: 2026-12-03
+- Status: Accepted (principle); verb list and grammar changes Proposed in architecture §4 and §9.6
+- Decision: A command is **one word**, normally a verb, followed by its arguments:
+  `Copy src ToHere`, `Delete bin`, `Navigate src`, `Find "TODO"`, `Build`, `Test`,
+  `Commit "Fix login"`, `Switch main`, `Undo #12`.
+  - **The kind of thing comes from the arguments, not from a noun in the name.** `Delete bin`
+    deletes a folder because `bin` is a folder. `Delete notes.txt` deletes a file.
+  - **When the arguments can't tell kinds apart, the kind is the first argument:**
+    `Delete branch feature`, `Show history`, `Create alias gs Status`. It's an argument
+    (completion offers it), not part of the command's name.
+  - **Multi-word command names are a last resort,** each one recorded as an exception with
+    its reason.
+  - Teaching aliases (D-049, D-064), the `→` arrow, `?` (D-063) and self-descriptive words
+    (D-045) are unchanged. Words must still be plain English, not abbreviations or jargon.
+- Supersedes: the Verb + Noun naming of D-045 (`Copy Folder`, `Show Changes`) and the
+  "noun dropped only when unambiguous" rule of D-053. One word is now the default, not the
+  exception. D-053's `Navigate` stays.
+- Rationale: The owner's preference: short, obvious commands. Typing less is a feature, and the
+  structured argument types already know what kind of thing each argument is.
+- Consequences: Architecture §4 (grammar, resolution) and §9.6 (verb list, analyzers), every
+  example in the docs, the alias packs and AQ-81 are reworked. The verb list comes back to the
+  owner for approval (AQ-48).
