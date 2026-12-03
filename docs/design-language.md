@@ -23,15 +23,17 @@
 - **Colour is for meaning:** one signature accent for focus, selection and links. Status
   colours appear only when something has a status. Content stays calm.
 - **Glass where it earns it:** things that float over content (palette, popups, floating
-  panels) are frosted. Docked areas are solid, for speed and legibility.
+  panels) are strong see-through glass (D-054). Docked areas are solid, for speed and
+  legibility.
 - **Blocks:** a quiet card with a thin left "status rail" coloured by state (running, success,
   failed). The edge pulse uses the same colours, so meaning is consistent from block to window.
 - **Shape:** moderate corner radius (about 6–8 px), 1 px low-contrast borders, soft shadows
   only on floating surfaces.
 - **Density:** compact by default (developer tool), with a comfortable option.
-- **Motion:** quick and functional (about 100–200 ms ease-out). The edge pulse is a soft glow,
-  not a flash. Everything respects reduce-motion.
-- **Icons:** one open-source icon set with a GPL-compatible licence (e.g. Fluent UI System Icons, MIT).
+- **Motion:** expressive but never in the way (D-054). The edge pulse breathes while attention
+  is needed, and block state changes animate. Typing is never animated. Everything respects
+  reduce-motion.
+- **Icons:** Fluent UI System Icons (MIT) (D-054).
 - **Voice:** plain, short, specific. Messages say what happened and what to do next. No blame,
   no jokes in errors.
 
