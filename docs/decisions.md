@@ -322,13 +322,13 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-025: Themes and fonts
 - Date: 2026-12-03
-- Status: Accepted, except the terminal font (owner to confirm)
+- Status: Accepted
 - Decision:
   - Ship built-in colour schemes, and import schemes from Windows Terminal and iTerm2 formats.
   - Support Nerd Font glyphs (icons in prompts and listings).
   - **Inter** (OFL) is the proposed UI font for chrome, panels and the palette.
-  - The **terminal grid needs a monospaced font**, and Inter is proportional. Proposed default:
-    Cascadia Code or Cascadia Mono, or JetBrains Mono (both OFL).
+  - The **terminal grid needs a monospaced font**, and Inter is proportional. Default terminal
+    font: **JetBrains Mono** (OFL), chosen by the owner.
 - Consequences: Bundled fonts' OFL licence texts ship with the app. OFL fonts can be bundled with
   GPL software.
 
@@ -348,7 +348,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-027: Distribution: self-installing installer with automatic updates
 - Date: 2026-12-03
-- Status: Provisional (interpretation to confirm)
+- Status: **Superseded by D-029** (misunderstanding: the owner meant self-contained deployment)
 - Decision: A single setup executable that installs per-user without admin rights, creates
   shortcuts, and updates itself in the background with delta updates. Candidate tooling:
   Velopack, to be verified (licence, NativeAOT/R2R support). Optional extras later: a winget
@@ -362,3 +362,37 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   The future IDE either embeds xTerminal under GPL-3.0-compatible terms, or uses only
   owner-authored parts. A DCO sign-off (`Signed-off-by`) is an optional, low-friction way to
   record contribution provenance.
+
+## D-029: Self-contained deployment
+- Date: 2026-12-03
+- Status: Accepted
+- Supersedes: D-027.
+- Decision: xTerminal ships **self-contained**: the .NET runtime is bundled, so users don't need
+  .NET installed. It's compiled ReadyToRun (D-005). Composite R2R is an option to evaluate for
+  startup.
+- Consequences:
+  - Larger download (the runtime adds tens of MB). Trimming is off the table because of plugin
+    loading (`research/extensions-aot.md`).
+  - Each release pins its .NET runtime version, so we ship runtime security patches by
+    re-releasing.
+  - Packaging (installer, zip, winget) and updates are still open (Q-032).
+
+## D-030: Extension model: layered
+- Date: 2026-12-03
+- Status: Accepted for layers 1, 2 and 4; layer 3 under discussion
+- Context: Q-006, `research/extensions-aot.md`.
+- Decision:
+  1. **Declarative packs (JSON):** themes, profiles, command-library packs, completion specs and
+     keybinding sets. No code execution. *First version.*
+  2. **Out-of-process extensions over JSON-RPC** (stdio or named pipes). Any language,
+     crash-isolated, with the clearest GPL boundary. **The same protocol is the control API for
+     IDE integration (D-007).** *First version.*
+  3. **In-process .NET plugins** (loaded with `AssemblyLoadContext`), mainly for custom UI panels.
+     *Later; under discussion.*
+  4. **C# script custom commands.** *Later (D-009 lower priority).*
+
+  The AI talks to **MCP servers** as tools and exposes xTerminal's own tools over MCP, so
+  extensions can give the AI new abilities.
+- Consequences: The protocol needs versioning, capability negotiation, a permission model
+  (Q-034) and a stable, documented contract from day one, because both extensions and the future
+  IDE depend on it.

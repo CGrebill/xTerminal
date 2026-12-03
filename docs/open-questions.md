@@ -40,7 +40,7 @@ Is this a personal tool, an open-source project or a product? What's the minimum
 which notes are "later"?
 
 ### Q-006: Extension model (decides R2R vs. NativeAOT)
-**Partly resolved:** ReadyToRun (D-005, provisional). The extension mechanism itself is still open.
+**Resolved (D-005, D-030):** ReadyToRun, with layered extensions. Layer 3 (in-process plugins) is still under discussion.
 NativeAOT generally can't load .NET plugin assemblies at runtime (to be verified). Options:
 - In-process .NET plugins → points to R2R/JIT.
 - Out-of-process extensions (separate executables over JSON-RPC/stdio) → NativeAOT-compatible,
