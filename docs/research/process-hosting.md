@@ -29,7 +29,9 @@ Checked: 2026-12-03
   ([ReadConsole](https://learn.microsoft.com/en-us/windows/console/readconsole)). Programs
   that want a password or a keypress usually skip stdin and open the console device
   directly. Git does this on Windows by opening `CONIN$`/`CONOUT$` in
-  [`compat/terminal.c`](https://github.com/git/git/blob/master/compat/terminal.c).
+  [`compat/terminal.c`](https://github.com/git/git/blob/master/compat/terminal.c). The Git for
+  Windows build first tries a `bash` prompt on `/dev/tty`, which also needs a console
+  ([fork source](https://github.com/git-for-windows/git/blob/83482f6816194cd897e71ccb8e4885f7e8b2ea2c/compat/terminal.c)).
   Full-screen programs (vim, less, diskpart, netsh interactive) cannot work over pipes at
   all.
 - **`CreateNoWindow` does not mean "no console".** Microsoft's console team spec says
@@ -90,7 +92,8 @@ Checked: 2026-12-03
   [what's new](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/libraries)).
   `ProcessStartInfo.CreateNewProcessGroup` already existed in .NET 10
   ([API page](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.processstartinfo.createnewprocessgroup)).
-  `KillOnParentExit` uses **one shared** job with `BREAKAWAY_OK`. It is orphan cleanup,
+  `KillOnParentExit` uses **one shared** job with `BREAKAWAY_OK` (replaced by a fresh shared
+  job only when a start fails with access denied). It is orphan cleanup,
   not a per-command "kill this tree" handle.
 - **Handing off to a real console window is cheap and keeps the exit code.** Start the
   program with no redirection and `CreateNoWindow=false`. A GUI parent has no console, so
@@ -161,7 +164,7 @@ third-party tools.
 | --- | --- | --- |
 | `ReadConsole` / `WriteConsole` on std handles | Fail. "ReadConsole fails if used with a standard handle that has been redirected to be something other than a console handle." "WriteConsole fails if it is used with a standard handle that is redirected to a file". The docs tell programs to detect this and fall back to `ReadFile`/`WriteFile`, which work on pipes. | [ReadConsole](https://learn.microsoft.com/en-us/windows/console/readconsole), [WriteConsole](https://learn.microsoft.com/en-us/windows/console/writeconsole) |
 | `GetConsoleMode` / `SetConsoleMode` | Take "a handle to the console input buffer or the console screen buffer". WriteConsole's docs suggest calling `GetConsoleMode` "and check whether it succeeds" to detect redirection, which is how many runtimes implement `isatty`. (GetConsoleMode's own page now recommends `NtQueryVolumeInformationFile` instead.) Echo-off password input relies on clearing `ENABLE_ECHO_INPUT`, a console input mode with no pipe equivalent. | [GetConsoleMode](https://learn.microsoft.com/en-us/windows/console/getconsolemode), [WriteConsole](https://learn.microsoft.com/en-us/windows/console/writeconsole) |
-| Opening `CONIN$`/`CONOUT$` directly | Succeeds if the process has *any* console, including the invisible one from `CREATE_NO_WINDOW`. Fails with no console (`DETACHED_PROCESS`). | git [`compat/terminal.c`](https://github.com/git/git/blob/master/compat/terminal.c); allocation behaviour from [spec #7335](https://github.com/microsoft/terminal/blob/main/doc/specs/%237335%20-%20Console%20Allocation%20Policy.md) |
+| Opening `CONIN$`/`CONOUT$` directly | Succeeds if the process has *any* console, including the invisible one from `CREATE_NO_WINDOW`. Fails with no console (`DETACHED_PROCESS`). (Git for Windows tries a `bash` `/dev/tty` prompt before this; see below.) | git [`compat/terminal.c`](https://github.com/git/git/blob/master/compat/terminal.c), [Git for Windows fork](https://github.com/git-for-windows/git/blob/83482f6816194cd897e71ccb8e4885f7e8b2ea2c/compat/terminal.c); allocation behaviour from [spec #7335](https://github.com/microsoft/terminal/blob/main/doc/specs/%237335%20-%20Console%20Allocation%20Policy.md) |
 | `GetConsoleScreenBufferInfo` (colours, width) | Fails. .NET's Windows `Console` tries stdout, then stderr, then stdin, and gives up silently for colour setters. | [ConsolePal.Windows.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Console/src/System/ConsolePal.Windows.cs) |
 
 **Concrete examples.**
@@ -170,11 +173,30 @@ third-party tools.
   - On Windows git's terminal prompt uses `#define INPUT_PATH "CONIN$"` /
     `OUTPUT_PATH "CONOUT$"` and `CreateFileA("CONIN$", …)`
     ([compat/terminal.c](https://github.com/git/git/blob/master/compat/terminal.c)).
-  - Before it gets there, `prompt.c` tries `GIT_ASKPASS`, then `core.askPass`, then
-    `SSH_ASKPASS`. If `GIT_TERMINAL_PROMPT` is false it dies with "terminal prompts
-    disabled" ([prompt.c](https://github.com/git/git/blob/master/prompt.c)).
-  - Inference: under `CreateNoWindow` the CONIN$ prompt would wait forever on an
-    invisible console. Under `StartDetached` it would fail.
+  - **Git for Windows differs (fact-check 2026-12-03).** The Git for Windows fork's
+    `git_terminal_prompt` first runs `bash -c "cat >/dev/tty && read -r line </dev/tty ..."`
+    ("try shell_prompt first, fall back to CONIN/OUT if bash is missing"), and only then
+    opens `CONIN$`/`CONOUT$`. A missing bash is silent (`silent_exec_failure`); a bash that
+    starts but exits non-zero prints "failed to execute prompt script (exit code N)" before
+    the fallback
+    ([git-for-windows compat/terminal.c@83482f6](https://github.com/git-for-windows/git/blob/83482f6816194cd897e71ccb8e4885f7e8b2ea2c/compat/terminal.c)).
+  - **How git spawns that bash.** Git for Windows' `mingw_spawnve_fd` opens `CONOUT$` to
+    check for a console. With no console it adds `DETACHED_PROCESS` ("It is necessary to use
+    DETACHED_PROCESS instead of CREATE_NO_WINDOW to make ssh recognize that it has no
+    console"). With a console the child inherits it
+    ([compat/mingw.c@83482f6](https://github.com/git-for-windows/git/blob/83482f6816194cd897e71ccb8e4885f7e8b2ea2c/compat/mingw.c)).
+    So a git that has the invisible `CREATE_NO_WINDOW` console passes it on to bash and
+    ssh, and a git with no console runs them consoleless. This supports the inference
+    below, but it was read from source, not tested.
+  - Before it gets there, `prompt.c` (when the caller passes `PROMPT_ASKPASS`) tries
+    `GIT_ASKPASS`, then `core.askPass` (the config key that fills `askpass_program`, per
+    [environment.c](https://github.com/git/git/blob/master/environment.c)), then
+    `SSH_ASKPASS`. If `GIT_TERMINAL_PROMPT` is false it dies with
+    `could not read <prompt>terminal prompts disabled`, e.g. "could not read Password:
+    terminal prompts disabled" ([prompt.c](https://github.com/git/git/blob/master/prompt.c)).
+  - Inference: under `CreateNoWindow` the CONIN$ (or bash `/dev/tty`) prompt would wait
+    forever on an invisible console. Under `StartDetached` it would fail. Not tested on
+    Windows.
 - **ssh (OpenSSH)**:
   - "If ssh needs a passphrase, it will read the passphrase from the current terminal if
     it was run from a terminal."
@@ -278,7 +300,7 @@ All from the [git(1) environment variables](https://git-scm.com/docs/git) (docs 
 | `GIT_PAGER` / `core.pager` / `-P` | "If it is set to an empty string or to the value "cat", Git will not launch a pager." Git also skips the pager when stdout is not a TTY ([pager.c](https://github.com/git/git/blob/master/pager.c)). | Set `GIT_PAGER=cat` anyway, as VS Code does ([git.ts](https://github.com/microsoft/vscode/blob/main/extensions/git/src/git.ts)). |
 | `GIT_EDITOR` / `core.editor` | "overrides `$EDITOR` and `$VISUAL`". Used "when, on interactive mode, an editor is to be launched". Git runs the command with the file path and waits for it to exit. | Point it at a small helper exe that asks the app (over IPC) to open the file in an in-app editor and blocks until the user closes it. This is the `code --wait` pattern; VS Code's own git extension sets `GIT_EDITOR` to a `git-editor.sh` that calls back into VS Code ([gitEditor.ts](https://github.com/microsoft/vscode/blob/main/extensions/git/src/gitEditor.ts)). |
 | `GIT_SEQUENCE_EDITOR` / `sequence.editor` | "overrides the configured Git editor when editing the todo list of an interactive rebase" | Same helper, possibly with a rebase-todo UI. |
-| `GIT_TERMINAL_PROMPT` | "If … set to false, git will not prompt on the terminal (e.g., when asking for HTTP authentication)." Git dies with "terminal prompts disabled" ([prompt.c](https://github.com/git/git/blob/master/prompt.c)). | Always set `0`. This turns a hidden-console hang into a fast error. |
+| `GIT_TERMINAL_PROMPT` | "If … set to false, git will not prompt on the terminal (e.g., when asking for HTTP authentication)." Git dies with `could not read <prompt>terminal prompts disabled` ([prompt.c](https://github.com/git/git/blob/master/prompt.c)). | Always set `0`. This turns a hidden-console hang into a fast error. |
 | `GIT_ASKPASS` / `core.askPass` / `SSH_ASKPASS` | Called "with a suitable prompt as command-line argument", reading the answer "from its STDOUT". Precedence: GIT_ASKPASS, then core.askPass, then SSH_ASKPASS, then terminal ([gitcredentials](https://git-scm.com/docs/gitcredentials)). | A helper exe that shows an in-app prompt over IPC and prints the answer. VS Code does exactly this ([askpass.ts](https://github.com/microsoft/vscode/blob/main/extensions/git/src/askpass.ts)). |
 | `SSH_ASKPASS_REQUIRE=force` | Askpass "used for all passphrase input regardless of whether DISPLAY is set" ([ssh(1)](https://man.openbsd.org/ssh.1)) | Needed for ssh-based remotes. VS Code sets it to `force`. |
 | `credential.helper` (GCM) | Helpers are tried first. A helper can return `quit` to stop prompting ([gitcredentials](https://git-scm.com/docs/gitcredentials)). | GCM shows GUI dialogs (see below). |
@@ -310,8 +332,9 @@ in `core.editor`, depends on installer choices. This was not verified this sessi
 
 - **What it did.** ISE ran native commands with redirected output. Non-interactive tools
   worked ("`ping`", "`cmd /c dir /s`"), and piping input worked (`"show mode" | netsh`).
-  Interactive tools "can hang the ISE". With `cmd /k`, "the ISE will be stuck" until the
-  user clicks Stop / Ctrl+Break
+  A command "that requires user intervention might not work the way it works from the
+  Windows PowerShell console" ([ISE object model](https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/ise/object-model/other-useful-scripting-objects?view=powershell-7.4)).
+  With `cmd /k`, "the ISE will be stuck" until the user clicks Stop / Ctrl-Break
   ([PowerShell team blog, 2009-02-04](https://devblogs.microsoft.com/powershell/console-application-non-support-in-the-ise/)).
 - **The block list.** `$psUnsupportedConsoleApplications` held commands the ISE refused to
   run ("Interactive console applications are not supported"). Users could `.Add()`
@@ -391,7 +414,12 @@ in `core.editor`, depends on installer choices. This was not verified this sessi
     Python. Native programs have no general switch.
   - **Tools that switch to non-interactive defaults when stdin is not a TTY.**
     `npx`/`npm exec` assumes `--yes`
-    ([npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec)). winget documents that redirected input or output prevents prompting for its
+    ([npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec)). The check is on
+    **stdin only**: libnpmexec's `noTTY()` is `!process.stdin.isTTY`
+    ([no-tty.js](https://github.com/npm/cli/blob/latest/workspaces/libnpmexec/lib/no-tty.js)).
+    So the "assumes `--yes`" result holds when the app gives the child a pipe (or no
+    handle) for stdin. Whether a child that inherits a console stdin handle would prompt
+    invisibly instead was not tested. winget documents that redirected input or output prevents prompting for its
     experimental `interactivePackageSelection` prompts
     ([winget Settings.md](https://github.com/microsoft/winget-cli/blob/master/doc/Settings.md)).
     Behaviour may be *safer* or *less safe* than in a terminal.
@@ -469,7 +497,11 @@ in `core.editor`, depends on installer choices. This was not verified this sessi
 - **.NET 11 `KillOnParentExit`:**
   - It creates a job with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK`.
   - It keeps it in a **single static** `s_killOnParentExitJob` shared by every process
-    started that way
+    started that way. Correction (fact-check 2026-12-03): the same file also keeps a
+    `s_killOnParentExitJobs` list. If a start fails with `ERROR_ACCESS_DENIED` (the app
+    process "may have joined another job"), it retries up to 3 times with a fresh shared job
+    and keeps old jobs open while they still hold processes. It is still one shared job at a
+    time, not one per process
     ([SafeProcessHandle.Windows.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Diagnostics.Process/src/Microsoft/Win32/SafeHandles/SafeProcessHandle.Windows.cs)).
   - It cannot be combined with `UseShellExecute`.
   - Platform status: the GA "what's new" page lists it as "Windows only". The release
@@ -663,3 +695,25 @@ work, no terminal emulation". They are not decisions.
   "open a new instance" behaviour. It was not tested.
 - **The Windows Terminal default-terminal announcement** (22H2, WT 1.15) was checked only
   through search-result summaries, not a full read of the post.
+
+## Fact-check notes
+
+Checked 2026-12-03 by a second pass that tried to refute the key claims against primary
+sources. Windows runtime behaviour was **not** tested; this pass ran in a Linux sandbox and
+read documentation and source only.
+
+| Claim | Verdict | Primary source |
+| --- | --- | --- |
+| `CREATE_NO_WINDOW` spawns a console host like `CREATE_NEW_CONSOLE`, but with an invisible window. `DETACHED_PROCESS` spawns none. | Confirmed (verbatim: "new console host **is** spawned", "the first connection packet specifies that the window should" be invisible) | [spec #7335](https://github.com/microsoft/terminal/blob/main/doc/specs/%237335%20-%20Console%20Allocation%20Policy.md) |
+| git's prompt opens `CONIN$`/`CONOUT$`; askpass order `GIT_ASKPASS` → `core.askPass` → `SSH_ASKPASS`; `GIT_TERMINAL_PROMPT=0` dies | Confirmed for upstream git, with corrections: (1) the **Git for Windows fork tries a `bash` `/dev/tty` prompt first** and falls back to `CONIN$` only if that fails; (2) Git for Windows spawns children with `DETACHED_PROCESS` when it has no console and lets them inherit a console when it has one (`compat/mingw.c`); (3) the exact message is `could not read <prompt>terminal prompts disabled`; (4) askpass is consulted only when the caller passes `PROMPT_ASKPASS`. Hang/fail-fast remains an untested inference. | [git prompt.c](https://github.com/git/git/blob/master/prompt.c), [git environment.c](https://github.com/git/git/blob/master/environment.c), [git-for-windows terminal.c and mingw.c @83482f6](https://github.com/git-for-windows/git/blob/83482f6816194cd897e71ccb8e4885f7e8b2ea2c/compat/terminal.c) |
+| `ReadConsole` fails on redirected handles; `WriteConsole` fails when redirected to a file; use `ReadFile`/`WriteFile` | Confirmed verbatim | [ReadConsole](https://learn.microsoft.com/en-us/windows/console/readconsole), [WriteConsole](https://learn.microsoft.com/en-us/windows/console/writeconsole) |
+| VS Code's git extension sets `GIT_PAGER=cat`, `GIT_EDITOR` script, `GIT_ASKPASS`, `SSH_ASKPASS`, `SSH_ASKPASS_REQUIRE=force` | Confirmed (`git.ts`, `gitEditor.ts`, `askpass.ts`). Note: `askpassManager.ts` names the scripts `askpass.sh`, `ssh-askpass.sh` and `git-editor.sh`; how git runs a `.sh` on Windows (presumably through its own shell) was not verified. | [askpass.ts](https://github.com/microsoft/vscode/blob/main/extensions/git/src/askpass.ts), [git.ts](https://github.com/microsoft/vscode/blob/main/extensions/git/src/git.ts), [gitEditor.ts](https://github.com/microsoft/vscode/blob/main/extensions/git/src/gitEditor.ts) |
+| `GCM_MODAL_PARENTHWND` parents GCM dialogs; when unset GCM uses "the console's visible root-owner window. Hidden or invalid windows are ignored." | Confirmed verbatim; the docs say it is "intended for use by application developers who are calling Git and/or GCM" | [GCM environment.md](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/environment.md) |
+| `GenerateConsoleCtrlEvent` only reaches processes sharing the caller's console; `CTRL_C_EVENT` "cannot be limited to a specific process group"; `CREATE_NEW_PROCESS_GROUP` disables CTRL+C | Confirmed verbatim. Extra detail: `CREATE_NEW_PROCESS_GROUP` "is ignored if specified with `CREATE_NEW_CONSOLE`". | [GenerateConsoleCtrlEvent](https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent), [process creation flags](https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags) |
+| .NET 11 `KillOnParentExit`: `KILL_ON_JOB_CLOSE \| BREAKAWAY_OK`, one static shared job | **Corrected (minor).** Flags confirmed. The job is shared, but a list of jobs is kept and a fresh shared job replaces the current one after an access-denied start (up to 3 attempts). Conclusion "not a per-command cancel handle" stands. | [SafeProcessHandle.Windows.cs (release/11.0)](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Diagnostics.Process/src/Microsoft/Win32/SafeHandles/SafeProcessHandle.Windows.cs) |
+| .NET Windows console colour setters do nothing without a console buffer; `FORCE_COLOR`/`NO_COLOR` only drive `EmitAnsiColorCodes` | Confirmed: `ConsolePal.Windows.cs` has no `EmitAnsiColorCodes` reference; colour setters return early when `GetConsoleScreenBufferInfo` fails on stdout, stderr and stdin. (A .NET program can still write its own ANSI codes.) | [ConsolePal.Windows.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Console/src/System/ConsolePal.Windows.cs), [ConsoleUtils.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/Common/src/System/Console/ConsoleUtils.cs) |
+| `dotnet build --tl:auto` uses the terminal logger only if stdout is not redirected; npm progress needs both stdout and stderr TTYs; colour only on TTYs; npx assumes `--yes` without a stdin TTY | Confirmed. npx's check is `!process.stdin.isTTY` (stdin only), now stated in 5.1. | [dotnet build](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-build), [npm config](https://docs.npmjs.com/cli/v11/using-npm/config), [npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec), [libnpmexec](https://github.com/npm/cli/blob/latest/workspaces/libnpmexec/lib/index.js) |
+| PowerShell ISE: netsh/diskpart named, list called "partial", blog recommends `start ftp.exe` | Confirmed, but the two facts come from different pages: "partial list" and netsh/diskpart are on the Limitations page; the 2009 blog names `cmd` and `netsh` as blocked and gives `start ftp.exe`. **Corrected:** the quote "can hang the ISE" appears in neither source and was replaced with the ISE object-model wording. | [ISE Limitations](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/mt708811(v=vs.85)), [PowerShell blog 2009-02-04](https://devblogs.microsoft.com/powershell/console-application-non-support-in-the-ise/), [ISE object model](https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/ise/object-model/other-useful-scripting-objects?view=powershell-7.4) |
+
+Not re-checked in this pass: OpenSSH `SSH_ASKPASS_REQUIRE` (ssh(1)), `OutputDataReceived` line
+splitting, Sudo for Windows modes, winget prompting, and the TortoiseGit report.

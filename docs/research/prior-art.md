@@ -31,8 +31,10 @@ Checked: 2026-12-03
   for the *command model only*. They are not prior art for running externals without a terminal.
 - **The real precedents for "no terminal" are PowerShell ISE and Emacs Eshell, with Jupyter
   `!` on Windows as a weaker third.** In all of them the output surface is not a terminal
-  emulator. ISE (per the engine source) and IPython on Windows (per a 2014 maintainer post)
-  capture externals through pipes. They work for batch tools and fail for interactive or
+  emulator. ISE (by inference from the PowerShell 7 engine source; ISE itself shipped with
+  Windows PowerShell 2.0-5.1, whose engine source has not been published as far as this pass
+  found) and IPython on Windows (per a 2014 maintainer
+  post) capture externals through pipes. They work for batch tools and fail for interactive or
   full-screen programs. ISE and Eshell dealt with that failure the same way: a list of
   known-interactive programs that get sent to a separate real console or terminal window
   (ISE `$psUnsupportedConsoleApplications` plus `Start-Process`; Eshell "visual commands").
@@ -187,7 +189,12 @@ ms.date 2026-01-18):
   1856-1866](https://github.com/PowerShell/PowerShell/blob/a9cd0454d4d8e47d158b36b913dd3b73638ed01c/src/System.Management.Automation/engine/NativeCommandProcessor.cs#L1856-L1866))
   So PowerShell hosted in a GUI process behaves like xTerminal would: console children get a
   hidden console, and all their IO goes through pipes.
-- **The user-visible result of that path is PowerShell ISE.** ISE is a GUI host. "You cannot
+- **PowerShell ISE is the user-visible precedent for that path (inference).** ISE is a GUI
+  host, but it runs on Windows PowerShell (2.0-5.1), whose engine source this pass could not
+  find published, and the PowerShell 7
+  file above contains no `$psUnsupportedConsoleApplications` blocklist (that list is an ISE
+  feature). That ISE used the same hidden-console code is an inference from PowerShell 7
+  descending from the Windows PowerShell engine, not something read in ISE's source. "You cannot
   run interactive sessions in the ISE, so for example, you cannot run netsh or diskpart
   interactively." ISE keeps a blocklist, `$psUnsupportedConsoleApplications`.
   ([ISE limitations](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/mt708811(v=vs.85)))
@@ -354,6 +361,9 @@ time:
   ([dotnet/interactive
   README](https://raw.githubusercontent.com/dotnet/interactive/main/README.md); press
   coverage: [The Register](https://theregister.com/2026/02/12/polyglot_notebooks_deprecation))
+  The GitHub page shows "This repository was archived by the owner on Apr 27, 2026"
+  ([dotnet/interactive](https://github.com/dotnet/interactive); read through a web-fetch tool
+  because the GitHub API was not reachable), three days after the announced date.
   Its REPL engine was a candidate for embedding. It is no longer a dependency to build on.
 - **Roslyn scripting.** The scripting API lets ".NET applications to instatiate a C# engine
   and execute code snippets against host-supplied objects": globals, chained submissions,
@@ -561,12 +571,13 @@ These are implications, not decisions. Each one follows from the findings above.
    in-process. Because #41722 is unfixed, load each compiled snippet into a collectible
    `AssemblyLoadContext`, or accept the leak for short sessions. Treat `dotnet run app.cs` as
    "run a user script as an external" (needs the SDK). Don't build on .NET Interactive or
-   Polyglot Notebooks: both were deprecated in 2026, and the repository was scheduled for
-   archiving on 2026-04-24.
+   Polyglot Notebooks: both were deprecated in 2026, and the repository was archived on
+   2026-04-27 (announced for 2026-04-24).
 8. **Hosting PowerShell is a real but heavy option.** The 7.7 SDK targets net11.0, so xTerminal
    could expose PowerShell as an extra command source (all of PowerShell's cmdlets, as
    structured objects) next to its own commands. That would reintroduce PowerShell's syntax
-   and its native-command quirks, and its natives would behave exactly like ISE.
+   and its native-command quirks, and its natives would most likely behave like ISE's
+   (same `AlwaysCaptureApplicationIO` path; not tested in a GUI host).
 9. **Keep discoverability as a design law (fish).** Descriptive completions, helpful errors and
    examples, built from the command metadata.
 
@@ -600,7 +611,24 @@ These are implications, not decisions. Each one follows from the findings above.
 - **Plan 9 not covered.** Plan 9's `rio`/`9term`/`acme` are often cited as terminal-less
   precedents. The 9term man page I read describes raw/cooked heuristics and "hold mode" but
   doesn't state a design position on cursor addressing, so I left it out of the findings.
-- **dotnet/interactive archive.** The README announces archiving on 2026-04-24. I couldn't
-  check the GitHub archive flag (API not reachable from this session).
+- **dotnet/interactive archive.** Resolved in the fact-check: the GitHub page says the
+  repository was archived on 2026-04-27 ([dotnet/interactive](https://github.com/dotnet/interactive)).
 - **Eshell source.** The official gnu.org Eshell pages returned HTTP 503. Eshell quotes come
   from a static mirror of the Emacs 30.2 manual and from doc.emacsen.de.
+
+## Fact-check notes
+
+Checked 2026-12-03 by a second pass that tried to refute the key claims against primary
+sources. Nothing was run on Windows.
+
+| Claim | Verdict | Primary source |
+| --- | --- | --- |
+| In a process with no console, `NativeCommandProcessor` calls `AllocConsole`, hides it with `SW_HIDE`, sets `AlwaysCaptureApplicationIO = true`, after which natives are always redirected | Confirmed in the pinned PowerShell 7 source (call site lines 1856-1866, `ConsoleVisibility` lines 2464-2517 at `a9cd045`) | [NativeCommandProcessor.cs@a9cd045](https://github.com/PowerShell/PowerShell/blob/a9cd0454d4d8e47d158b36b913dd3b73638ed01c/src/System.Management.Automation/engine/NativeCommandProcessor.cs) |
+| ISE shows this path ("per the engine source") | **Corrected to inference.** ISE runs on Windows PowerShell 2.0-5.1; no published source for that engine was found. The PowerShell 7 file has no `$psUnsupportedConsoleApplications` list; that list belongs to ISE. Wording changed in the Summary, section 1.6 and Implication 8. | same file; [ISE object model](https://learn.microsoft.com/en-us/powershell/scripting/windows-powershell/ise/object-model/other-useful-scripting-objects?view=powershell-7.4) |
+| ISE can't run netsh/diskpart interactively, keeps `$psUnsupportedConsoleApplications`, says to use the classic console; blog workaround is `Start-Process` | Confirmed verbatim ("You cannot run interactive sessions in the ISE…", "a partial list", "use the classic PowerShell console instead"; blog: `start ftp.exe`, "start is an alias to start-process", `cmd /k` "the ISE will be stuck") | [ISE Limitations](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/mt708811(v=vs.85)), [PowerShell blog 2009-02-04](https://devblogs.microsoft.com/powershell/console-application-non-support-in-the-ise/) |
+| Roslyn #41722: each `EvaluateAsync` makes an assembly that is never unloaded; open since 2020-02-15; "Unloading is currently not supported." | Confirmed (issue open, Backlog milestone; comment by a Roslyn team member on 2020-02-15) | [roslyn#41722](https://github.com/dotnet/roslyn/issues/41722) |
+| Polyglot Notebooks deprecated 2026-03-27, .NET Interactive 2026-04-24, repository to be archived 2026-04-24 | Confirmed as announced. **Updated:** the repository was actually archived on **2026-04-27**. | [README](https://raw.githubusercontent.com/dotnet/interactive/main/README.md), [dotnet/interactive](https://github.com/dotnet/interactive) |
+| System.CommandLine 3.0.0 stable on 2026-11-10; Microsoft.PowerShell.SDK 7.7.0 on 2026-11-10 targeting net11.0 | Confirmed from the NuGet registration API (3.0.0 published 2026-11-10T13:09Z after rc.3 on 2026-10-25; PowerShell.SDK 7.7.0 published 2026-11-10T22:27Z, single dependency group `net11.0`) | [NuGet System.CommandLine](https://www.nuget.org/packages/System.CommandLine), [NuGet Microsoft.PowerShell.SDK](https://www.nuget.org/packages/Microsoft.PowerShell.SDK) |
+
+Not re-checked in this pass: cmdlet overview wording, `$PSNativeCommandArgumentPassing`,
+PowerShell 7.4 byte pipelines, Nushell, Eshell, AppleScript, Ubiquity and `dotnet run app.cs`.

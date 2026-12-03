@@ -11,6 +11,6 @@ were checked. Findings are evidence for decisions, not decisions.
 | [terminal-core.md](terminal-core.md) | PTY and VT emulation in .NET | Background only since D-044 |
 | [media.md](media.md) | Inline images, GIFs, video | Mostly background since D-044 (image decoding section still applies) |
 | [shell-integration.md](shell-integration.md) | Shell integration, completion, input ownership | Background only since D-044 (prior art on completion still useful) |
-| process-hosting.md | Running console programs from a GUI app without a terminal | In progress |
-| prior-art.md | Structured, in-process command shells | In progress |
-| structured-tools.md | Structured output from dotnet and git tooling | In progress |
+| [process-hosting.md](process-hosting.md) | Running console programs from a GUI app without a terminal | Complete; fact-checked 2026-12-03 |
+| [prior-art.md](prior-art.md) | Structured, in-process command shells | Complete; fact-checked 2026-12-03 |
+| [structured-tools.md](structured-tools.md) | Structured output from dotnet and git tooling | Complete; fact-checked 2026-12-03 |
