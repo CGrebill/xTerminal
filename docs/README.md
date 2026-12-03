@@ -14,7 +14,7 @@ Status: **Design phase.** No implementation work starts until the design is agre
 | [research/](research/) | Background findings on technologies (with sources and dates). |
 | [ideas/](ideas/) | Brainstorm lists, not yet committed scope. |
 | [roadmap.md](roadmap.md) | Milestone plan (needs rework after D-044). |
-| [proposals/](proposals/) | Design proposals under discussion: native command environment, documentation, AI harness. |
+| [proposals/](proposals/) | Design proposals under discussion: native command environment, documentation, AI harness, aliases. |
 | [architecture.md](architecture.md) | Synthesized architecture (draft for owner review): modules, command model and language, execution engine, results and panels, external programs, AI, extensibility, cross-cutting concerns, risks and open questions AQ-01..AQ-53. |
 | [panels.md](panels.md) | Running list of every panel (tile), with status and source decisions. |
 | [process.md](process.md) | Engineering process: CI, testing, releases, community files (accepted). |

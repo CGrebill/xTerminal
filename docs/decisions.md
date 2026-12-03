@@ -923,3 +923,15 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   automatically. When typed input doesn't parse, the error's hint mentions `?`, which is
   documentation, not a trigger.
 - Rationale: One obvious, discoverable way in (D-048). The model only runs when asked.
+
+## D-064: Aliases are modular, user-definable, and show the arrow the same way
+- Date: 2026-12-03
+- Status: Accepted (details Proposed in `proposals/aliases.md`)
+- Decision: Aliases are data organized in packs: built-in teaching packs (git, .NET CLI, shell
+  spellings), plugin packs, and the user's own **My Aliases**. Each pack can be switched on or
+  off. User aliases take precedence. Any alias can show the `alias → Command` arrow when it runs,
+  configurable per alias, per pack and globally. An alias expands to one command line and never
+  bypasses safety or approval.
+- Rationale: Keeps D-049's teaching behaviour, lets users shape their own vocabulary, and keeps
+  aliases simple (D-048). Multi-step needs go to the Command Library or script commands.
+- Extends: D-049.
