@@ -1054,3 +1054,11 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Consequences: Architecture §4 (grammar, resolution) and §9.6 (verb list, analyzers), every
   example in the docs, the alias packs and AQ-81 are reworked. The verb list comes back to the
   owner for approval (AQ-48).
+
+## D-071: No arranged newcomer test; feedback comes through GitHub issues
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: AQ-93 is answered "no". There's no organised usability test. Newcomer feedback comes
+  through GitHub issues: issue templates for "I couldn't find how to…" and "this name confused
+  me", and a **Report a problem** link in Help that opens a pre-filled issue in the browser.
+  Nothing is sent automatically.
