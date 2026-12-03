@@ -29,16 +29,19 @@ Checked: 2026-12-03
 - **PowerShell, Nushell, Elvish and xonsh all sit inside a real terminal.** They hand that
   terminal to an external program whenever its output isn't redirected. So they are prior art
   for the *command model only*. They are not prior art for running externals without a terminal.
-- **The real precedents for "no terminal" are PowerShell ISE, Emacs Eshell and Jupyter `!`.**
-  All three run externals over pipes. All three work well for batch tools and fail for
-  interactive or full-screen programs. All three dealt with that failure the same way: a list
-  of known-interactive programs that get sent to a separate real console or terminal window
+- **The real precedents for "no terminal" are PowerShell ISE and Emacs Eshell, with Jupyter
+  `!` on Windows as a weaker third.** In all of them the output surface is not a terminal
+  emulator. ISE (per the engine source) and IPython on Windows (per a 2014 maintainer post)
+  capture externals through pipes. They work for batch tools and fail for interactive or
+  full-screen programs. ISE and Eshell dealt with that failure the same way: a list of
+  known-interactive programs that get sent to a separate real console or terminal window
   (ISE `$psUnsupportedConsoleApplications` plus `Start-Process`; Eshell "visual commands").
 - **PowerShell's engine already has a "GUI host, no console" code path.** In a process with no
   console, `NativeCommandProcessor` allocates a hidden console and then always redirects
   native-command IO (`AlwaysCaptureApplicationIO`). That is the Windows mechanism xTerminal
-  would need too.
-- **Native-command argument passing took PowerShell about 15 years to get right.** Version 7.3
+  would need too. The hidden console is a classic Windows console that nobody renders or
+  parses. It is not a pseudo-terminal and involves no VT emulation.
+- **Native-command argument passing was hard for PowerShell to get right.** Version 7.3
   added `$PSNativeCommandArgumentPassing`. Windows still defaults to a hybrid mode that keeps
   the old behaviour for `cmd.exe`, batch files and script hosts. Lesson: pass an argument
   *array* (`ProcessStartInfo.ArgumentList`). Never build a command line by concatenating
@@ -159,7 +162,7 @@ ms.date 2026-01-18):
   which object properties are passed down the pipeline." Views (Table, List, Wide, Custom) are
   selected by .NET type name (`<ViewSelectedBy><TypeName>`). The first matching view wins.
   Formatting "is applied just before the data is presented to the user". Since PowerShell 6
-  the default views are defined in C# source instead of `.ps1xml` files.
+  the default views are defined in PowerShell source code instead of `.ps1xml` files.
   ([about_Format.ps1xml](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_format.ps1xml),
   ms.date 2026-01-18)
 - **Known pitfall:** `Format-*` cmdlets emit formatting objects, not the original data. That's
@@ -190,8 +193,8 @@ ms.date 2026-01-18):
   ([ISE limitations](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/legacy/mt708811(v=vs.85)))
   The PowerShell team blog says `cmd /k` in ISE "will be stuck" until the user presses
   Ctrl+Break. Blocklisted programs fail fast with "Interactive console applications are not
-  supported". The recommended workaround is `Start-Process`, "which will launch it into a new
-  window, and not block the ISE", optionally wrapped in a profile function such as
+  supported". The recommended workaround is `Start-Process`: "This will launch it into a new
+  window, and not block the ISE". It can optionally be wrapped in a profile function such as
   `function vim { start-process vim $args }`.
   ([PowerShell blog, 2009](https://devblogs.microsoft.com/powershell/console-application-non-support-in-the-ise/))
   ISE "is no longer in active feature development" and doesn't support PowerShell 6+.
@@ -275,7 +278,8 @@ Current version: 0.117.0 on crates.io, 2026-11-10 ([crates.io/crates/nu](https:/
   Python-mode." Explicit operators exist to force the mode.
   ([tutorial](https://xon.sh/tutorial.html))
 - **Captured commands are lazy objects.** `!()` returns a `CommandPipeline` object (return
-  code, output). It "is non-blocking until you read it". "Job control is not implemented for
+  code, output). The `!()` operator "allows for non-blocking execution": you can read the
+  output later. "Job control is not implemented for
   captured subprocesses." ([same](https://xon.sh/tutorial.html))
 
 #### Oils / YSH
@@ -295,8 +299,9 @@ fish's design document is the best short statement of interactive-shell UX value
 - **Responsiveness:** don't block on slow filesystems.
 - **"Configurability is the root of all evil".**
 - **User focus.**
-- **Discoverability:** "descriptive tab completions, helpful error messages, and an accessible
-  manual with examples".
+- **Discoverability:** "Everything should be tab-completable, and every tab completion should
+  have a description." Every syntax error should come with an error message and a relevant
+  help page.
 
 #### Emacs Eshell (a terminal-less precedent)
 
@@ -305,7 +310,8 @@ fish's design document is the best short statement of interactive-shell UX value
   evaluated as Lisp. A `*` prefix forces the external program.
   ([Eshell manual, static mirror of Emacs 30.2
   docs](https://www.southampton.ac.uk/~qs2g22/mirror/info/misc-30.2/eshell.html))
-- **Full-screen programs are routed out.** "The Eshell buffer is not a terminal emulator".
+- **Full-screen programs are routed out.** Programs that aren't line-oriented give "garbage
+  output, since the Eshell buffer is not a terminal emulator".
   Programs that need one are listed in `eshell-visual-commands`, `eshell-visual-subcommands`
   (e.g. `git log` but not `git status`) and `eshell-visual-options`. Those run in Emacs's
   separate terminal emulator. The manual warns about git's pager (`less -F`).
@@ -313,17 +319,24 @@ fish's design document is the best short statement of interactive-shell UX value
   [gnu.org](https://www.gnu.org/software/emacs/manual/html_node/eshell/Visual-Commands.html)
   was HTTP 503 during this check)
 
-#### Jupyter / IPython `!` (a terminal-less precedent)
+#### Jupyter / IPython `!` (a partial terminal-less precedent)
 
-- **Old reports show the same failure modes.** `!cmd` runs a subprocess over pipes inside a
-  notebook. Reports describe:
-  - "Programs that want the full control of the terminal (try 'vi') won't work at all"
-    ([ipython-dev, 2005](https://www.python.org/pipermail/ipython-dev/2005-March/000390.html));
-  - stdin forwarding to subprocesses being hard
-    ([ipython-dev, 2010](https://www.python.org/pipermail/ipython-dev/2010-August/005407.html));
-  - a pipe-reading deadlock on Windows, where the child filled stderr while IPython waited on
-    stdout ([ipython-dev, 2014](https://mail.python.org/pipermail/ipython-dev/2014-September/013940.html)).
-- **Caveat:** these are old mailing-list posts, not current documentation. See Uncertainties.
+The evidence comes from old IPython mailing-list posts. It shows the approach changing over
+time:
+
+- **2005, `popen`:** "ipython steals the stdin and stdout by using popen". As a result you get
+  no live progress, and "programs that want the full control of the terminal (try 'vi') won't
+  work at all".
+  ([ipython-dev, 2005](https://www.python.org/pipermail/ipython-dev/2005-March/000390.html))
+- **2010, pexpect on Unix:** for the ZMQ kernel, `!` commands moved to `pexpect`, which runs
+  the child on a pseudo-terminal. That makes Unix Jupyter *not* a pure pipes precedent. Fernando
+  Perez noted "for Windows things will unfortunately be much less satisfactory".
+  ([ipython-dev, 2010](https://www.python.org/pipermail/ipython-dev/2010-August/005407.html))
+- **2014, Windows still on pipes:** `subprocess.Popen` with `stdin`/`stdout` set to `PIPE`.
+  A maintainer diagnosed a hang: IPython read "all of stdout, and then all of stderr. If a
+  process is writing a lot to stderr… it will fill up a buffer, then hang".
+  ([ipython-dev, 2014](https://mail.python.org/pipermail/ipython-dev/2014-September/013940.html))
+- **Caveat:** these are old posts, not current documentation. See Uncertainties.
 
 #### Warp blocks (UI precedent only)
 
@@ -372,7 +385,7 @@ fish's design document is the best short statement of interactive-shell UX value
 #### Command definition libraries for .NET
 
 - **System.CommandLine.**
-  - 2.0.0 was published 2025-11-11. **3.0.0 is stable, published 2026-11-10.** Both target
+  - 2.0.0 was published 2025-11-11. **3.0.0 is stable, published 2026-11-10.** 3.0.0 targets
     `net10.0` and `netstandard2.0`. (NuGet registration;
     [nuget.org/packages/System.CommandLine](https://www.nuget.org/packages/System.CommandLine))
   - Completion is part of the model. Enum values and `AcceptOnlyFromAmong` complete
@@ -474,8 +487,8 @@ fish's design document is the best short statement of interactive-shell UX value
 | --- | --- | --- | --- | --- |
 | Hand the real terminal to the external when its output isn't consumed | PowerShell console host, Nushell, Elvish, xonsh `$[]` | Everything | Nothing; but it **requires a terminal**, which xTerminal has ruled out | n/a |
 | Always capture through pipes, with a hidden console on Windows | PowerShell in a GUI host (`AlwaysCaptureApplicationIO`), PowerShell ISE | Batch tools: build, status, list, install with flags | Anything that prompts or draws: `cmd /k`, `netsh`, `diskpart`, editors, pagers | Blocklist (`$psUnsupportedConsoleApplications`) plus `Start-Process` into a new window |
-| Pipes in a non-terminal buffer; known-visual programs run elsewhere | Emacs Eshell | Batch tools; Lisp commands in-process | ncurses tools, pagers | `eshell-visual-commands`/`-subcommands`/`-options` lists send them to a terminal buffer |
-| Pipes from a notebook cell | Jupyter / IPython `!` | Batch tools | `vi`, prompts (stdin), heavy-stderr deadlock on Windows (2014 report) | `%run`, pexpect, community magics |
+| Non-terminal output buffer; known-visual programs run elsewhere | Emacs Eshell | Batch tools; Lisp commands in-process | ncurses tools, pagers | `eshell-visual-commands`/`-subcommands`/`-options` lists send them to a terminal buffer |
+| Pipes from a notebook cell (Windows; Unix moved to pexpect/pty in 2010) | Jupyter / IPython `!` | Batch tools | `vi`, live progress (2005); heavy-stderr deadlock on Windows (2014) | pexpect on Unix; reading both streams concurrently |
 | Treat structured↔bytes as an explicit conversion | Nushell (`to text`, `complete`), Elvish (`to-json`) | Composing externals with structured commands | Implicit rendering of tables into stdin | Docs tell users to convert explicitly |
 
 ## Implications for the design
@@ -517,7 +530,9 @@ These are implications, not decisions. Each one follows from the findings above.
    - Run console programs through pipes, with `ProcessStartInfo.ArgumentList` (never a
      joined string).
    - On Windows, give children a console the user can't see, as PowerShell's
-     `AllocateHiddenConsole` does. Otherwise each console child would create or need its own.
+     `AllocateHiddenConsole` does. (Inference, not verified: without a console in the parent,
+     each console child would otherwise get its own console.) This is a classic Windows console
+     that nobody renders or parses. It is not a PTY or VT layer.
    - Read stdout and stderr concurrently, to avoid the pipe deadlock Jupyter hit.
    - Keep the bytes. Decode to text (UTF-8, with a binary fallback) only at the edge, and make
      structured→stdin conversion explicit (Nushell's lesson).
@@ -567,8 +582,10 @@ These are implications, not decisions. Each one follows from the findings above.
   [GenerateConsoleCtrlEvent](https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent)
   (ms.date 2018-07-12). This needs a spike.
 - **Jupyter evidence is old.** The Jupyter/IPython `!` findings come from mailing-list posts
-  dated 2005-2014, not current documentation. Current behaviour may differ, for example if
-  newer kernels give `!` a pty on Unix.
+  dated 2005-2014, not current documentation. Current kernels may behave differently on both
+  Unix and Windows.
+- **Notebook terminals not covered.** I didn't research "notebook terminal" products (runbook or
+  notebook UIs over a shell) beyond Warp blocks and the deprecated Polyglot Notebooks.
 - **System.CommandLine 3.0.** I didn't read the 3.0 release notes, so I can't say what changed
   from 2.0 (API shape, completion, cancellation). The Learn completion page (ms.date
   2025-12-05) describes 2.0.

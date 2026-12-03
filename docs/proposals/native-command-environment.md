@@ -158,3 +158,10 @@ wrapper.
 - **N-05:** Is the escape hatch (c) acceptable for programs that need a real console?
 - **N-06:** Which native wrappers come first (git, dotnet, file operations, ...)?
 - **N-07:** Composition: pipes between commands, a `Last` reference, or neither?
+
+## 8. Additions agreed after the first draft
+
+- D-050: actions on results, undo and preview, parallel commands, AI-written commands.
+- D-051: no remote/SSH for now.
+- D-052: elevation through a small elevated helper.
+- D-053: shortest self-descriptive form (e.g. `Navigate Projects`, `Navigate Up`).

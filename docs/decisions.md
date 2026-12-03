@@ -716,3 +716,49 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - All previously agreed features remain: command palette (D-016), AI assistant (D-004, D-008),
     panels (D-015), edge pulse (D-017), command library (D-018), git (D-020), .NET integration
     (D-009), themes (D-025) and the rest. D-044 changes the engine underneath, not the feature list.
+
+## D-050: Result actions, undo/preview, parallel commands, AI-written commands
+- Date: 2026-12-03
+- Status: Accepted
+- Decision:
+  1. **Actions on results:** every result item (file, folder, build error, commit, package, ...)
+     offers the commands that apply to it, via right-click, a keyboard shortcut or the palette.
+  2. **Undo and preview:** file deletes go to the Recycle Bin. `Undo` reverses the last
+     reversible operation. Modifying and destructive commands support a `Preview` option that
+     shows what would happen. The AI previews before asking for approval.
+  3. **Parallel commands:** commands run asynchronously in their own blocks, and the user can keep
+     typing and start more while others run.
+  4. **AI-written commands:** the AI can generate a C# script command from a description. The
+     user reviews and approves it, then it's saved as a normal command.
+- Consequences:
+  - Commands declare their result item types and whether they're reversible. An undo journal
+    records reversible operations.
+  - Concurrent commands in one tab need clear rules about shared state (e.g. changing "Here"
+    while another command runs).
+
+## D-051: No remote/SSH support for now
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: No remote-machine features. If needed, `ssh` runs through the separate console
+  window escape hatch. Remote commands may be revisited later.
+
+## D-052: Elevation through a small elevated helper
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Commands that need admin rights declare it. When one runs, xTerminal starts a small
+  elevated helper process (one UAC prompt) and runs the command's privileged work there, talking
+  over a local, authenticated channel. The main app never runs elevated.
+- Consequences:
+  - The helper exposes only the operations commands need. Every elevated operation is logged.
+  - The helper exits when idle.
+  - Elevated commands always count as needing approval for the AI (D-012).
+
+## D-053: Shortest self-descriptive form; navigation is `Navigate`
+- Date: 2026-12-03
+- Status: Accepted
+- Decision:
+  - Refines D-045: use the shortest form that is still self-descriptive. The noun is dropped
+    when the verb alone is unambiguous.
+  - Navigation is `Navigate <folder>`, with `Navigate Up`, `Navigate Back` and `Navigate Home`.
+    `cd` is a teaching alias (D-049).
+  - Each tab keeps its own current folder ("Here").
