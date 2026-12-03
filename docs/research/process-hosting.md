@@ -60,8 +60,9 @@ Checked: 2026-12-03
     `--color=always`, `-c color.ui=always`, `--progress`, `--tl:on`). Forcing puts
     VT/SGR bytes, and sometimes cursor movement, into the pipe.
 - **.NET children on Windows do not emit ANSI colour over a pipe, even with
-  `FORCE_COLOR`.** The .NET 11 `FORCE_COLOR`/`NO_COLOR` logic is consumed only by
-  `ConsolePal.Unix.cs`. On Windows, `Console.ForegroundColor` calls
+  `FORCE_COLOR`.** In the .NET 11 release source, the `FORCE_COLOR`/`NO_COLOR` check
+  (`EmitAnsiColorCodes`) is used in `ConsolePal.Unix.cs` and is not referenced in
+  `ConsolePal.Windows.cs`. There, `Console.ForegroundColor` calls
   `SetConsoleTextAttribute` and silently does nothing when no console screen buffer is
   found ([ConsolePal.Windows.cs, release/11.0](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Console/src/System/ConsolePal.Windows.cs),
   [ConsoleUtils.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/Common/src/System/Console/ConsoleUtils.cs)).
@@ -77,13 +78,18 @@ Checked: 2026-12-03
   [process creation flags](https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags)).
   Practical cancellation is:
   1. close stdin;
-  2. optionally send CTRL_BREAK through a small helper that attaches to the child's console;
+  2. optionally send a console control event through a small helper that attaches to the
+     child's console. Inference: each `CreateNoWindow` child has its *own* console, so the
+     helper could send CTRL_C to group 0 and reach only that command's tree, with no
+     `CreateNewProcessGroup`;
   3. kill the tree with a **per-command job object**.
 - **.NET 11 adds much of what is needed.** It added `KillOnParentExit` (a job object on
-  Windows), `StartDetached`, `CreateNewProcessGroup`, explicit `InheritedHandles` and
+  Windows), `StartDetached`, `StartSuspended`, explicit `InheritedHandles` and
   `Standard*Handle`, and `Process.RunAndCaptureText`/`ReadAllLines`
   ([.NET blog](https://devblogs.microsoft.com/dotnet/process-api-improvements-in-dotnet-11/),
   [what's new](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/libraries)).
+  `ProcessStartInfo.CreateNewProcessGroup` already existed in .NET 10
+  ([API page](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.processstartinfo.createnewprocessgroup)).
   `KillOnParentExit` uses **one shared** job with `BREAKAWAY_OK`. It is orphan cleanup,
   not a per-command "kill this tree" handle.
 - **Handing off to a real console window is cheap and keeps the exit code.** Start the
@@ -91,9 +97,10 @@ Checked: 2026-12-03
   the child gets a new one
   ([Creation of a Console](https://learn.microsoft.com/en-us/windows/console/creation-of-a-console)).
   On Windows 11 that console is shown in the user's default terminal (Windows Terminal
-  by default). The client process stays the app's direct child, so `WaitForExit` and
-  `ExitCode` work.
-  - Do **not** launch through `wt.exe`, which returns at once.
+  by default). The default-terminal spec implies the client process stays the app's
+  direct child, so `WaitForExit` and `ExitCode` should still work (inference, untested).
+  - Avoid launching through `wt.exe`. It is documented as opening a new Windows Terminal
+    instance, so its exit code is probably not the program's (unverified).
   - This is the same escape hatch PowerShell ISE recommended (`start ftp.exe`) for
     console apps it could not host
     ([PowerShell team, 2009](https://devblogs.microsoft.com/powershell/console-application-non-support-in-the-ise/)).
@@ -152,8 +159,8 @@ third-party tools.
 
 | API / behaviour | Over a pipe | Source |
 | --- | --- | --- |
-| `ReadConsole` / `WriteConsole` on std handles | Fails. "ReadConsole fails if used with a standard handle that has been redirected to be something other than a console handle." `ReadFile` works on pipes. | [ReadConsole](https://learn.microsoft.com/en-us/windows/console/readconsole) |
-| `GetConsoleMode` / `SetConsoleMode` | Fail on non-console handles. This is how most runtimes implement `isatty`. Echo-off password input relies on `SetConsoleMode` clearing `ENABLE_ECHO_INPUT`. | [ReadConsole](https://learn.microsoft.com/en-us/windows/console/readconsole) (mode remarks) |
+| `ReadConsole` / `WriteConsole` on std handles | Fail. "ReadConsole fails if used with a standard handle that has been redirected to be something other than a console handle." "WriteConsole fails if it is used with a standard handle that is redirected to a file". The docs tell programs to detect this and fall back to `ReadFile`/`WriteFile`, which work on pipes. | [ReadConsole](https://learn.microsoft.com/en-us/windows/console/readconsole), [WriteConsole](https://learn.microsoft.com/en-us/windows/console/writeconsole) |
+| `GetConsoleMode` / `SetConsoleMode` | Take "a handle to the console input buffer or the console screen buffer". WriteConsole's docs suggest calling `GetConsoleMode` "and check whether it succeeds" to detect redirection, which is how many runtimes implement `isatty`. (GetConsoleMode's own page now recommends `NtQueryVolumeInformationFile` instead.) Echo-off password input relies on clearing `ENABLE_ECHO_INPUT`, a console input mode with no pipe equivalent. | [GetConsoleMode](https://learn.microsoft.com/en-us/windows/console/getconsolemode), [WriteConsole](https://learn.microsoft.com/en-us/windows/console/writeconsole) |
 | Opening `CONIN$`/`CONOUT$` directly | Succeeds if the process has *any* console, including the invisible one from `CREATE_NO_WINDOW`. Fails with no console (`DETACHED_PROCESS`). | git [`compat/terminal.c`](https://github.com/git/git/blob/master/compat/terminal.c); allocation behaviour from [spec #7335](https://github.com/microsoft/terminal/blob/main/doc/specs/%237335%20-%20Console%20Allocation%20Policy.md) |
 | `GetConsoleScreenBufferInfo` (colours, width) | Fails. .NET's Windows `Console` tries stdout, then stderr, then stdin, and gives up silently for colour setters. | [ConsolePal.Windows.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Console/src/System/ConsolePal.Windows.cs) |
 
@@ -219,15 +226,22 @@ third-party tools.
   - In the release source, `GetColorOverrideFromEnvironment()` treats `FORCE_COLOR` and
     `DOTNET_SYSTEM_CONSOLE_ALLOW_ANSI_COLOR_REDIRECTION` (a legacy alias) as force-on and
     `NO_COLOR` as force-off.
-  - `EmitAnsiColorCodes` is only used in `ConsolePal.Unix.cs`
+  - `EmitAnsiColorCodes` is used in `ConsolePal.Unix.cs` and is not referenced in
+    `ConsolePal.Windows.cs`
     ([ConsoleUtils.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/Common/src/System/Console/ConsoleUtils.cs),
     [ConsolePal.Unix.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Console/src/System/ConsolePal.Unix.cs)).
   - **On Windows a .NET child using `Console.ForegroundColor` gives plain text over a
     pipe, whatever the environment.** Tools that write their own escape sequences, such
     as MSBuild's terminal logger, are separate.
-- **`CLICOLOR_FORCE` / `TERM`.** Not researched in primary sources this session. Several
-  Unix-heritage tools honour them. Most Windows-native tools do not read `TERM`. Git
-  reads `TERM` only for the dumb-terminal checks above.
+- **`CLICOLOR` / `CLICOLOR_FORCE`.**
+  - `CLICOLOR` set (with the others unset) means colour "should be used when the program
+    is writing to a terminal".
+  - `CLICOLOR_FORCE` set (and `NO_COLOR` unset) means "ANSI colors should be enabled no
+    matter what".
+  - `NO_COLOR` overrides both ([bixense.com/clicolors](https://bixense.com/clicolors/)).
+  - Which of the tools in 2.2 honour `CLICOLOR_FORCE` was not checked.
+- **`TERM`.** Most Windows-native tools do not read it. Git reads `TERM` only for the
+  dumb-terminal checks above.
 
 #### 2.2 Per-tool behaviour
 
@@ -238,7 +252,7 @@ third-party tools.
 | npm | `color: true` means "only prints color codes for tty file descriptors". `progress` defaults to true only "when not in CI and both stderr and stdout are TTYs". `NO_COLOR` disables colour. | `--color=always` | SGR | [npm config](https://docs.npmjs.com/cli/v11/using-npm/config) |
 | npx / `npm exec` | "When standard input is not a TTY or a CI environment is detected, `--yes` is assumed". Missing packages are installed **without asking**. | n/a | n/a | [npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec) |
 | pip | `--progress-bar [auto, on, off, raw] (default: auto)`, env `PIP_PROGRESS_BAR`. `--no-color`, `--no-input`. The docs do not say what `auto` does on a pipe (**unverified**). | `--progress-bar on` | progress bar redraws | [pip install](https://pip.pypa.io/en/stable/cli/pip_install/), [pip general options](https://pip.pypa.io/en/stable/cli/pip/) |
-| winget | Progress spinner/bar, styled by `visual.progressBar`. Every style except `disabled` also sends VT progress (OSC 9;4). `--no-progress` turns it off for one command. "`--disable-interactivity` and redirected input or output still prevent prompting." An older issue reports the progress bar corrupting redirected output. | (default) | VT progress and spinner characters | [winget Settings.md](https://github.com/microsoft/winget-cli/blob/master/doc/Settings.md), [winget-cli #2582](https://github.com/microsoft/winget-cli/issues/2582) |
+| winget | Progress spinner/bar, styled by `visual.progressBar`. Every style except `disabled` also sends VT progress (OSC 9;4). `--no-progress` turns it off for one command. For the experimental `interactivePackageSelection` feature, the docs say "`--disable-interactivity` and redirected input or output still prevent prompting". An older issue reports the progress bar corrupting redirected output. | (default) | VT progress (ConEmu-style OSC) and spinner characters | [winget Settings.md](https://github.com/microsoft/winget-cli/blob/master/doc/Settings.md), [winget-cli #2582](https://github.com/microsoft/winget-cli/issues/2582) |
 | Python programs | stdout is "block-buffered" when not interactive. stderr is line-buffered. `-u`/`PYTHONUNBUFFERED` makes both unbuffered. Before 3.15, pipes on Windows use "the system locale encoding (i.e. the ANSI codepage)". UTF-8 mode is the default "from Python 3.15" (3.15.0 released 2026-10-09). | `PYTHONUNBUFFERED=1`, `PYTHONUTF8=1` | n/a | [sys](https://docs.python.org/3/library/sys.html), [PEP 686](https://peps.python.org/pep-0686/), [python.org downloads](https://www.python.org/downloads/) |
 | .NET console apps | No colour over a pipe on Windows (see 2.1) | none via env on Windows | n/a | [ConsolePal.Windows.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Console/src/System/ConsolePal.Windows.cs) |
 
@@ -377,8 +391,8 @@ in `core.editor`, depends on installer choices. This was not verified this sessi
     Python. Native programs have no general switch.
   - **Tools that switch to non-interactive defaults when stdin is not a TTY.**
     `npx`/`npm exec` assumes `--yes`
-    ([npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec)). winget refuses to
-    prompt when input/output are redirected
+    ([npm exec](https://docs.npmjs.com/cli/v11/commands/npm-exec)). winget documents that redirected input or output prevents prompting for its
+    experimental `interactivePackageSelection` prompts
     ([winget Settings.md](https://github.com/microsoft/winget-cli/blob/master/doc/Settings.md)).
     Behaviour may be *safer* or *less safe* than in a terminal.
   - **Not verified this session:** `npm init` (uses a readline-based prompt module) and
@@ -405,9 +419,10 @@ in `core.editor`, depends on installer choices. This was not verified this sessi
 - `CREATE_NEW_PROCESS_GROUP`: "CTRL+C signals will be disabled for all processes within the
   new process group"
   ([flags](https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags)).
-  .NET 11's `ProcessStartInfo.CreateNewProcessGroup` doc says the same ("implicit call to
-  `SetConsoleCtrlHandler(NULL,TRUE)`")
-  ([ProcessStartInfo.Windows.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Diagnostics.Process/src/System/Diagnostics/ProcessStartInfo.Windows.cs)).
+  `ProcessStartInfo.CreateNewProcessGroup` (in .NET 10 and 11) says the same ("An implicit
+  call to `SetConsoleCtrlHandler(NULL,TRUE)` … the new process has Ctrl+C disabled")
+  ([API page](https://learn.microsoft.com/en-us/dotnet/api/system.diagnostics.processstartinfo.createnewprocessgroup),
+  [ProcessStartInfo.Windows.cs](https://github.com/dotnet/runtime/blob/release/11.0/src/libraries/System.Diagnostics.Process/src/System/Diagnostics/ProcessStartInfo.Windows.cs)).
 - **A GUI app cannot signal a child directly.** It has no console to share.
   - `AttachConsole(pid)` lets a process attach to the child's console, but "a process can
     be attached to at most one console"
@@ -421,6 +436,15 @@ in `core.editor`, depends on installer choices. This was not verified this sessi
   - These are community sources; **unverified** here.
   - The recipe only works if the child *has* a console (`CreateNoWindow`, not
     `StartDetached`).
+  - **Two variants (inference, untested):**
+    - **Group 0, no `CreateNewProcessGroup`.** Spec #7335 says each `CREATE_NO_WINDOW`
+      child gets its own console host. If so, that console holds only this command's
+      tree (plus the helper while attached). `GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0)`
+      then signals "all processes that share the console of the calling process", which
+      is exactly that tree. Programs keep their normal Ctrl+C handling.
+    - **`CreateNewProcessGroup` + CTRL_BREAK.** This targets a group but loses CTRL_C,
+      which the new group has disabled. Programs that only handle Ctrl+C (SIGINT) may
+      treat Ctrl+Break differently.
 - **.NET 11 offers no Windows Ctrl+C API.** `SafeProcessHandle.Signal` supports only
   `SIGKILL` on Windows, mapped to `TerminateProcess`. Other signals throw
   `PlatformNotSupportedException`
@@ -482,10 +506,10 @@ in `core.editor`, depends on installer choices. This was not verified this sessi
     ([spec #492](https://github.com/microsoft/terminal/blob/main/doc/specs/%23492%20-%20Default%20Terminal/spec.md)).
   - The client application is still the process our `CreateProcess` created. Inference:
     exit codes and job membership are unaffected by which terminal draws the window.
-- **Avoid `wt.exe` as the launcher.** It hands work to the Windows Terminal app and
-  returns at once (for example
-  [microsoft/terminal #18975](https://github.com/microsoft/terminal/issues/18975)), so its
-  exit code is not the program's. **Not verified in detail.**
+- **Avoid `wt.exe` as the launcher.** Microsoft documents `wt` as a way to "open a new
+  instance" of Windows Terminal
+  ([command-line arguments](https://learn.microsoft.com/windows/terminal/command-line-arguments)).
+  It is therefore unlikely to return the launched program's exit code. **Unverified.**
   - To pick a specific terminal anyway, the robust pattern is still "start the program
     directly; let the OS choose the host".
 - **Wrappers that pause.** To keep the window open after exit, start a wrapper like
@@ -501,7 +525,7 @@ in `core.editor`, depends on installer choices. This was not verified this sessi
 
 | Option | Console the child sees | Child opens `CONIN$` (git prompt, some password readers) | Console grandchildren | Ctrl+BREAK possible | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Pipes + `CreateNoWindow=true` | Invisible console session (own conhost) | Succeeds; **waits invisibly → hang** (inference) | Inherit the invisible console; no window pops | Yes, via the attach helper (with `CreateNewProcessGroup` for targeting) | Standard choice. Must neutralise CONIN$ users with env hooks (GIT_TERMINAL_PROMPT=0, askpass). One conhost per command. |
+| Pipes + `CreateNoWindow=true` | Invisible console session (own conhost) | Succeeds; **waits invisibly → hang** (inference) | Inherit the invisible console; no window pops | Yes, via the attach helper (CTRL_C to group 0, or CTRL_BREAK with `CreateNewProcessGroup`) | Standard choice. Must neutralise CONIN$ users with env hooks (GIT_TERMINAL_PROMPT=0, askpass). One conhost per command. |
 | Pipes + `StartDetached=true` (`DETACHED_PROCESS`) | None | **Fails fast** (inference) | May each get a **visible** new console window (inference) | No (no console to attach to) | Cleaner failure, worse side-effects. .NET 11 maps it directly. |
 | Pipes + neither flag | New **visible** console window | Prompt appears in that stray window | Share that window | Yes | Confusing UX; output split between pipe and window. |
 | No pipes, new console window (fallback) | Real visible console (default terminal) | Works normally | Share it | User presses Ctrl+C in that window | Full compatibility; output not captured in-app; exit code still available. |
@@ -519,7 +543,8 @@ in `core.editor`, depends on installer choices. This was not verified this sessi
 | Option | Graceful? | Coverage | Requirements |
 | --- | --- | --- | --- |
 | Close child stdin | Often (EOF) | Only programs blocked on stdin | none |
-| CTRL_BREAK via attach-helper | Yes for programs with handlers (default handler exits) | Processes sharing the child's console | Child has a console (`CreateNoWindow`), `CreateNewProcessGroup` for group targeting, helper exe; unverified recipe |
+| CTRL_C to group 0 via attach-helper | Yes (normal Ctrl+C semantics) | Every process on the child's own console, i.e. that command's tree (inference from spec #7335) | Child has a console (`CreateNoWindow`), **no** `CreateNewProcessGroup`, helper exe; unverified |
+| CTRL_BREAK to a group via attach-helper | Yes for programs with handlers (default handler exits) | That process group on the child's console | Child has a console (`CreateNoWindow`), `CreateNewProcessGroup` (which disables CTRL_C), helper exe; unverified |
 | `Process.Kill(true)` | No | Best-effort tree walk; skips unreadable processes | none |
 | Per-command job + `TerminateJobObject` | No | Whole tree incl. late children (unless they break away) | P/Invoke; assign before resume (`StartSuspended`) |
 | `KillOnParentExit` | No | All children when app exits | .NET 11; shared job; not per-command |
@@ -557,7 +582,8 @@ work, no terminal emulation". They are not decisions.
    - **askpass:** prints the user's answer to stdout.
    - **wait-editor:** blocks until the in-app editor tab closes, then exits 0, or non-zero
      to abort.
-   - optionally **ctrl-break:** attaches to the child's console and sends CTRL_BREAK.
+   - optionally **ctrl-signal:** attaches to the child's console and sends CTRL_C (group
+     0) or CTRL_BREAK.
    - They talk to the running app over a named pipe whose name is passed in an
      environment variable. This is the only "integration" external tools need.
    - These helpers are console-subsystem programs started by git or ssh, so they inherit
@@ -578,8 +604,9 @@ work, no terminal emulation". They are not decisions.
      not end in a newline, show "waiting for input?". This is a guess, not a signal.
 7. **Cancellation ladder.**
    1. Close stdin.
-   2. Optionally send CTRL_BREAK via the helper, which requires `CreateNoWindow` and
-      `CreateNewProcessGroup`.
+   2. Optionally send a control event via the helper, which requires `CreateNoWindow`.
+      Prefer CTRL_C to group 0 if the prototype confirms one console per child. Otherwise
+      use `CreateNewProcessGroup` + CTRL_BREAK.
    3. After a short timeout, `TerminateJobObject` on the per-command job.
    - Start children suspended, assign them to the job, then resume (`StartSuspended`),
      so nothing escapes before assignment.
@@ -609,8 +636,10 @@ work, no terminal emulation". They are not decisions.
      `SSH_ASKPASS_REQUIRE=force` without a console?
   4. Sudo for Windows from a captured child: which mode works, and does `normal` or
      `disableInput` fail or hang without a visible console?
-  5. Does the attach-helper CTRL_BREAK recipe stop `dotnet run`, `npm run dev` and
-     `python` children started with `CreateNoWindow` and `CreateNewProcessGroup`?
+  5. Does the attach-helper recipe stop `dotnet run`, `npm run dev` and `python`
+     children? Test both variants: CTRL_C to group 0 with `CreateNoWindow` only (does
+     each child really get its own console, so only that tree is hit?), and CTRL_BREAK
+     with `CreateNewProcessGroup`.
   6. Console-window fallback with default terminal set to Windows Terminal: are the
      exit code and job membership preserved, as the spec implies?
   7. Encodings: what bytes do `cmd /c dir`, a .NET console app and Python 3.15 write for
@@ -627,11 +656,10 @@ work, no terminal emulation". They are not decisions.
 - **`KillOnParentExit` platform list** differs between the GA "what's new" page ("Windows
   only") and the release source attributes (Windows, Linux, Android). Windows support is
   consistent across all sources.
-- **`CLICOLOR_FORCE` and `TERM`** were not checked against primary sources for the tools
-  listed.
+- **Which tools honour `CLICOLOR_FORCE` or `TERM`** was not checked tool by tool.
 - **Git for Windows installer defaults** (whether GCM is the default helper, the
   `core.editor` value, whether the `git.exe` wrapper sets `TERM`) were not verified.
-- **`wt.exe` returning immediately** is based on one issue report and the documented
+- **`wt.exe` not returning the program's exit code** is inferred from the documented
   "open a new instance" behaviour. It was not tested.
 - **The Windows Terminal default-terminal announcement** (22H2, WT 1.15) was checked only
   through search-result summaries, not a full read of the post.
