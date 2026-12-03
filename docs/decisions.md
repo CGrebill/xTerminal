@@ -781,7 +781,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     close to cyan), so the status palette needs a check (see `design-language.md`).
   - Expressive motion must stay off the typing path, so it never adds input latency.
 
-## D-055: Everything is a panel; three layout modes, including a desktop HUD
+## D-055: Everything is a panel; two layout modes: Tiled and HUD
 - Date: 2026-12-03
 - Status: Accepted (concept); details in `architecture.md` once integrated
 - Extends: D-015 (panels dock or float) and R-016.
@@ -790,19 +790,19 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     index, command library, file tree, git changes, .NET project, error list, test results,
     notifications and settings. The command session is not privileged: a layout can leave it
     out (e.g. file tree + AI + command index) or contain several.
-  - **Window mode:** one xTerminal window with a fixed main area and side panels (today's
-    mock-up).
   - **Tiled mode:** inside one xTerminal window, every panel is its own tile in a
     user-arranged tiling layout (split, resize, drag to rearrange, stack as tabs).
   - **HUD mode:** no main window. Each panel is its own borderless, glassy top-level window
     floating over the desktop or other apps. Options per panel: always on top, opacity,
     snap to screen edges and to each other, per-monitor placement. A global hotkey shows or
     hides the whole HUD.
+  - The classic look (command session with a side panel, as in the mock-up) is just the default
+    Tiled layout, not a separate mode (D-048).
   - Layouts are saved and named (e.g. "Coding", "Files + AI"). Switching mode or layout keeps
     every panel's state, including running commands.
 - Consequences:
   - The panel host is a core module: a layout model (tree of splits and tab stacks, plus
-    floating rectangles) and three hosts (window, tiles, HUD windows) that render the same
+    floating rectangles) and two hosts (tiles in one window, separate HUD windows) that render the same
     model. Panels must survive being moved between host windows.
   - HUD mode over the desktop needs per-window transparency/blur. On Windows, desktop blur
     needs the composition rendering mode, which is slightly higher latency than Performance
