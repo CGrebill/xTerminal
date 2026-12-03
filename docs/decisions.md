@@ -1062,3 +1062,23 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   through GitHub issues: issue templates for "I couldn't find how to…" and "this name confused
   me", and a **Report a problem** link in Help that opens a pre-filled issue in the browser.
   Nothing is sent automatically.
+
+## D-072: Command words live in a customizable Vocabulary table
+- Date: 2026-12-03
+- Status: Accepted (principle); design Proposed in architecture §4 and `proposals/vocabulary.md`
+- Decision: Every command has a fixed internal ID (e.g. `files.delete`). The words people type
+  are labels for those IDs, kept in one **Vocabulary** table that users can edit in Settings.
+  - Each row: fixed ID, default name, the user's own name (optional), other spellings, and the
+    `→` arrow setting.
+  - Users can rename commands, kind words, option names and role words.
+  - Completion, help, Docs and AI suggestions all use the user's words.
+  - Saved things (library entries, Steps, scripts, history) store IDs, not words, so they survive
+    renaming and show in the user's vocabulary.
+  - Default names are always accepted as a fallback, so commands copied from docs or GitHub still
+    work.
+  - Renaming never changes behaviour or safety. Name collisions are refused or flagged when
+    saving.
+  - Vocabularies can be exported and imported, and plugins can ship their own.
+  - The shipped default is the one-word style (D-070).
+- Supersedes: aliases as a separate system (D-064). Aliases become the "other spellings" column,
+  with teaching packs and the arrow kept.
