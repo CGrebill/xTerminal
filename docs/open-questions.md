@@ -40,7 +40,7 @@ Is this a personal tool, an open-source project or a product? What's the minimum
 which notes are "later"?
 
 ### Q-006: Extension model (decides R2R vs. NativeAOT)
-**Resolved (D-005, D-030):** ReadyToRun, with layered extensions. Layer 3 (in-process plugins) is still under discussion.
+**Resolved (D-005, D-030):** ReadyToRun, with layered extensions. Layer 3 accepted (D-032).
 NativeAOT generally can't load .NET plugin assemblies at runtime (to be verified). Options:
 - In-process .NET plugins → points to R2R/JIT.
 - Out-of-process extensions (separate executables over JSON-RPC/stdio) → NativeAOT-compatible,
@@ -116,7 +116,8 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 - Q-030: **Resolved (D-022).** Performance targets (startup time, input latency, throughput, memory).
 - Q-031: Testing strategy (VT conformance, e.g. vttest/esctest; rendering snapshots).
 - Q-032: Licence, distribution and updates (installer, winget, Homebrew, packages).
-  **Licence resolved (D-011): GPL-3.0.** Distribution and updates are still open. Background
+  **Resolved:** GPL-3.0 (D-011), self-contained (D-029), installer with manual updates (D-031).
+  Installer tooling is still open. Background
   for the licence choice:
   Owner is considering **PolyForm Noncommercial** or **GPL-3.0**. Known interactions:
   - PolyForm NC isn't an OSI open-source licence. Using xTerminal for work at a company would be

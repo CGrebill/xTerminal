@@ -379,7 +379,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-030: Extension model: layered
 - Date: 2026-12-03
-- Status: Accepted for layers 1, 2 and 4; layer 3 under discussion
+- Status: Accepted (all layers; layer 3 detailed in D-032)
 - Context: Q-006, `research/extensions-aot.md`.
 - Decision:
   1. **Declarative packs (JSON):** themes, profiles, command-library packs, completion specs and
@@ -396,3 +396,29 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Consequences: The protocol needs versioning, capability negotiation, a permission model
   (Q-034) and a stable, documented contract from day one, because both extensions and the future
   IDE depend on it.
+
+## D-031: Installer, manual updates
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Windows distribution is a conventional installer: Start menu entry, uninstaller and an
+  optional "Open xTerminal here" context-menu entry. It bundles the self-contained app (D-029).
+  **Updates are manual:** no background updater.
+- Open: installer tooling (e.g. Inno Setup, WiX, MSIX), to be researched for licence and fit.
+  Whether a passive "new version available" notice is wanted.
+
+## D-032: In-process C# plugins (extension layer 3)
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Third-party in-process .NET plugins are supported, loaded through `AssemblyLoadContext`
+  from a plugins folder. The owner accepts the drawbacks:
+  - no crash isolation,
+  - no sandbox,
+  - tied to xTerminal's .NET version,
+  - in-process plugins form a combined work with xTerminal under GPL-3.0.
+- Consequences:
+  - Built-in panels and features (git, .NET project, AI chat, test results, ...) are built as
+    in-process modules **on the same plugin API**, which keeps the core small and proves the API.
+  - A separate `xTerminal.Extensibility` (name TBD) API package defines the stable contracts.
+    Plugins compile against it, not against app internals.
+  - The plugin API is versioned. Breaking changes follow a documented policy.
+  - Users are warned that plugins run with full trust.
