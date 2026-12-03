@@ -94,26 +94,26 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 
 - Q-010: UI framework and renderer. **Provisionally resolved (D-013): Avalonia 12 + swappable grid renderer.**
 - Q-011: VT parser and emulation core: build, port or adopt?
-- Q-012: Media pipeline for images, GIFs and video.
+- Q-012: Media pipeline for images and GIFs (video dropped, D-021).
 
 ## Round 3: feature details
 
-- Q-020: Command library: what goes in it (user snippets, curated library, tldr-style docs,
+- Q-020: **Resolved (D-018).** Command library: what goes in it (user snippets, curated library, tldr-style docs,
   history, AI-generated)? Local or synced?
-- Q-021: Inline video: what triggers it (built-in command, custom escape sequence, file preview)?
+- Q-021: **Dropped (D-021).** Inline video: what triggers it (built-in command, custom escape sequence, file preview)?
 - Q-022: **Resolved (D-015).** What are the "extras" in the layout (AI chat, command library, git panel, file tree,
   ...)?
-- Q-023: Config format (JSON / TOML / YAML), file location, hot reload, and the relationship
+- Q-023: **Format resolved (D-019): JSON.** Config format (JSON / TOML / YAML), file location, hot reload, and the relationship
   to the settings panel.
 - Q-024: **Resolved (D-016).** Menus: a traditional menu bar (File/Edit/View...), a command palette, or both?
 - Q-025: Syntax highlighting of output (logs, JSON, diffs) as well as of input?
-- Q-026: Git integration scope: status bar, prompt info, a panel, diff viewer, staging UI?
+- Q-026: **Scope resolved (D-020).** Still open: libgit2 (LibGit2Sharp) vs. the git CLI. Git integration scope: status bar, prompt info, a panel, diff viewer, staging UI?
 - Q-027: **Resolved (D-017).** Edge-pulse semantics: which events (command success/failure, long command finished,
   bell, AI attention), colors, and per-pane or whole-window?
 
 ## Round 4: quality and process
 
-- Q-030: Performance targets (startup time, input latency, throughput, memory).
+- Q-030: **Resolved (D-022).** Performance targets (startup time, input latency, throughput, memory).
 - Q-031: Testing strategy (VT conformance, e.g. vttest/esctest; rendering snapshots).
 - Q-032: Licence, distribution and updates (installer, winget, Homebrew, packages).
   **Licence resolved (D-011): GPL-3.0.** Distribution and updates are still open. Background

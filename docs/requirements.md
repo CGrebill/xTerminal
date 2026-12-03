@@ -18,8 +18,8 @@
 | R-011 | Tab completion | Tab completion | Proposed | Shell-owned vs. app-owned input (Q-002) |
 | R-012 | Tabs and panes (splits) | Tabs and panes | Proposed | |
 | R-013 | Inline images and GIFs in terminal output | Inline ... images, gifs | Proposed | Protocols (Sixel/Kitty/iTerm2) (research) |
-| R-014 | Background images, GIFs, video | ... background images, gifs, and video | Proposed | Video decoding dependency and licensing (research) |
-| R-015 | Inline video | ... and video | Proposed | No standard terminal protocol; semantics TBD (Q-021) |
+| R-014 | Background images and GIFs (~~video~~) | ... background images, gifs, and video | Accepted, video dropped (D-021) | |
+| R-015 | ~~Inline video~~ | ... and video | **Dropped (D-021)** | |
 | R-016 | Configurable layout: terminal centered with "extras" docked around it, **or** extras as floating windows over the terminal | Configurable UI ... | Proposed | What the "extras" are (Q-022) |
 | R-017 | In-app settings panel | In app settings panel | Proposed | Config file format (Q-023) |
 | R-018 | File menu | File menu | Proposed | Contents TBD (Q-024) |

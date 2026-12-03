@@ -227,3 +227,71 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   edge, pane edge, or both), and behaviour (pulse once, or repeat until acknowledged).
 - Consequences: Pulses are drawn as a composition overlay. Extensions should be able to raise
   their own pulse events. Respect OS "reduce motion" settings (Q-033).
+
+## D-018: Command library contents and storage
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: The library combines:
+  - user snippets with placeholders (e.g. `git checkout {branch}`),
+  - a built-in curated library,
+  - community cheat sheets (e.g. tldr-pages; check each source's licence for GPL-3.0
+    compatibility),
+  - command history,
+  - AI-generated entries the user saves.
+
+  Storage is **local only**, with import/export from the settings panel.
+- Consequences:
+  - One search index across all sources, with a source label on each entry.
+  - Placeholders are filled in by the input editor (D-002).
+  - History may contain secrets, so it needs redaction and exclusion rules (Q-034).
+
+## D-019: Configuration format: JSON (comments allowed)
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Settings live in a JSON file (comments and trailing commas allowed), parsed with
+  System.Text.Json source-generated serializers. The settings panel reads and writes the same
+  file. External edits are hot-reloaded.
+- Consequences:
+  - A published JSON schema gives editor completion.
+  - The file location and the split between user and default settings are still TBD.
+  - The panel must preserve the user's comments when it writes.
+
+## D-020: Git integration scope
+- Date: 2026-12-03
+- Status: Accepted (scope); implementation approach TBD (Q-026)
+- Decision:
+  - branch and status in the status bar,
+  - a changed-files panel,
+  - stage/unstage and commit,
+  - syntax-highlighted diffs,
+  - a history/log graph,
+  - branch switching,
+  - stash.
+
+## D-021: Video dropped
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Remove inline video (R-015) and background video (part of R-014). Inline images and
+  GIFs, and background images and GIFs, remain.
+- Rationale: There's no standard terminal protocol for video, and a decoder (FFmpeg etc.) adds a
+  heavy dependency with licence complications.
+- Consequences: The media pipeline only needs image decoding and GIF animation.
+
+## D-022: Performance targets ("reasonably fast")
+- Date: 2026-12-03
+- Status: Accepted (initial targets; revisit after the first benchmarks)
+- Decision: Initial targets on the owner's machine (Ryzen-class CPU, RX 6500 XT, 16 GB). All
+  numbers exclude the shell's own startup and the AI model:
+
+  | Metric | Target |
+  | --- | --- |
+  | Startup (launch to window ready for input) | < 500 ms (warm start) |
+  | Typing latency (Performance mode) | About one frame at 60 Hz (< 16 ms median) |
+  | Output flood (`cat` a 100 MB file) | The UI never freezes, and Ctrl+C responds promptly |
+  | Idle memory (one tab, 10k-line scrollback, AI not loaded) | < 150 MB |
+  | Scrolling | Smooth at 60 fps |
+
+- Consequences:
+  - A benchmark harness belongs in the repo from the start.
+  - The AI model loads on demand and unloads after an idle timeout, so its memory isn't
+    counted against the terminal.
