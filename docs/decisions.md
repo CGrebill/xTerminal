@@ -699,3 +699,20 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   example. Every part (command engine, parser, renderer controls, AI, wrappers, panels,
   settings) is a separate module behind a small interface, so each can be improved or
   replaced on its own.
+
+## D-049: Task-centric command names; familiar spellings are teaching aliases
+- Date: 2026-12-03
+- Status: Accepted
+- Decision:
+  - Commands are named for the task, not the tool: `Show Changes`, `Save Changes "msg"`,
+    `Switch Branch main`, `Build Project`, `Run Tests`, `Add Package Serilog`. A tool word is used
+    only where a task name would be ambiguous.
+  - Familiar spellings (`git status`, `dotnet build`, `cd`, `ls`) are accepted as aliases. The
+    block shows `git status → Show Changes` so users learn the descriptive name.
+- Consequences:
+  - The command catalogue is organized by task (verbs and nouns), with tool-specific
+    implementations behind it. For example, `Build Project` dispatches by project type.
+  - The alias table is data, so it can be extended by plugins and by users.
+  - All previously agreed features remain: command palette (D-016), AI assistant (D-004, D-008),
+    panels (D-015), edge pulse (D-017), command library (D-018), git (D-020), .NET integration
+    (D-009), themes (D-025) and the rest. D-044 changes the engine underneath, not the feature list.

@@ -153,8 +153,7 @@ wrapper.
 - **N-01:** **Resolved (D-045):** self-descriptive syntax.
 - **N-02:** **Resolved (D-046):** native wrappers first.
 - **N-03:** **Resolved (D-047):** C# is the scripting language.
-- **N-08:** Task-centric names (`Show Changes`, `Build Project`) or tool-centric names (`Git Status`,
-  `Dotnet Build`)? Are familiar spellings (`git status`) accepted as aliases?
+- **N-08:** **Resolved (D-049):** task-centric names; familiar spellings are teaching aliases (`git status → Show Changes`).
 - **N-04:** Colour from captured external programs: render or strip?
 - **N-05:** Is the escape hatch (c) acceptable for programs that need a real console?
 - **N-06:** Which native wrappers come first (git, dotnet, file operations, ...)?
