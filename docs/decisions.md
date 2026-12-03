@@ -434,7 +434,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-034: zsh is a first-class shell
 - Date: 2026-12-03
-- Status: Accepted (zsh); the rest of the shell tiering is Provisional
+- Status: **Superseded by D-037** (owner withdrew the zsh request)
 - Context: The owner asked for zsh. On Windows, zsh runs inside **WSL** (a Linux distro) or under
   **MSYS2/Cygwin**. xTerminal hosts it like any other shell.
 - Decision:
@@ -488,3 +488,19 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - Rare-feature bugs (tmux edge cases, exotic modes) are low priority.
   - The fork keeps XTerm.NET's MIT and upstream notices.
   - Our own engine can replace it later, piece by piece, behind the interface.
+
+## D-037: Shell support tiers (PowerShell first)
+- Date: 2026-12-03
+- Status: Provisional
+- Supersedes: D-034.
+- Decision:
+  - **First-class** (full input editor, completion, highlighting, edge pulse): **PowerShell 7**,
+    and Windows PowerShell 5.1 where the same integration works.
+  - **Supported** (integration marks, edge pulse, overlay completions): bash (Git Bash, WSL),
+    zsh, fish.
+  - **Basic** (passthrough plus whatever marks we can get): cmd.
+- Rationale: PowerShell is the default modern shell on Windows (D-003). It has the best
+  completion API (`TabExpansion2`, PSReadLine), and its parser can be used for syntax
+  highlighting.
+- Consequences: Roadmap M2 does PowerShell first. Other shells keep the automatic integration
+  injection described in `research/shell-integration.md`.

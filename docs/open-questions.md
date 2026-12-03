@@ -55,7 +55,7 @@ or scripting, embedding xTerminal as a control inside VS, Rider or VS Code, or e
 library that other .NET apps can host?
 
 ### Q-040: Input editor design
-**Largely resolved (D-034, D-035).** Remaining details are covered in `research/shell-integration.md`.
+**Largely resolved (D-035, D-037).** Remaining details are covered in `research/shell-integration.md`.
 - How do we detect "at a prompt" vs. "a program is running" reliably for each shell?
 - Completion sources and their priority: shell-native queries (e.g. PowerShell `TabExpansion2`,
   bash `compgen`), completion specs, file system, history, AI.

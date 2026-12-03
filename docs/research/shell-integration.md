@@ -203,7 +203,7 @@ Zellij treats remote and network paths reported this way as not updating the pan
 | fish 4.x | OSC 133 A (with `click_events`), B, C (with `cmdline_url`), D, plus OSC 7 and OSC 0/1 titles; kitty keyboard protocol; bracketed paste | [fish 4.9 terminal compatibility](https://fishshell.com/docs/4.9/terminal-compatibility.html) |
 | zsh (dev sources, 2026) | OSC 133 with `cl=m` (release version not identified) | [zsh-users 2026-02](https://zsh.org/mla/users/2026/msg00032.html) |
 | Nushell | Reportedly emits OSC 133 (0.111+); **not verified** from Nushell docs | Secondary only |
-| PowerShell 7.6 / PSReadLine 2.4.5 | Nothing found. Integration is a user or terminal-supplied `prompt` function | [PSReadLine release notes](https://learn.microsoft.com/powershell/module/psreadline/about/about_psreadline_release_notes), [WT docs](https://learn.microsoft.com/en-us/windows/terminal/tutorials/shell-integration) |
+| PowerShell 7.6 / 7.7 (PSReadLine 2.4.5) | Nothing found. The 7.7 what's-new page (updated 2026-09-22) lists no prompt-mark feature. Integration is a user or terminal-supplied `prompt` function | [What's new in 7.7](https://learn.microsoft.com/en-us/powershell/scripting/whats-new/what-s-new-in-powershell-77), [PSReadLine release notes](https://learn.microsoft.com/powershell/module/psreadline/about/about_psreadline_release_notes), [WT docs](https://learn.microsoft.com/en-us/windows/terminal/tutorials/shell-integration) |
 | bash | None. Uses `PROMPT_COMMAND`/`PS0`/`PS1` (bash ≥ 4.4 for PS0) or `bash-preexec` (MIT) | [WT docs](https://learn.microsoft.com/en-us/windows/terminal/tutorials/shell-integration), [bash-preexec LICENSE](https://raw.githubusercontent.com/rcaloras/bash-preexec/master/LICENSE.md) |
 | cmd.exe | Only via `PROMPT` (`$e]133;…`). **Cannot report an exit code**, so there is no success/failure colouring | [WT docs](https://learn.microsoft.com/en-us/windows/terminal/tutorials/shell-integration) |
 | cmd + Clink | Clink setting `terminal.shell_integration` (auto/on/off) sends WT-style integration codes. Clink is **GPL-3.0** and injects into cmd.exe | [clink.md](https://raw.githubusercontent.com/chrisant996/clink/master/docs/clink.md), [Clink LICENSE](https://raw.githubusercontent.com/chrisant996/clink/master/LICENSE) |
@@ -644,10 +644,15 @@ cmd without Clink has no exit code, so use a neutral pulse there.
   and the Nushell claim came from a secondary source.
 - **PowerShell.** I found no evidence of built-in OSC 133 in PowerShell 7.6/7.7 or PSReadLine
   2.4.5, but did not read the full changelogs.
-- **Warp on Windows and cmd.** Warp's supported-shells page and its migration page disagree on
-  cmd. Its PowerShell bootstrap details (how it hooks PSReadLine) were not read from source.
-- **Wave Terminal.** The v0.8+ input model is inferred from marketing text. The v0.14.5
-  release date is from an aggregator.
+- **Warp on Windows and cmd.** The supported-shells page says cmd is not supported. A search
+  snippet of the migration page suggested otherwise; that page was not fetched. Warp's
+  PowerShell bootstrap details (how it hooks PSReadLine) were not read from source.
+- **Warp and interactive programs.** How Warp's terminal (not the Agent CLI) routes keystrokes
+  to running line-mode programs such as password prompts and REPLs was not verified.
+- **Wave Terminal.** The v0.8+ input model is inferred from marketing text, and whether v0.7
+  had an app-owned input is not verified. The v0.14.5 release date is from an aggregator.
+- **Package dates.** npm dates are the registry's "modified" timestamps, which can move
+  without a release.
 - **kitty `notify_on_cmd_finish`.** Seen only in a commit mirror; defaults were not checked
   against the current docs.
 - **Fig specs.** The repository's last commit date and the exact spec count were not verified
