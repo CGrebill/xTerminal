@@ -18,7 +18,19 @@ Arguments after the alias are appended to the expansion by default. An expansion
 them explicitly with `{1}`, `{2}`, `{*}`.
 
 Aliases are deliberately limited to one command. Several steps belong in the Command Library
-(D-018) or a script command (D-047), not in aliases (D-048).
+(D-018) or a script command (D-047), not in aliases (D-048). Library entries are single command
+templates today; whether the library gets a **Steps** entry kind is AQ-79 (`architecture.md`
+§13.9).
+
+Leftover tokens are never guessed or dropped: if the expansion plus the extra tokens doesn't
+bind (`git status -sb`), the alias doesn't apply and the program reading runs, with the block
+naming the nearest descriptive command (`architecture.md` §4.5, AQ-10).
+
+Proposed (AQ-80): when a familiar spelling needs a different command, the pack uses a separate match row rather
+than a flag map: `rm -r {Path}` → `Delete Folder {Path}` (Recycle Bin), `rm {Path}` →
+`Delete File {Path}`. A pack row never maps to a Destructive option. Habits with no single
+command (`sudo`, `export`, `source`) get teaching-only entries that explain and suggest but never
+run. Coverage follows a public common-spellings list (AQ-80).
 
 ## Packs and precedence
 
@@ -33,7 +45,8 @@ Aliases come in **packs**. Each pack can be switched on or off in Settings → A
 | **My Aliases** | The user | `gs`, `rel`, anything |
 
 Precedence: **My Aliases > plugin packs > built-in packs**. A user alias can override a built-in
-one.
+one. Commands rank above all aliases, except a My Aliases entry confirmed as shadowing a command
+(see Rules; `architecture.md` §4.3, AQ-10).
 
 ## The arrow
 

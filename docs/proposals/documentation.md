@@ -1,7 +1,10 @@
 # Proposal: built-in documentation
 
 > **Principle accepted (D-061); design Proposed.** First-class documentation inside xTerminal, for
-> both the user and the AI.
+> both the user and the AI. The pipeline (generation at build time for built-ins, indexing at load
+> time for plugins, scripts, extensions, MCP tools and aliases, `IModuleBuilder.AddDocs`) is in
+> `architecture.md` §10.10. The build check for missing doc metadata is registry validation for
+> built-ins now, analyzers when third-party loading ships (§9.6).
 
 ## One source, many views
 

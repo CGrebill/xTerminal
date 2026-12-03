@@ -4,6 +4,13 @@
 > D-010) on modest hardware (4 GB VRAM). The guiding idea: **the model proposes, xTerminal disposes.**
 > Deterministic code does everything it can; the model fills the fuzzy gaps; every model output
 > is validated by the same machinery that validates the user's typing.
+>
+> **Note:** `architecture.md` §8 refines this design and wins where they differ, pending AQ-30:
+> five flat tools in which the AI writes command lines (§8.3) instead of one tool per command;
+> a shortlist of at most 8 descriptors; approval cards with Approve / Edit / Deny; `?` exchanges
+> recorded as history entries; no `ReadFile` tool (a read-only `Show File` through `run_command`
+> if needed); `Create Command ... With Assistant` instead of `New Command` (AQ-48). "Fix" and
+> "Summarise" inline actions are AQ-91. `SearchDocs` stays the concept name for `search_docs`.
 
 ## 1. Deterministic first
 

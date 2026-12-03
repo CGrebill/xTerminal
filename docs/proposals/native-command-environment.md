@@ -4,6 +4,19 @@
 > decision. Research in progress: `research/process-hosting.md`, `research/prior-art.md`,
 > `research/structured-tools.md`.
 
+> **Direction accepted (D-044); superseded in detail by `architecture.md`, kept as rationale.**
+> Do not implement from this page. Where it differs, the architecture and later decisions win:
+> - `?` is the only free-text trigger for the AI (D-063); free text without `?` opens the index
+>   chooser (architecture §4.3).
+> - The AI gets five flat tools and writes command lines, not one tool per command (§8.3, AQ-30).
+> - Names are task-centric (`Show Changes`, `Save Changes`, `Show Commit History`), not
+>   `Git Status`/`Git Commit`/`Git Log` (D-049); git runs through its CLI, not LibGit2Sharp
+>   (§7.8, AQ-28).
+> - dotnet runs out of process; never in-process MSBuild (§7.8).
+> - Commands write to a push `IResultWriter`, not `IAsyncEnumerable<Result>` (Design rationale).
+> - State is per Console, with no session variables (AQ-14); no "workspaces" (AQ-41).
+> - §5(b)'s colour question is answered by AQ-21 (strip all escapes).
+
 ## 1. The idea in one paragraph
 
 xTerminal is a window where you type commands and get results. A command is **C# code running
