@@ -397,9 +397,14 @@ All of them derive from the A/C/D marks plus timestamps. None needs extra shell 
   - custom generators;
   - `git.ts` imports an `ai` generator from `@fig/autocomplete-generators`;
   - `git.ts` has 31 script/postProcess sites in 9,812 lines.
-  - Options carry **`isDangerous: true`** (e.g. `rm -f`/`-r`, `git` force/reset variants)
+  - Suggestions can carry **`isDangerous: true`**. Examples: `rm` options `-r/-R`, `-P` and
+    `-f`; in `git.ts`, `pull --rebase` and `checkout -f/--discard-changes`
     ([git.ts](https://raw.githubusercontent.com/withfig/autocomplete/master/src/git.ts),
     [rm.ts](https://raw.githubusercontent.com/withfig/autocomplete/master/src/rm.ts)).
+    - Per the type definitions: "If true, Fig will not enable its autoexecute
+      functionality… We signal this by changing the icon to red"
+      ([types/index.d.ts](https://raw.githubusercontent.com/withfig/autocomplete-tools/main/types/index.d.ts)).
+    - It is a hand-curated hint, not a safety classification.
   - Consuming them from .NET therefore needs either an embedded JS engine to run generators,
     or a build-time conversion. The conversion handles the static parts and drops or
     re-implements generators.
