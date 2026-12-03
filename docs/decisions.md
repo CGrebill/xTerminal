@@ -657,3 +657,45 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     D-009 and D-020 rely on. Options are in the proposal and research is in progress.
   - Research on terminal internals (`terminal-core.md`, `shell-integration.md`, `media.md`) is
     now background only.
+
+## D-045: Command syntax is self-descriptive
+- Date: 2026-12-03
+- Status: Accepted (principle); exact grammar in the proposal
+- Decision: Commands read as plain words whose meaning is obvious without documentation:
+  `Copy Folder`, `Delete File`, `Show Changes`. No cryptic program names, abbreviations or
+  single-letter flags (the anti-example: `dracut --regenerate --force`). Options are words too
+  (`Overwrite`, `Force`, `IncludeHidden`). The example `Copy Folder ToHere` shows the style, not a
+  restriction on what commands can do.
+- Consequences:
+  - Every built-in command, plugin command and wrapper must follow naming guidelines (an
+    approved verb list, nouns, option naming). The plugin API documents them, and an analyzer
+    could check them.
+  - Familiar tool syntax (e.g. `git status`) may be accepted as an **alias** that maps to the
+    descriptive command and shows its real name (open, N-08).
+
+## D-046: External tools go through native wrappers
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Tools a developer uses daily (git, dotnet, NuGet, ...) are exposed as **native wrapper
+  commands** that use libraries or APIs and return structured results. Programs without a
+  wrapper fall back to running as a captured child process; programs that need a real console
+  open in a separate console window (`proposals/native-command-environment.md` §5).
+- Consequences: Native wrappers are a large but incremental body of work. The first wrappers
+  follow D-009 and D-020 priorities. Each wrapper is its own module.
+
+## D-047: C# is the scripting language
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: The command line runs single commands. Multi-step logic (loops, conditions,
+  variables) is written as C# scripts, which become commands themselves (D-030 layer 4). The AI
+  translates free-form requests into commands or scripts.
+- Consequences: There's no new scripting language to design. Roslyn/C# scripting (or file-based
+  apps) needs JIT, which D-005 keeps.
+
+## D-048: Architecture principle: no unneeded complexity, modular parts
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Don't build machinery that the product doesn't need; terminal emulation is the
+  example. Every part (command engine, parser, renderer controls, AI, wrappers, panels,
+  settings) is a separate module behind a small interface, so each can be improved or
+  replaced on its own.

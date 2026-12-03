@@ -64,7 +64,9 @@ All of this follows from the metadata:
   contributes more command classes. The built-in commands use the same API.
 - **Command palette (D-016):** UI actions and commands share one registry.
 
-## 4. Command syntax: **Open**
+## 4. Command syntax
+
+**Principle accepted (D-045): self-descriptive words.** Grammar details are still open.
 
 The owner's example is `Copy Folder ToHere`. The design questions:
 
@@ -119,9 +121,8 @@ talks to the console API directly. For those, xTerminal opens them **in a separa
 window** (outside xTerminal) and records the exit code in the block when it closes. xTerminal
 itself still contains no terminal emulation.
 
-**Open:**
-- Does typing `git status` run the real git through (b), or the native `Git Status` (a)?
-- Should known programs auto-route to their wrapper, with a way to force the real one?
+**Decided (D-046):** native wrappers first. (b) and (c) are fallbacks for programs that have no
+wrapper.
 
 ## 6. What carries over from earlier decisions
 
@@ -149,9 +150,11 @@ itself still contains no terminal emulation.
 
 ## 7. Open questions (to discuss)
 
-- **N-01:** Is `Copy Folder ToHere` the literal syntax style?
-- **N-02:** Does typing an external program's name run it (b), or is it explicit (`Run git ...`)?
-- **N-03:** Is C# the scripting language, rather than loops and variables in the command syntax?
+- **N-01:** **Resolved (D-045):** self-descriptive syntax.
+- **N-02:** **Resolved (D-046):** native wrappers first.
+- **N-03:** **Resolved (D-047):** C# is the scripting language.
+- **N-08:** Task-centric names (`Show Changes`, `Build Project`) or tool-centric names (`Git Status`,
+  `Dotnet Build`)? Are familiar spellings (`git status`) accepted as aliases?
 - **N-04:** Colour from captured external programs: render or strip?
 - **N-05:** Is the escape hatch (c) acceptable for programs that need a real console?
 - **N-06:** Which native wrappers come first (git, dotnet, file operations, ...)?
