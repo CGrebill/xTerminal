@@ -890,3 +890,13 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   2. **Companion app:** the phone connects to desktop xTerminal through the JSON-RPC control API
      (D-007, D-030). It can watch Activity, get finished-build notifications, approve AI
      requests and run commands remotely. Cheaper and arguably more useful.
+
+## D-061: First-class built-in documentation, for the user and the AI
+- Date: 2026-12-03
+- Status: Accepted (principle); design in `proposals/documentation.md` (Proposed)
+- Decision: Documentation ships inside xTerminal, matches the installed version and works offline.
+  It's generated from the same metadata as commands, settings and panels, plus hand-written
+  guides. The user reads it in a Docs panel, through F1 and `Help`. The AI retrieves it as a tool
+  and cites it.
+- Consequences: Adds a **Docs** panel. Doc metadata is mandatory for every command, built-in,
+  plugin or AI-written.

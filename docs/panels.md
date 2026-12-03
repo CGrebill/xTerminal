@@ -27,6 +27,8 @@ discussed on its own. **Proposed** = suggestion awaiting the owner.
 | 14 | **System Monitor** | Live graphs of CPU (per core), GPU, RAM, disk and network usage, with top processes. Also available as the `Show Resource Usage` command | Many (e.g. one per metric in HUD mode) | Agreed | D-059 |
 | 15 | **System Info** | Hostname, OS edition and build, kernel version, compositor (DWM), CPU, GPU and driver, memory, disks, displays, uptime, .NET runtimes and SDKs. Also available as `Show System Info` | One | Agreed | D-059 |
 
+| 16 | **Docs** | Built-in documentation: search, guides, command/settings/panel reference, examples with "Try it", plugin docs. Opens from F1 and `Help` | One | Agreed | D-061 |
+
 The **command palette** isn't a panel. It's a transient overlay that opens over whatever has focus,
 in either mode (D-016).
 

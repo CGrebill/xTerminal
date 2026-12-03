@@ -131,6 +131,8 @@ that changes state (D-012, D-050).
 
 ### 1.4 The spine: shared mechanisms
 
+Status: Proposed - needs owner decision (AQ-01); the split into small mechanisms follows D-048.
+
 Every feature in this document combines these. Each sits behind one small interface (D-048).
 
 | Code | Mechanism | Interface | Used by |
@@ -196,6 +198,8 @@ The two helper executables `askpass` and `bridge` come from one small project pu
 NativeAOT for sub-components is allowed by D-005.
 
 ### 2.3 Dependency direction
+
+Status: Proposed - needs owner decision (AQ-01).
 
 ```mermaid
 flowchart BT
@@ -335,6 +339,8 @@ flowchart LR
 
 ### 3.2 Defining a command
 
+Status: Proposed - needs owner decision (AQ-03); names follow D-045 and D-049.
+
 ```csharp
 [Command("Copy", "Folder", Summary = "Copies a folder and everything in it.",
          Safety = Safety.Modifies, Reversible = Reversible.WhenJournaled, Category = "Files")]
@@ -398,7 +404,7 @@ public interface IResultWriter                 // thread-safe; callable from cal
 
 | Aspect | Design | Status |
 | --- | --- | --- |
-| Kinds | `[Argument(position)]` positional; `[Role(Role.Goal)]` role-marked (role words in section 4.2); `[Option]` option word (bool = flag, other types = word followed by value). Names are whole PascalCase words (D-045). | Proposed - needs owner decision (AQ-07) |
+| Kinds | `[Argument(position)]` positional; `[Role(Role.Goal)]` role-marked (role words in section 4.1); `[Option]` option word (bool = flag, other types = word followed by value). Names are whole PascalCase words (D-045). | Proposed - needs owner decision (AQ-07) |
 | Subject | The parameter that actions, `Last` and `Selection` bind to: argument 0 unless `[Subject]` marks another. | Proposed - needs owner decision (AQ-03) |
 | Required and defaults | C# `required`. Defaults may be special values (`FolderPath.Here`). A missing required argument is never guessed silently (section 4.4). | Proposed - needs owner decision (AQ-08) |
 | Collections | `IReadOnlyList<FilePath>` accepts several values, `Last` or `Selection`. | Proposed - needs owner decision (AQ-11) |
@@ -666,6 +672,8 @@ free_text     = anything with no runnable candidate → offered as "Ask the assi
 
 ### 4.2 Binding order within one candidate
 
+Status: Proposed - needs owner decision (AQ-07).
+
 1. Role-marked values fill the parameter with that role.
 2. Option words fill options.
 3. Remaining values fill positional arguments in order, by type.
@@ -721,6 +729,8 @@ public interface ICommandLanguage
 
 ### 4.4 Worked examples
 
+Status: illustrates AQ-07 and AQ-08 (Proposed - needs owner decision); command names are illustrative until AQ-48 is settled.
+
 Command names are illustrative (AQ-48).
 
 | Input | Resolution | Outcome |
@@ -769,6 +779,8 @@ Aliases are data: `aliases.json` in modules and packs, plus the user's `data\ali
 
 ### 4.6 Completion
 
+Status: required by R-011; ghost text from history and the AI is Decided (D-023); sources by position and template placeholders Proposed - needs owner decision (AQ-07).
+
 | Position | Sources |
 | --- | --- |
 | Verb slot | Verbs with summaries, `Verb Noun` pairs, alias heads (shown with their target), library entries, history; programs on PATH last |
@@ -786,6 +798,8 @@ Aliases are data: `aliases.json` in modules and packs, plus the user's `data\ali
 
 ### 4.7 Syntax highlighting (R-019)
 
+Status: required by R-019; token classes Proposed - needs owner decision (AQ-07); every look is a theme token (D-056).
+
 The classifier runs on every keystroke from `ParseResult.Tokens`; there is no regex grammar.
 
 | Token class | Example | Look (theme token) |
@@ -799,6 +813,8 @@ The classifier runs on every keystroke from `ParseResult.Tokens`; there is no re
 | Error | Unknown word | Red underline with suggestions |
 
 ### 4.8 The interpretation strip
+
+Status: Proposed - needs owner decision (AQ-08).
 
 A one-to-three-line area under the input, updated on every keystroke. It never runs anything.
 
@@ -853,6 +869,8 @@ flowchart TB
 | Panel state across hosts | Sessions and blocks live in Core, not in controls, so a session survives being moved between Tiled and HUD hosts, or between layouts, with running commands intact (D-055). | Decided (D-055) |
 
 ### 5.2 The run pipeline
+
+Status: Proposed - needs owner decision (AQ-04, AQ-05, AQ-06); preview before AI approval is Decided (D-050, D-012).
 
 ```mermaid
 sequenceDiagram
@@ -927,7 +945,7 @@ Status: Decided (D-050: parallel commands); rules Proposed - needs owner decisio
 | Trigger | Effect | Status |
 | --- | --- | --- |
 | Ctrl+C with a text selection | Copies | Proposed - needs owner decision (AQ-18) |
-| Ctrl+C with no selection, or a block's Stop button | Stops the focused block if running, else the newest running block in the session: cancels `ct` and starts the process ladder (section 7.3) | Proposed - needs owner decision (AQ-18) |
+| Ctrl+C with no selection, or a block's Stop button | Stops the focused block if running, else the newest running block in the session: cancels `ct` and starts the process ladder (section 7.6) | Proposed - needs owner decision (AQ-18) |
 | Second Ctrl+C or Stop | External: escalates at once to job termination. In-process: after 5 s the block offers **Abandon**: detached, marked Cancelled, warning logged (threads can't be killed safely). | Proposed - needs owner decision (AQ-18) |
 | `Stop All` | Stops everything in the session | Proposed - needs owner decision (AQ-18) |
 | Close a session or exit with running blocks | Confirm, then cancel all; per-command job objects guarantee child cleanup | Proposed - needs owner decision (AQ-18) |
@@ -1167,6 +1185,8 @@ flowchart TB
 
 ### 7.2 Process runner contract (in `Extensibility`; Windows implementation in `Processes`)
 
+Status: Decided (D-046: captured fallback and console window); contract Proposed - needs owner decision (AQ-20).
+
 ```csharp
 public sealed record ProcessSpec(
     string Program, IReadOnlyList<string> Arguments,          // ArgumentList, never a joined string
@@ -1295,11 +1315,11 @@ owner decision (AQ-23).
 ```mermaid
 stateDiagram-v2
     [*] --> Running
-    Running --> InputClosed: "Stop / Ctrl+C: close stdin"
-    InputClosed --> Signalled: "after 500 ms: bridge ctrl-signal<br/>(CTRL_C to group 0 of the child's own console)"
-    Signalled --> Killed: "after 3 s, or a second Stop:<br/>TerminateJobObject (whole tree)"
-    InputClosed --> Exited: "process exits"
-    Signalled --> Exited: "process exits"
+    Running --> InputClosed: Stop / Ctrl+C: close stdin
+    InputClosed --> Signalled: after 500 ms: bridge ctrl-signal<br/>(CTRL_C to group 0 of the child's own console)
+    Signalled --> Killed: after 3 s, or a second Stop:<br/>TerminateJobObject (whole tree)
+    InputClosed --> Exited: process exits
+    Signalled --> Exited: process exits
     Killed --> Exited
     Exited --> [*]
 ```
@@ -1795,7 +1815,7 @@ xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-
 | Store | Format | Status |
 | --- | --- | --- |
 | History, undo journal, library | JSONL / JSON with in-memory indexes; compacted at startup above a size limit. No SQLite (no native dependency). | Proposed - needs owner decision (AQ-43) |
-| Command library (D-018) | One search index over user snippets, the built-in curated library (written in descriptive syntax), community cheat sheets (licence-checked per source; their shell-style lines resolve through aliases or `Run`), history and AI-saved entries, each with a source label. Entries are canonical command templates with typed placeholders, validated against the registry. "Save to Library" on any block. Import/export as packs from the settings panel. | Decided (D-018) |
+| Command library (D-018) | One search index over user snippets, the built-in curated library (written in descriptive syntax), community cheat sheets (licence-checked per source; their shell-style lines resolve through aliases or `Run`), history and AI-saved entries, each with a source label. Entries are canonical command templates with typed placeholders, validated against the registry. "Save to Library" on any block. Import/export as packs from the settings panel. | Decided (D-018: sources, one index, local storage, import/export); entry format Proposed - needs owner decision (AQ-43) |
 | Session restore (D-024) | Always: the active layout, its panels, sessions with Here, navigation stacks and environment overlays. Optional (setting, off by default): block results and chat, capped, with the same redaction as history. Written on change, debounced. | Decided (D-024: session restore); content Proposed - needs owner decision (AQ-42) |
 | Caches | Rebuildable; safe to delete | Proposed - needs owner decision (AQ-43) |
 
@@ -1825,6 +1845,8 @@ xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-
 | VT-specific D-038 items | OSC 52, DECRQCRA and Kitty graphics no longer apply: nothing is interpreted (D-044) | Proposed - needs owner decision (AQ-47) |
 
 ### 10.5 Accessibility (D-038)
+
+Status: reduce motion and the high-contrast theme are Decided (D-038, D-054); real-control peers instead of D-038's custom terminal peer (AQ-47), the announcer and the key assignments are Proposed - needs owner decision (AQ-17).
 
 - Blocks, items, tables, trees and panels are real Avalonia controls with automation peers; no
   custom grid peer. Blocks are named "*command*, *status*, *summary*"; items expose their columns.
@@ -1883,8 +1905,8 @@ Status: Proposed - needs owner decision (AQ-46).
 
 | Aspect | Design | Status |
 | --- | --- | --- |
-| Build | Self-contained ReadyToRun, untrimmed (plugins); composite R2R evaluated by measurement. Helpers NativeAOT. AI natives ship in `app\` but load only when AI is enabled; models never in the installer. | Decided (D-005, D-029, D-010); helpers Proposed - needs owner decision (AQ-24) |
-| Installer | Per-user into `%LOCALAPPDATA%\Programs\xTerminal` with `app\` and `data\`; Start menu entry; uninstaller that asks before deleting `data\`; optional "Open xTerminal here" (`--here <path>`, forwarded to the running instance). Upgrades replace `app\` only. Unsigned; README explains SmartScreen. | Decided (D-031, D-040, D-042); tool Proposed - needs owner decision (AQ-49) |
+| Build | Self-contained ReadyToRun, untrimmed (plugins); composite R2R evaluated by measurement. Helpers NativeAOT. AI natives ship in `app\` but load only when AI is enabled; models never in the installer. | Decided (D-005, D-029; models not bundled: D-010); composite R2R, native loading and helpers Proposed - needs owner decision (AQ-24, AQ-44) |
+| Installer | Per-user into `%LOCALAPPDATA%\Programs\xTerminal` with `app\` and `data\`; Start menu entry; uninstaller that asks before deleting `data\`; optional "Open xTerminal here" (`--here <path>`, forwarded to the running instance). Upgrades replace `app\` only. Unsigned; README explains SmartScreen. | Decided (D-031, D-040, D-042); tool Proposed - needs owner decision (AQ-49); `--here` forwarding (AQ-19) |
 | Updates | Manual (D-031). A `Check For Updates` command instead of any background check. | Decided (D-031); command Proposed - needs owner decision (AQ-49) |
 
 ---
@@ -2057,9 +2079,9 @@ that shape the rest of the design are marked **(shaping)** and are worth decidin
 | ID | Question | Recommendation | Where |
 | --- | --- | --- | --- |
 | AQ-07 **(shaping)** | Grammar lexical rules: whole PascalCase words, role words (`To`, `Into`, `From`, `In`, `At`, `With`, `Using`, `As`), valued options written as word + value (`Depth 3`), quoting, special words | Yes. Keep the role-word list closed; adding one is a language change. | 4.1-4.2 |
-| AQ-08 **(shaping)** | Resolution: precedence (exact command, alias, short form, path, program), the Enter rule (Enter runs only an unambiguous, fully bound line), chooser instead of guessing, bare path navigates, bare program runs captured, Here frozen at bind, bind errors shown inline | Yes. Ambiguous lines never auto-run; the runner-up is always visible in the strip. | 4.2-4.4, 4.8 |
+| AQ-08 **(shaping)** | Resolution: source precedence (commands > user aliases > module and pack aliases > existing path > program on PATH > fuzzy / assistant, among valid candidates only), the Enter rule (Enter runs only a runnable, unique, non-fuzzy, collision-free top candidate), chooser instead of guessing, `Run` collisions, bare path uses the item's default action, bare program runs captured, missing required arguments never guessed | Yes. Ambiguous lines never auto-run; the runner-up is always visible in the strip. | 4.2-4.4, 4.8 |
 | AQ-09 | Are short forms (default nouns) a stable contract once released? | Yes for built-ins; history and library always store canonical text, so a changed short form never changes stored meaning. | 4.3 |
-| AQ-10 | Teaching aliases: whole-token patterns with captures; modes Teach (run and show the canonical form), Suggest (only rewrite the input) and Off; per-alias overrides | Teach by default, as D-049 intends. | 4.5 |
+| AQ-10 | Teaching aliases: whole-token patterns with captures and flag maps; unmapped arguments fall through to `Run <program>`; the `typed → Canonical` header shown `always`, `until learned` or `never`; teaching never rewrites typed text | `until learned` by default (stops after the descriptive form has been typed 5 times); D-049's header otherwise always shown. | 4.5 |
 | AQ-11 | Composition (N-07): no pipes; commands combine through `Last`, `Selection`, collections, actions and script commands | Yes. Revisit only if real use shows a gap that script commands don't fill. | 4.1 |
 | AQ-12 | Multi-line input and paste: Shift+Enter is a newline inside one command; pasted command lines are never run as a sequence; xTerminal offers "Create script command from these lines" (D-047) | Yes. | 4.9 |
 | AQ-13 | Free text and `?`: the AI fills the input with a canonical command and never runs it from there | Yes. The user's Enter is the approval. | 4.9, 8.5 |
@@ -2071,7 +2093,7 @@ that shape the rest of the design are marked **(shaping)** and are worth decidin
 | AQ-14 **(shaping)** | A session is a command-session panel (D-055); read the "per tab" wording in D-008, D-038 and D-053 as "per session" | Yes. | 1.2, 5.1 |
 | AQ-15 | Shared-state rules: state read at bind time is snapshotted; `SessionState` commands run on the session's serial queue; everything else runs in parallel with concurrency keys | Yes. | 5.3 |
 | AQ-16 | Undo: one app-wide journal; `Undo` targets the current session's latest entry; `Show Undo History` lists all; persisted across restarts; retention 200 entries or 30 days plus a blob size cap | Yes. Preconditions are checked before every undo, and a failed precondition explains itself. | 3.6, 5.4 |
-| AQ-17 | Actions on results create visible compact blocks; pure UI commands (focus, layout) stay silent; keybindings map to canonical command text; full keyboard paths | Yes. | 3.10, 6.1 |
+| AQ-17 | Actions on results create visible compact blocks; UI-only commands (`New Session`, `Show Panel Git`, `Switch Layout`) use `Presentation = Silent`; keybindings map to canonical command text; the keyboard paths and announcer of section 10.5 | Yes. | 3.4, 3.10, 6.1, 6.4, 10.5 |
 | AQ-18 | Ctrl+C: copies when text is selected, otherwise cancels the running command in the focused session; a second press escalates external programs to job termination; an in-process command that won't stop can be Abandoned after 5 s | Yes. | 5.5, 7.6 |
 | AQ-19 | One process for all windows and panels (single instance; a second launch forwards `--here` and exits) | Yes. Crash risk is covered by the debounced session store and job objects. | 2, 5.1 |
 
@@ -2081,7 +2103,7 @@ that shape the rest of the design are marked **(shaping)** and are worth decidin
 | --- | --- | --- | --- |
 | AQ-20 **(shaping)** | Captured launch recipe: `CreateNoWindow`, redirected streams, start suspended, per-command job object, then resume; stop ladder close stdin → CTRL_C to the child's console → terminate the job | Yes, pending spikes S-01 and S-02. | 7.3, 7.6 |
 | AQ-21 | Colour in captured output (N-04): strip all escape sequences and set `NO_COLOR=1`; no SGR interpretation | Yes. Wrappers give colour through native views; reconsider only as an explicit owner decision, never as a hidden terminal (D-044). | 7.3 |
-| AQ-22 | Console escape hatch (N-05): `Run <program> InConsoleWindow`, profile `mode: console`, "Re-run in console window"; the window holds after exit by default | Yes. The console window is outside xTerminal and is the only route for full-screen programs. | 7.7 |
+| AQ-22 | Console escape hatch (N-05): `Run <program> InConsoleWindow`, profile `mode: console`, "Re-run in console window"; an optional `hold` keeps short-lived windows open after exit (off by default) | Yes. The console window is outside xTerminal and is the only route for full-screen programs. | 7.7 |
 | AQ-23 | Program profiles (`programs.json`): mode, encoding, exit-code map, env injection, prompt patterns, read-only patterns for the AI, notes; stderr is not an error signal | Yes, one table, user-editable and packable. | 7.4, 7.5 |
 | AQ-24 | Helpers and IPC: NativeAOT `xterminal-askpass.exe` and `xterminal-bridge.exe` (modes `edit`, `ctrl-signal`, `hold`, `mcp`), published from one small project; per-block tokens on the child channel; three separate pipes (child, control, elevated) | Yes. A separate askpass exe avoids the argument-passing ambiguity of `GIT_ASKPASS`. | 7.7 |
 | AQ-25 | Elevated helper catalog (`RunProcess`, file copy/move/delete/write, `CreateDirectory`, registry set/delete, machine environment variables, service start/stop/configure) and the hash check before launch | Yes, typed and versioned with the app, not extensible by plugins; every addition reviewed like a decision. | 3.7, 7.7, 10.4 |
@@ -2097,7 +2119,7 @@ that shape the rest of the design are marked **(shaping)** and are worth decidin
 | AQ-30 **(shaping)** | AI tool mode: four flat tools (`search_commands`, `get_help`, `run_command(commandLine)`, `read_block`) where the AI writes command lines parsed like the user's; AI in its own assembly; context from the session's blocks | Yes. One grammar for people and the model; works with a small local model and grammar-constrained output. | 8.1-8.3 |
 | AQ-31 | Pre-approval of Modifies commands for the AI | Not offered. D-012 and D-038 allow only read-only commands without asking; the approval card stays quick. | 8.4 |
 | AQ-32 | Provenance floor: plugin, script and extension commands are not auto-run by the AI on their self-declared read-only safety until the user marks the source trusted; AI-written scripts start untrusted; the D-038 allowlist is seeded with every trusted `ReadOnly` command | Yes. | 3.8, 8.4, 8.6 |
-| AQ-33 | MCP as a client first (tools for the AI only, approval always), MCP server later; the `xtp/1` control API off by default with a token and per-client permissions | Yes. | 8.7, 9.4 |
+| AQ-33 | MCP client (server tools offered to the assistant only, approval unless the user allowlisted a tool, `readOnlyHint` trusted only for trusted servers); MCP server through `xterminal-bridge mcp`, off by default; the `xtp/1` control API off by default with a token and per-client permissions | Yes. | 8.7, 9.4 |
 
 ### 13.6 Extensibility
 
