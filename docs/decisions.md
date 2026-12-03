@@ -168,7 +168,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-013: UI framework: Avalonia 12, with a swappable terminal-grid renderer
 - Date: 2026-12-03
-- Status: Provisional (recommended; owner has not objected, to be confirmed)
+- Status: Accepted (owner confirmed 2026-12-03)
 - Context: Q-010, `research/ui-rendering.md`.
 - Options considered: Avalonia 12, Uno Platform 7, .NET MAUI (no Linux), a fully custom stack
   (Silk.NET / Vortice / Metal).
@@ -295,3 +295,70 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - A benchmark harness belongs in the repo from the start.
   - The AI model loads on demand and unloads after an idle timeout, so its memory isn't
     counted against the terminal.
+
+## D-023: Input editor behaviour
+- Date: 2026-12-03
+- Status: Accepted
+- Decision:
+  - Standard editing keys: arrows, Ctrl+arrows, Home/End, Ctrl+Z undo, selection with Shift.
+    No vi/emacs modes for now.
+  - Multi-line editing: Shift+Enter inserts a newline.
+  - Inline ghost-text suggestions from history and the AI, accepted with → (or Tab when there's no
+    completion menu).
+- Consequences: Keybindings come from the command registry (D-016), so vi/emacs modes could be
+  added later as keymaps.
+
+## D-024: Profiles and session restore
+- Date: 2026-12-03
+- Status: Accepted
+- Decision:
+  - **Profiles:** each profile bundles a shell command line, a starting directory, environment,
+    a colour scheme, font and icon. Detected shells (PowerShell, cmd, Git Bash, WSL distros,
+    Developer PowerShell for VS) get auto-generated profiles.
+  - **Session restore:** reopen tabs, panes, profiles and working directories. Restoring
+    scrollback is an option. Both are controlled in settings.
+- Consequences: Restored scrollback is written to disk, so it needs the same secret-handling care
+  as history (Q-034).
+
+## D-025: Themes and fonts
+- Date: 2026-12-03
+- Status: Accepted, except the terminal font (owner to confirm)
+- Decision:
+  - Ship built-in colour schemes, and import schemes from Windows Terminal and iTerm2 formats.
+  - Support Nerd Font glyphs (icons in prompts and listings).
+  - **Inter** (OFL) is the proposed UI font for chrome, panels and the palette.
+  - The **terminal grid needs a monospaced font**, and Inter is proportional. Proposed default:
+    Cascadia Code or Cascadia Mono, or JetBrains Mono (both OFL).
+- Consequences: Bundled fonts' OFL licence texts ship with the app. OFL fonts can be bundled with
+  GPL software.
+
+## D-026: Output highlighting only where it adds meaning
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Don't recolour program output in general. Add meaning-carrying decorations:
+  - errors and warnings (e.g. compiler diagnostics),
+  - file paths and `file(line,col)` locations (clickable),
+  - URLs,
+  - stack traces,
+  - exit-code marks.
+
+  Typed input is fully syntax-highlighted.
+- Consequences: Decorations are an overlay layer of detectors (regex plus context), not a
+  rewrite of the output stream. Extensions can add detectors.
+
+## D-027: Distribution: self-installing installer with automatic updates
+- Date: 2026-12-03
+- Status: Provisional (interpretation to confirm)
+- Decision: A single setup executable that installs per-user without admin rights, creates
+  shortcuts, and updates itself in the background with delta updates. Candidate tooling:
+  Velopack, to be verified (licence, NativeAOT/R2R support). Optional extras later: a winget
+  manifest and a portable zip.
+
+## D-028: No CLA
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Contributions are accepted under GPL-3.0 with no contributor licence agreement.
+- Consequences: Once outside contributions land, the owner can't relicense the whole codebase.
+  The future IDE either embeds xTerminal under GPL-3.0-compatible terms, or uses only
+  owner-authored parts. A DCO sign-off (`Signed-off-by`) is an optional, low-friction way to
+  record contribution provenance.

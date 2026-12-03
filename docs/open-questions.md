@@ -71,7 +71,7 @@ per-session "auto" mode; never for destructive commands (rm, git push --force, f
 
 ### Q-043: AI model format and first backend
 **Resolved (D-010):** llama.cpp / GGUF first.
-Owner's dev hardware: AMD Radeon RX 6500 XT (VRAM to confirm: 4 GB or 8 GB) and 16 GB DDR4-3200.
+Owner's dev hardware: AMD Radeon RX 6500 XT (4 GB VRAM) and 16 GB DDR4-3200.
 - llama.cpp's Vulkan backend supports this card. ROCm/HIP is not a dependable path for it.
 - E2B at Q4 text-only is about 3.1 GB of weights plus KV cache. That probably fits a 4 GB card,
   barely, so plan for partial offload or CPU.
@@ -92,7 +92,7 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 
 ## Round 2: technology choices (after Round 1 and research)
 
-- Q-010: UI framework and renderer. **Provisionally resolved (D-013): Avalonia 12 + swappable grid renderer.**
+- Q-010: UI framework and renderer. **Resolved (D-013): Avalonia 12 + swappable grid renderer.**
 - Q-011: VT parser and emulation core: build, port or adopt?
 - Q-012: Media pipeline for images and GIFs (video dropped, D-021).
 
@@ -106,7 +106,7 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 - Q-023: **Format resolved (D-019): JSON.** Config format (JSON / TOML / YAML), file location, hot reload, and the relationship
   to the settings panel.
 - Q-024: **Resolved (D-016).** Menus: a traditional menu bar (File/Edit/View...), a command palette, or both?
-- Q-025: Syntax highlighting of output (logs, JSON, diffs) as well as of input?
+- Q-025: **Resolved (D-026).** Syntax highlighting of output (logs, JSON, diffs) as well as of input?
 - Q-026: **Scope resolved (D-020).** Still open: libgit2 (LibGit2Sharp) vs. the git CLI. Git integration scope: status bar, prompt info, a panel, diff viewer, staging UI?
 - Q-027: **Resolved (D-017).** Edge-pulse semantics: which events (command success/failure, long command finished,
   bell, AI attention), colors, and per-pane or whole-window?
@@ -128,7 +128,7 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
   - Either way: the owner can relicense their own code later, but outside contributions are
     locked to the chosen licence unless contributors sign a CLA. This matters for embedding the core
     into the owner's future IDE under different terms.
-- Q-035: Contributions: CLA or not? This affects whether the owner can later relicense the core
+- Q-035: **Resolved (D-028): no CLA.** Contributions: CLA or not? This affects whether the owner can later relicense the core
   for their IDE.
 - Q-033: Accessibility (screen readers, high contrast, font scaling).
 - Q-034: Security (escape-sequence injection, extension permissions, AI data stays local).
