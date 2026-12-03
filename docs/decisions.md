@@ -826,3 +826,14 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - Each settings entry has metadata (type, default, range, description, category), so the
     settings panel, JSON schema, search, docs and the AI's view of settings all come from one
     source (the same pattern as commands).
+
+## D-057: Panel names and HUD defaults
+- Date: 2026-12-03
+- Status: Accepted
+- Decision:
+  - The command area panel (blocks + input line) is called the **Console**.
+  - The **Command Index** panel has two tabs: **All Commands** (browsable catalogue of every
+    available command, with help and examples) and **My Library** (the command library, D-018).
+  - HUD mode defaults: panels are **always on top**, the global show/hide hotkey is
+    **Ctrl+`**, and HUD mode lives in a **tray icon** (no taskbar button).
+- Consequences: The running list of panels is kept in `panels.md`.

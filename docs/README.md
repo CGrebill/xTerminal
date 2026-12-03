@@ -15,6 +15,7 @@ Status: **Design phase.** No implementation work starts until the design is agre
 | [ideas/](ideas/) | Brainstorm lists, not yet committed scope. |
 | [roadmap.md](roadmap.md) | Milestone plan (needs rework after D-044). |
 | [proposals/](proposals/) | Design proposals under discussion (e.g. the native command environment). |
+| [panels.md](panels.md) | Running list of every panel (tile), with status and source decisions. |
 | [process.md](process.md) | Engineering process: CI, testing, releases, community files (accepted). |
 
 Architecture and component docs will be added once the foundational decisions
