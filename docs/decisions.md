@@ -525,3 +525,29 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     - Screen readers can read the terminal text (custom automation peer).
     - Pulses and animations honour Windows "reduce motion".
     - A high-contrast theme ships built in.
+
+## D-039: The name is final: xTerminal
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: The product name is **xTerminal**. Assemblies and namespaces use `XTerminal.*`.
+
+## D-040: Settings are stored alongside the program files
+- Date: 2026-12-03
+- Status: Accepted (install-location detail Provisional)
+- Decision: Settings, the command library, session state and plugins live in a data folder next to
+  the executable (portable-style), not in `%APPDATA%`.
+- Consequences:
+  - The install location must be user-writable, so the installer installs **per-user** (e.g.
+    `%LOCALAPPDATA%\Programs\xTerminal`) with no admin rights. A per-machine install under
+    `Program Files` would make settings read-only.
+  - The installer must **preserve** the data folder on upgrade and ask before deleting it on
+    uninstall.
+  - Keep app binaries and user data in separate subfolders (e.g. `app\` and `data\`), so an
+    upgrade can replace binaries wholesale.
+  - Downloaded AI models (GBs) default to the data folder too, with an option to relocate them.
+
+## D-041: Run it as a real application
+- Date: 2026-12-03
+- Status: Accepted (principle); the specific practices are in `process.md` (Proposed)
+- Decision: xTerminal is developed as a real, publicly released application, not a hobby
+  project. Engineering process, quality gates and release practices are set up from the start.
