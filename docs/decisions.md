@@ -976,3 +976,46 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     the app is the main way to read it.
   - Design docs (1) aren't shipped in the app, but the decision log stays as permanent history.
 - Rationale: One source for every reader, so nothing is written twice or drifts.
+
+## D-067: Owner answers on the architecture's user-facing questions
+- Date: 2026-12-03
+- Status: Accepted
+- Decision (architecture §13 and roadmap AQ ids):
+  - **AQ-70:** adopt the roadmap's milestones M0 to M5. Polish (glass, themes beyond the
+    defaults, HUD, named layouts) comes in M4, after git, .NET and the assistant. This
+    rewords D-033's milestone order; D-033's release rule (every milestone releasable, the owner
+    declares 1.0) stays.
+  - **AQ-68:** no AI ghost text. The model is only called through `?` and explicit AI actions
+    (D-063). Ordinary completion ghost text stays. Amends D-023.
+  - **AQ-41, AQ-42:** drop profiles; keep session restore. Restore brings back the layout,
+    Consoles, each Console's Here, the environment overlay and interrupted commands. Old block
+    results aren't restored by default. Amends D-024.
+  - **AQ-21:** captured programs show plain text: escape sequences are stripped and `NO_COLOR` is
+    set. Rich output comes from native wrappers.
+  - **AQ-18:** Ctrl+C copies when there's a selection. Otherwise it stops the focused block, and a
+    second press escalates.
+  - **AQ-12:** Shift+Enter inserts a newline within one command. Pasted lines are never run as a
+    sequence.
+  - **AQ-53:** first run shows a welcome block, no wizard. **AQ-40:** the menus are File, Edit,
+    View, Console and Help.
+  - **AQ-55:** when the layout has no Console, commands run in one hidden background session
+    whose blocks show in Activity.
+  - **AQ-38:** violet for "needs approval" and "needs input", purple for "AI is working"
+    (resolves DL-09).
+  - **AQ-63:** no telemetry; online lookups only when explicitly triggered; an Offline switch.
+  - **AQ-64:** English command language; UI strings in resources from day one; no translations in
+    v1.
+  - **AQ-69:** adopt the opportunities OP-01 to OP-14, each in the milestone the roadmap places it.
+  - **Other architecture and roadmap AQs:** the owner accepted the recommendations by default.
+    They're Accepted as recommended and can be revisited.
+- Supersedes: the milestone order in D-033, the "profiles" part of D-024, and AI ghost text in
+  D-023.
+
+## D-068: Windows 11 only
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: xTerminal supports **Windows 11** (x64 first). Windows 10 isn't supported: it's out of
+  support, so xTerminal doesn't carry its compatibility either (D-065). This answers AQ-67.
+- Consequences: Windows 11 APIs and visuals can be relied on (e.g. Mica/acrylic backdrops and
+  modern notification APIs) without Windows 10 fallbacks. D-003's "Windows first" stays, and the
+  core stays OS-agnostic (D-060).
