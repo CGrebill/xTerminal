@@ -476,7 +476,7 @@ All of them derive from the A/C/D marks plus timestamps. None needs extra shell 
 | **Command-library insertion** (placeholders) | Insert by typing or bracketed-pasting into the PTY. Placeholder filling has to happen in a dialog *before* insertion | Placeholders become editable fields in the editor (navi/Warp-workflow style) |
 | **Exit codes and edge pulse (R-004)** | The same in both models: comes from `133;D` / hooks | The same |
 | **User muscle memory** | Preserved: vi/emacs modes, custom PSReadLine bindings, zle widgets, history search | Must re-implement key bindings, history search and multi-line rules. Users' existing line-editor config is lost at our prompt |
-| **TUIs, REPLs, passwords** | Nothing to do | Needs reliable "at prompt" detection and immediate passthrough. Warp gives the alt-screen its own grid and forwards keystrokes to running processes |
+| **TUIs, REPLs, passwords** | Nothing to do | Needs reliable "at prompt" detection and immediate passthrough. Warp gives the alt-screen its own grid. How Warp routes keystrokes to line-mode programs was not verified from terminal docs |
 | **ssh, nested shells, containers** | Works everywhere; integration only if the remote shell emits marks | Needs a re-bootstrap per session (Warp's "Warpify", kitty's `kitten ssh`, Ghostty's `ssh-env`), or a fallback |
 | **cmd.exe** | Works (no exit codes) | Possible only by typing lines into cmd; no reliable command-finished or exit code without Clink |
 | **Accessibility / IME** | The terminal grid's existing support | An editor control gives better IME and screen-reader support than a grid, which is a plus. VS Code even swaps in a PSReadLine build with screen-reader mode |
@@ -489,7 +489,7 @@ All of them derive from the A/C/D marks plus timestamps. None needs extra shell 
 | **tldr-pages** ([LICENSE.md](https://raw.githubusercontent.com/tldr-pages/tldr/main/LICENSE.md)) | **CC BY 4.0** | `scripts/` MIT | Markdown; `{{placeholder}}` in commands; platforms `common`, `linux`, `osx`, `windows`, … (e.g. `pages/windows/robocopy.md`) | Active. Node client `tldr` 3.5.0 (2026-03-30); Rust client tealdeer 1.9.1 (2026-10-24) | FSF: CC BY 4.0 "is compatible with all versions of the GNU GPL" ([FSF list mirror, 2026-08-25](https://www.southampton.ac.uk/~qs2g22/mirror/www.gnu.org/licenses/license-list.html)). Must keep attribution and a licence notice |
 | **navi** ([LICENSE](https://raw.githubusercontent.com/denisidoro/navi/master/LICENSE)) | Community `denisidoro/cheats` is **CC0** ([LICENSE](https://raw.githubusercontent.com/denisidoro/cheats/master/LICENSE)) | Apache-2.0; navi 2.24.0 (2026-02-22, crates.io) | `.cheat`: `% tags`, `# description`, command with `<var>`, `$ var: <shell cmd>` value generators ([syntax](https://raw.githubusercontent.com/denisidoro/navi/master/docs/cheatsheet/syntax/README.md)) | Moderate | CC0 and Apache-2.0 are compatible. **`$ var:` lines run shell commands**, so treat them as untrusted (D-012) |
 | **cheat.sh** ([README](https://raw.githubusercontent.com/chubin/cheat.sh/master/README.md)) | **Mixed**: aggregates chubin/cheat.sheets (MIT), tldr-pages (CC BY), cheat/cheat, learnxinyminutes, StackOverflow (CC BY-SA) and others | Server MIT | HTTP service (`curl cheat.sh/tar`) or self-hosted | Unclear | Per-upstream review needed. StackOverflow is CC BY-SA. The online service conflicts with D-018 (local only) and leaks queries |
-| **Warp workflows** ([repo](https://raw.githubusercontent.com/warpdotdev/workflows/main/README.md), [LICENSE](https://raw.githubusercontent.com/warpdotdev/workflows/main/LICENSE)) | Apache-2.0 | n/a | YAML: `name`, `command` with `{{arg}}`, `tags`, `description`, `source_url`, `author`, `shells`, `arguments[name, description, default_value]` ([FORMAT.md](https://raw.githubusercontent.com/warpdotdev/workflows/main/FORMAT.md)) | Also served at commands.dev | Apache-2.0 is compatible with GPL-3.0. **Provenance caveat:** the format's `author`/`source_url` fields exist because entries were "generated from StackOverflow", whose content is CC BY-SA |
+| **Warp workflows** ([repo](https://raw.githubusercontent.com/warpdotdev/workflows/main/README.md), [LICENSE](https://raw.githubusercontent.com/warpdotdev/workflows/main/LICENSE)) | Apache-2.0 | n/a | YAML: `name`, `command` with `{{arg}}`, `tags`, `description`, `source_url`, `author`, `shells`, `arguments[name, description, default_value]` ([FORMAT.md](https://raw.githubusercontent.com/warpdotdev/workflows/main/FORMAT.md)) | Also served at commands.dev | Apache-2.0 is compatible with GPL-3.0. **Provenance caveat:** FORMAT.md's `author`/`source_url` fields give "if this workflow was generated from StackOverflow" as their example. StackOverflow content is CC BY-SA. Individual entries were not checked |
 | **Fig specs** (see §4.5) | MIT | n/a | TypeScript | Slowing | Compatible; also a source of per-option descriptions and `isDangerous` |
 
 ## Options compared
@@ -510,7 +510,7 @@ All of them derive from the A/C/D marks plus timestamps. None needs extra shell 
 | App-owned editor (Warp model) | All | Yes (our code) | Ours (Warp is AGPL-3.0; reference only unless we accept AGPL parts) | Proven only by Warp | Highest UX ceiling and highest cost. Per-shell bootstrap and Warpify-like re-bootstrap needed |
 | tldr-pages | Data | N/A | CC BY 4.0 (content) | Active | Attribution UI and NOTICE needed. Has Windows pages |
 | navi cheats | Data | N/A | CC0 (cheats); Apache-2.0 (tool) | Moderate | Best placeholder and value-generator format; the generators execute commands |
-| Warp workflows | Data | N/A | Apache-2.0 | Moderate | YAML with typed arguments; check provenance of StackOverflow-derived entries |
+| Warp workflows | Data | N/A | Apache-2.0 | Moderate | YAML with typed arguments; check entries that may come from StackOverflow (per the `source_url`/`author` fields) |
 | cheat.sh | Online/data | N/A | Mixed | Unclear | Doesn't fit "local only"; mixed upstream licences |
 
 ## Implications for the design
@@ -560,10 +560,11 @@ That keeps D-002's benefits locally and limits risk.
      - output that arrives after `B` without `C` (e.g. async prompt redraws).
    - Without `C` (pwsh without PSReadLine, cmd), only (B) is safe.
    - **Inject automatically**, kitty-style, with no dotfile edits:
-     - zsh: `ZDOTDIR` shim;
-     - bash: `--posix` + `ENV`, or `--init-file`;
-     - fish: `XDG_DATA_DIRS`;
-     - pwsh: `-NoExit -Command . <script>` or `-File`.
+     - zsh: `ZDOTDIR` shim (kitty-documented);
+     - bash: `--posix` + `ENV` (kitty-documented);
+     - fish: `XDG_DATA_DIRS` (kitty-documented);
+     - pwsh: launch arguments that dot-source our script. This is a **proposal to be tested**;
+       VS Code's exact pwsh arguments were not read.
    - Detect a shell's native OSC 133 (fish 4.x, newer zsh) and avoid double marks.
 2. **Completion sources and priority.**
    - pwsh:
@@ -576,14 +577,15 @@ That keeps D-002's benefits locally and limits risk.
      (asynchronous, never blocking a keystroke).
    - **Fig specs are optional.** Their JavaScript generators make them costly in .NET.
      Carapace already bridges inshellisense, the Fig-spec runtime.
-3. **Handing the line to the shell.**
+3. **Handing the line to the shell.** This is a proposal to be tested; none of it was verified
+   against sources here.
    - Write it to the PTY as bracketed paste followed by Enter, or as plain text when the shell
      hasn't enabled bracketed paste.
    - The shell then records history and runs it exactly as typed.
    - Verify that the shell's own line editor is empty first: send a kill-line or Ctrl+U
      equivalent only if we own the prompt.
-   - Multi-line input needs per-shell rules: PSReadLine accepts pasted newlines, while bash
-     without bracketed paste executes each line.
+   - Multi-line input needs per-shell rules. For example, a newline sent outside bracketed
+     paste is likely to execute each line. Test per shell (PSReadLine, readline, ZLE, fish).
 4. **ssh and nested shells.**
    - Detect them from the `C` command text (`ssh`, `docker exec`, `wsl`, `bash`, …), as
      Warp's subshell list does.
@@ -591,15 +593,22 @@ That keeps D-002's benefits locally and limits risk.
    - Ghostty's `ssh-env`/`ssh-terminfo` and `kitten ssh` show the opt-in wrapper approach.
 
 **R-004 (edge pulse).** Build it from `133;D`/`633;D` exit codes plus `C`→`D` duration.
-Precedents are Zellij's 10 s threshold and kitty's `notify_on_cmd_finish` (5 s minimum).
+Precedents:
+
+- Zellij's 10 s threshold;
+- Warp's 30 s `long_running_threshold`, plus password-prompt notifications;
+- kitty's `notify_on_cmd_finish` (5 s minimum, from a mirror only).
+
 cmd without Clink has no exit code, so use a neutral pulse there.
 
 **D-012 / Q-042 (safe-command classification).**
 
 - An app-owned or overlay editor sees the full command line before the shell does. That is
   where AI-proposed commands are gated.
-- Fig's `isDangerous` option flag and the PowerShell AST (verbs such as `Remove-*`, `Set-*`
-  versus `Get-*`) are ready-made inputs for a classifier.
+- Fig's `isDangerous` flag is a hand-curated "don't auto-execute" hint on some options
+  (e.g. `rm -rf`, `git checkout -f`). The PowerShell AST, with verbs such as
+  `Remove-*`/`Set-*` versus `Get-*`, is another possible input to a classifier. Neither is a
+  complete safety classification.
 - navi `$ var:` generators and Fig `script` generators execute commands themselves, so they
   must go through the same policy.
 
@@ -613,8 +622,8 @@ cmd without Clink has no exit code, so use a neutral pulse there.
 **D-018 / D-011 (library sources).**
 
 - Ship **tldr-pages** (CC BY 4.0: attribution screen plus NOTICE), **navi cheats** (CC0) and
-  **Warp workflows** (Apache-2.0, flagging StackOverflow-derived entries) as importable
-  local data.
+  **Warp workflows** (Apache-2.0; check entries whose `source_url` points to StackOverflow)
+  as importable local data.
 - Avoid **cheat.sh** as a runtime service.
 - Keep each entry's source and licence label. D-018 already plans a source label per entry.
 
