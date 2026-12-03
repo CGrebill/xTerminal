@@ -1,7 +1,8 @@
 # Roadmap
 
-> **Draft proposal, not agreed.** Milestones are ordered so each one leaves a usable terminal and
-> de-risks the next. Which milestone counts as "v1" is open (Q-005).
+> **Provisionally accepted (2026-12-03).** Milestones are ordered so each one leaves a usable
+> terminal and de-risks the next. There's no fixed "1.0" milestone: the owner declares 1.0 when they
+> judge it good enough (D-033).
 
 ## M0: Spikes (prove the risky parts before building on them)
 - Avalonia 12 on `net11.0`: self-contained ReadyToRun publish; measure startup and memory

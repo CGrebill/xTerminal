@@ -422,3 +422,12 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     Plugins compile against it, not against app internals.
   - The plugin API is versioned. Breaking changes follow a documented policy.
   - Users are warned that plugins run with full trust.
+
+## D-033: Roadmap order and release definition
+- Date: 2026-12-03
+- Status: Provisional
+- Decision: Follow the milestone order in `roadmap.md` (M0 spikes → M1 terminal → M2 input
+  editor → M3 developer features → M4 AI → M5 extensibility and release). There's no
+  predefined 1.0 scope: the owner declares 1.0 when they judge the product good enough.
+- Consequences: Every milestone should end in a releasable, usable state, so that a release can
+  be cut at any milestone boundary.

@@ -35,7 +35,7 @@ As far as we know, Windows ML is Windows-only (to be verified by research). Opti
 - Is the model bundled or downloaded on demand? Is the AI optional or core?
 
 ### Q-005: Audience and v1 scope
-**Partly resolved:** public, open source, meant for others to use (D-006). Licence and v1 cut are still open.
+**Resolved:** public, open source, meant for others to use (D-006). GPL-3.0 (D-011). Milestone order and "1.0 when the owner says so" (D-033).
 Is this a personal tool, an open-source project or a product? What's the minimum v1 cut, and
 which notes are "later"?
 
@@ -94,6 +94,8 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 
 - Q-010: UI framework and renderer. **Resolved (D-013): Avalonia 12 + swappable grid renderer.**
 - Q-011: VT parser and emulation core: build, port or adopt?
+  Options: (a) adopt XTerm.NET, (b) adopt libghostty-vt, (c) write our own, (d) fork XTerm.NET into
+  the repo and own it. The owner asked why a library is needed at all; discussion in progress.
 - Q-012: Media pipeline for images and GIFs (video dropped, D-021).
 
 ## Round 3: feature details
@@ -131,5 +133,14 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
     into the owner's future IDE under different terms.
 - Q-035: **Resolved (D-028): no CLA.** Contributions: CLA or not? This affects whether the owner can later relicense the core
   for their IDE.
-- Q-033: Accessibility (screen readers, high contrast, font scaling).
+- Q-033: Accessibility. **Proposed default (awaiting owner):** screen-reader access to terminal text,
+  honour Windows "reduce motion" for pulses, a high-contrast theme.
+- Q-034 proposed defaults (awaiting owner):
+  - Clipboard reads by programs (OSC 52) are prompt-gated.
+  - Links open with Ctrl+click.
+  - The AI sees only the current tab unless shared.
+  - Input typed while echo is off (passwords) is never recorded.
+- Q-042 proposed default (awaiting owner): an editable built-in allowlist of read-only commands.
+  Destructive patterns always ask.
+- Q-033 (original): (screen readers, high contrast, font scaling).
 - Q-034: Security (escape-sequence injection, extension permissions, AI data stays local).

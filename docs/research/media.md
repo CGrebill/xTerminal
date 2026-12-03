@@ -37,7 +37,9 @@ Checked: 2026-12-03
   - feature queries (0.50.0+).
 
   Ghostty 1.4.0 (2026-10-27) says it now covers 100% of the published spec. Windows Terminal
-  closed Kitty graphics as "not planned" (#17309 → #8389).
+  has no Kitty graphics today. Its canonical issue #8389 was closed "won't fix" in 2020, but it's
+  open again. A pinned August 2026 maintainer comment says the team is "experimenting with
+  implementing support for this", and an `In-PR` label was added on 2026-11-03.
 - **If we adopt XTerm.NET (Q-011), most protocol work is already done.**
   - Its README documents decoding for Sixel, iTerm2, and Kitty (animation, composition,
     placeholders, z-index, chunking, zlib).
@@ -63,8 +65,10 @@ Checked: 2026-12-03
   - It's MIT, decodes PNG/JPEG/GIF/WebP through `SKCodec`, and has frame counts.
   - Avalonia 12.2.1 pins SkiaSharp >= 3.119.4. SkiaSharp 4.159.0 went stable only on 2026-12-02.
   - Its net10.0 assembly declares `IsTrimmable=True` and uses `LibraryImport`, per the nupkg.
-- **ImageSharp is legally usable but adds friction.** Under the Six Labors Split License, an open
-  source project gets Apache-2.0 terms, which are GPL-3.0-compatible. But 3.2.0+/4.0.0+ fail
+- **ImageSharp appears to qualify for its Apache-2.0 path but adds friction.** Under the Six
+  Labors Split License, software under an open source licence gets Apache-2.0 terms. Apache-2.0
+  code may go into GPLv3 projects. Whether a use-conditional grant like this counts as
+  GPL-compatible wasn't checked with any authority. Separately, 3.2.0+/4.0.0+ fail
   Release builds of any project that references it directly unless a licence key is present.
   Open-source projects can get assembly-scoped community keys. There's no need for it when Skia
   is already present.
@@ -76,7 +80,8 @@ Checked: 2026-12-03
     Feature Pack).
   - GirCore.Gst 0.8.1 (MIT bindings, pre-1.0).
 
-  All are GPL-3.0-compatible as code. FFmpeg builds with `--enable-nonfree` aren't
+  Per the FSF's GPL FAQ matrix, LGPL-2.1, LGPL-3 and GPLv2-or-later code may all be used by a
+  GPLv3 program. GPLv2-*only* code may not. FFmpeg builds with `--enable-nonfree` aren't
   redistributable, and codec patents are a separate risk.
 
 ## Findings
@@ -176,9 +181,20 @@ The changelog on the page reaches kitty 0.51.1 (2026-11-23).
     so its default and exact coverage are **not verified**.
   - The **xterm.js** image addon calls its Kitty support "WIP"/alpha.
     ([addon README](https://github.com/xtermjs/xterm.js/tree/master/addons/addon-image))
-  - **Windows Terminal: no.** [#17309](https://github.com/microsoft/terminal/issues/17309) was
-    closed as a duplicate of #8389 ("not planned", May 2024). The latest comment asking to
-    reconsider (January 2026) has no maintainer reply.
+  - **Windows Terminal: not yet, but now being explored.**
+    [#17309](https://github.com/microsoft/terminal/issues/17309) was closed in May 2024 as a
+    duplicate of [#8389](https://github.com/microsoft/terminal/issues/8389).
+    - #8389 was closed "won't fix" on 2020-11-24, with DHowett saying they'd "rather we not plan
+      support for a third graphics protocol when we don't even support one".
+    - j4james (2021) noted it would first need images to propagate over ConPTY.
+    - The issue is open again. On 2026-08-01 lhecker wrote "As we're experimenting with
+      implementing support for this", while calling the spec "incredibly complex". The comment
+      was pinned and the thread locked on 2026-08-31, and an `In-PR` label was added on
+      2026-11-03.
+    - No PR or release was confirmed, and the reopen event wasn't seen.
+
+    If Windows Terminal ships Kitty graphics, ConPTY will very likely need to pass APC. That
+    bears directly on §1.4. This is inference, not verified.
 
 #### 1.3 iTerm2 Inline Images Protocol (IIP)
 
@@ -201,7 +217,8 @@ The spec is at [iterm2.com/documentation-images.html](https://iterm2.com/documen
 - **Who supports it.**
   - iTerm2, WezTerm (`wezterm imgcat`, plus a `doNotMoveCursor=1` extension), VS Code/xterm.js
     (image addon: PNG, JPEG, GIF, QOI, WebP, AVIF; "No animation support"), Tabby, Warp, Bobcat
-    and mintty.
+    and mintty (OSC 1337 `File=` is listed in
+    [mintty's CtrlSeqs](https://github.com/mintty/mintty/wiki/CtrlSeqs)).
   - Konsole supports it per a KDE bug report.
   - Rio renders it at wrong sizes, per yazi.
 
@@ -252,9 +269,9 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
 | [chafa](https://github.com/hpjansson/chafa) | Sixel, Kitty, iTerm2, Unicode symbols | LGPL-3.0+ | 1.18.3 (2026-09-23, [NEWS](https://raw.githubusercontent.com/hpjansson/chafa/master/NEWS)) | Animated GIF. 1.18.1 added `--probe-mode`. It picks a protocol per terminal (e.g. Kitty for Ghostty and Warp) and size-corrects for Windows Terminal. |
 | [timg](https://github.com/hzeller/timg) | Kitty, iTerm2, Sixel, half/quarter blocks | GPL-2.0 | 1.6.3 (CMakeLists; release date shown only as "27 Sep", year not verified) | Plays **video** via libavcodec/libavformat and animated GIF. `TIMG_ALLOW_FRAME_SKIP` exists for slow links. |
 | [viu](https://github.com/atanunq/viu) | Kitty, iTerm2, half blocks; Sixel experimental | MIT | not verified | Animated GIF (loops; `-f` frame rate). |
-| [yazi](https://yazi-rs.github.io/docs/image-preview/) | Kitty placeholders, Kitty old, IIP, Sixel, chafa fallback | MIT | n/a | **Chooses the protocol from `$TERM`/`$TERM_PROGRAM` tables**, not queries. |
-| mpv `--vo=kitty/sixel/tct` | Kitty, Sixel (via libsixel), half blocks | LGPL/GPL (mpv) | master docs | Video in the terminal (see §2). |
-| `kitten icat` (kitty), `imgcat` (iTerm2/WezTerm) | Kitty / IIP | GPL-3.0 / GPL-2.0 (kitty / iTerm2) | n/a | Reference emitters for each protocol. |
+| [yazi](https://yazi-rs.github.io/docs/image-preview/) | Kitty placeholders, Kitty old, IIP, Sixel, chafa fallback | MIT ([LICENSE](https://raw.githubusercontent.com/sxyazi/yazi/main/LICENSE)) | n/a | Docs say it picks the protocol from `$TERM`, `$TERM_PROGRAM` and `$XDG_SESSION_TYPE` (whether it also probes isn't stated). |
+| mpv `--vo=kitty/sixel/tct` | Kitty, Sixel (via libsixel), half blocks | GPLv2+ by default; LGPLv2.1+ when built with `-Dgpl=false` ([Copyright](https://raw.githubusercontent.com/mpv-player/mpv/master/Copyright)) | master docs | Video in the terminal (see §2). |
+| `kitten icat` (kitty), `imgcat` (iTerm2/WezTerm) | Kitty / IIP | GPL-3.0 ([kitty LICENSE](https://raw.githubusercontent.com/kovidgoyal/kitty/master/LICENSE)) / GPL-2.0 ([iTerm2 LICENSE](https://raw.githubusercontent.com/gnachman/iTerm2/master/LICENSE)) | n/a | Reference emitters for each protocol. |
 
 #### 1.6 Implementation complexity (relative, for an engine we write or extend)
 
@@ -310,7 +327,7 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
 - **timg** decodes with libavcodec/libavformat and emits Kitty, iTerm2 or Sixel frames, with
   optional frame skipping to keep pace.
 - **Consequence.** With good Kitty/Sixel throughput, xTerminal shows terminal video from these
-  tools with no decoder of its own. Our engine (XTerm.NET) refuses shm, so mpv's fast path won't
+  tools with no decoder of its own. If XTerm.NET is adopted (Q-011), it refuses shm, so mpv's fast path won't
   apply; base64-in-band will be bandwidth-bound.
 
 ### 3. Background images, GIFs (and video)
@@ -371,8 +388,10 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
   - 3.0 modernised interop to function pointers and `LibraryImport`.
     ([3.0 notes](https://mono.github.io/SkiaSharp/docs/releases/3.0.0.html))
   - **The 3.119.4 nupkg's `net10.0/SkiaSharp.dll` carries `[AssemblyMetadata("IsTrimmable",
-    "True")]`** and references `LibraryImportAttribute` and `DisableRuntimeMarshalling`. I
-    inspected the package; NativeAOT itself was not tested.
+    "True")]`** and references `LibraryImportAttribute`. The Apple-platform DLLs also reference
+    `DisableRuntimeMarshalling`. I inspected the package
+    ([nupkg](https://api.nuget.org/v3-flatcontainer/skiasharp/3.119.4/skiasharp.3.119.4.nupkg));
+    NativeAOT itself was not tested.
   - `SKCodec` exposes `FrameCount` (0 for single-frame images). It "may require reading through
     the stream", so later decodes may need a rewind.
     ([API](https://learn.microsoft.com/en-us/dotnet/api/skiasharp.skcodec.framecount))
@@ -393,7 +412,8 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
     ([docs](https://docs.sixlabors.com/articles/imagesharp/))
   - Users hit this as a broken Dependabot upgrade (May 2026).
     ([discussion #3129](https://github.com/SixLabors/ImageSharp/discussions/3129))
-  - The nupkg's `build/SixLabors.ImageSharp.targets` runs `ValidateLicenseTask` before
+  - The nupkg's ([4.1.4](https://api.nuget.org/v3-flatcontainer/sixlabors.imagesharp/4.1.4/sixlabors.imagesharp.4.1.4.nupkg))
+    `build/SixLabors.ImageSharp.targets` runs `ValidateLicenseTask` before
     `CoreCompile`, with `ContinueOnError` only for Debug configurations. Release builds without a
     key fail. I inspected the package.
   - Its net8.0 DLL declares `IsTrimmable=True` (nupkg).
@@ -419,7 +439,9 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
     - `Bindings.DynamicallyLoaded` (lazy runtime loading),
     - `Bindings.DynamicallyLinked` (DllImport),
     - `Bindings.StaticallyLinked` (iOS).
-  - The main net8.0 DLL uses `Marshal.GetDelegateForFunctionPointer` (nupkg strings) and carries
+  - The main net8.0 DLL uses `Marshal.GetDelegateForFunctionPointer`
+    ([nupkg](https://api.nuget.org/v3-flatcontainer/ffmpeg.autogen/9.0.1.1/ffmpeg.autogen.9.0.1.1.nupkg)
+    strings) and carries
     no trimming/AOT metadata. **NativeAOT not verified.**
   - FFmpeg upstream's newest major is 9.1 "Gauss" (2026-11-20).
     ([download](https://ffmpeg.org/download.html))
@@ -429,14 +451,19 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
   - LGPL compliance: dynamic linking, ship the exact corresponding source and configure line,
     attribution, don't rename DLLs.
   - Patents (e.g. MPEG LA pools) are a separate risk, which FFmpeg explicitly can't clear.
-  - Under GPL-3.0 (D-011), both LGPL and GPL-2+-or-later builds are compatible. Nonfree builds
+  - Under GPL-3.0 (D-011), both LGPL and GPL-2+-or-later builds can be used. That follows the
+    FSF's [GPL FAQ compatibility matrix](https://www.gnu.org/licenses/gpl-faq.html#AllCompatibility):
+    a GPLv3 program may use LGPLv2.1, LGPLv3 and GPLv2-or-later libraries, but not GPLv2-only
+    ones. Apache-2.0 code may go into GPLv3 projects
+    ([Apache](https://www.apache.org/licenses/GPL-compatibility.html)). Nonfree builds
     aren't distributable.
 - **Sdcb.FFmpeg** 7.0.0 (2024-04-16), LGPL-3.0-only, about 69K downloads: stale.
   ([NuGet](https://www.nuget.org/packages/Sdcb.FFmpeg))
 - **LibVLCSharp** 3.10.2 (2026-10-13), LGPL-2.1+ (commercial licence also offered); 4.x previews
   are on feedz.io only.
   ([NuGet](https://www.nuget.org/packages/LibVLCSharp))
-  - Its **net10.0 DLL declares `IsAotCompatible=True` and `IsTrimmable=True`** (nupkg
+  - Its **net10.0 DLL declares `IsAotCompatible=True` and `IsTrimmable=True`**
+    ([nupkg](https://api.nuget.org/v3-flatcontainer/libvlcsharp/3.10.2/libvlcsharp.3.10.2.nupkg)
     inspection; not run).
   - Native `VideoLAN.LibVLC.Windows` 3.0.24 is 138.5 MB.
   - `LibVLCSharp.Avalonia` 3.10.2 needs Avalonia >= 11.3.13 and uses native control hosting.
@@ -472,7 +499,7 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
 | Option | Platforms (terminals) | Passes Windows ConPTY? | Licence / spec | Maturity / activity | Notes |
 | --- | --- | --- | --- | --- | --- |
 | **Sixel** | ~31 terminals incl. Windows Terminal 1.22+, iTerm2, WezTerm, Konsole, foot, mintty, VS Code; not kitty/Ghostty/Alacritty/Warp | Yes with bundled ConPTY (WT 1.22-era); inbox on older Windows strips it | DEC legacy; de facto spec (xterm, VT340 docs) | Stable, widely emitted (chafa, timg, mpv, yazi) | Paletted; no IDs or deletion; size in pixels; the only protocol Windows Terminal supports |
-| **Kitty graphics** | kitty, Ghostty (100% as of 1.4.0), Konsole (subset), WezTerm (partial, opt-in), iTerm2, Warp, xterm.js (alpha); **not** Windows Terminal | Conflicting reports (APC consumed vs. working); **spike needed** | Open spec on kitty's site | Very active (features through 0.50/0.51, 2026) | Richest: IDs, z-order, animation, placeholders, queries. Most work to implement. |
+| **Kitty graphics** | kitty, Ghostty (100% as of 1.4.0), Konsole (subset), WezTerm (partial, opt-in), iTerm2, Warp, xterm.js (alpha); **not** Windows Terminal yet (being explored, #8389 `In-PR`) | Conflicting reports (APC consumed vs. working); **spike needed** | Open spec on kitty's site | Very active (features through 0.50/0.51, 2026) | Richest: IDs, z-order, animation, placeholders, queries. Most work to implement. |
 | **iTerm2 IIP (OSC 1337)** | iTerm2, WezTerm, VS Code/xterm.js, Tabby, Warp, Bobcat, mintty, Konsole | "Mostly" yes (OSC) | Documented by iTerm2 only | Stable; multipart added in 3.5 | Simplest for tools; terminal needs a full decoder; `inline=0` means file download (security) |
 | Terminology `ESC }`, DomTerm OSC 72, TTYphoon | Single terminal each | Unknown | Bespoke | Niche | Not worth supporting |
 
@@ -480,7 +507,7 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
 
 | Option | Platforms | NativeAOT compatible? | Licence | Maturity / activity | Notes |
 | --- | --- | --- | --- | --- | --- |
-| **SkiaSharp 3.119.x** (via Avalonia) | Win/macOS/Linux (+mobile, wasm) | `IsTrimmable=True`, `LibraryImport` (nupkg); AOT not tested here | MIT (Skia BSD-3) | Very active; 4.159.0 stable 2026-12-02 | Already a dependency (D-013). PNG/JPEG/GIF/WebP; `SKCodec` multi-frame |
+| **SkiaSharp 3.119.x** (via Avalonia) | Win/macOS/Linux (+mobile, wasm) | `IsTrimmable=True`, `LibraryImport` (nupkg); AOT not tested here | MIT (Skia: BSD-style, [LICENSE](https://raw.githubusercontent.com/google/skia/main/LICENSE)) | Very active; 4.159.0 stable 2026-12-02 | Already a dependency (D-013). PNG/JPEG/GIF/WebP; `SKCodec` multi-frame |
 | SixLabors.ImageSharp 4.1.4 | Any .NET 8+ | `IsTrimmable=True` (nupkg); AOT not verified | Split License (Apache-2.0 for OSS) + **build-time key** | Very active (2026-11-24) | Pure managed, good GIF/WebP frames; key friction for forks and Release builds |
 | StbImageSharp 2.30.16 | Any | Not verified (pure managed, no deps) | Unlicense/MIT | 2026-08-08 | Minimal; GIF animation not verified |
 | Magick.NET 15.1.1 | Win/macOS/Linux | Not verified | Apache-2.0 | Active (2026-11-25) | 97 MB; overkill |
@@ -507,6 +534,9 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
    - XTWINOPS `CSI 14/16 t` and DA1 round trips,
    - Kitty `a=q` query replies.
 
+   Also watch microsoft/terminal #8389 (Kitty graphics "experimenting", `In-PR` since
+   2026-11-03). Windows Terminal shipping Kitty would likely bring APC passthrough to ConPTY,
+   which turns the Windows Kitty problem into a ConPTY-version requirement.
    If APC is consumed, options are:
    - (a) accept no Kitty for local Windows sessions,
    - (b) a ConPTY bypass for VT-native children (pwsh, WSL, ssh), as wintty proposes, with its
@@ -528,7 +558,7 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
      D-022 memory target.
 6. **Decoder choice: SkiaSharp, no new dependency.** Use the Skia that Avalonia pins (3.119.x) for
    iTerm2 payloads, PNG via Kitty, and background images and GIFs. Don't add ImageSharp: its
-   licence terms fit GPL-3.0 for us, but the build-time key adds contributor and fork friction for
+   licence terms appear to give us the Apache-2.0 path, but the build-time key adds contributor and fork friction for
    no gain. Verify that XTerm.NET's OSC 1337 path animates GIFs; if not, xTerminal decodes the
    GIF frames itself with `SKCodec`.
 7. **Background images and GIFs (R-014).** Model it on WezTerm's layer stack: image, gradient,
@@ -544,7 +574,9 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
    - Refuse Kitty file/temp/shm transmission (XTerm.NET already does).
    - Never honour OSC 1337 `inline=0` as a silent file download; prompt or disable it.
    - Strip image sequences from text sent to the AI and from saved scrollback, or cap them.
-9. **Licensing (D-011).** The image path (SkiaSharp MIT) has no copyleft obligations. If video is
+9. **Licensing (D-011).** The image path (SkiaSharp MIT, Skia BSD-style) only needs attribution
+   notices. Avoid GPLv2-*only* components (e.g. bundling timg or iTerm2 code), which the GPL FAQ
+   matrix marks incompatible with GPLv3. Running them as external tools is fine. If video is
    ever revived, prefer an LGPL FFmpeg build loaded dynamically, with source-offer duties, or
    LibVLC. Never use `--enable-nonfree`. Treat H.264/HEVC patents separately from copyright.
 
@@ -572,5 +604,11 @@ Programs on Windows write to a console, and ConPTY re-encodes what reaches our P
 - **Third-party compatibility tables:** a terminfo-dev Kitty table was found but discarded as
   internally inconsistent. arewesixelyet.com carries no last-updated date.
 - **Vivido** and its "Vivid Protocol": nothing verifiable beyond a tagline.
+- **ImageSharp licence fit:** whether the Six Labors Split License's use-conditional Apache-2.0
+  grant is GPL-3.0-compatible wasn't checked against the FSF or any other authority. Only
+  Apache-2.0 itself was.
+- **Windows Terminal Kitty work:** the `In-PR` label and the "experimenting" comment were seen.
+  The PR itself, its scope (and whether it includes ConPTY APC passthrough) and any release
+  target were not found.
 - **ImageSharp community keys:** how forks with different assembly names are handled isn't stated.
   This is moot if we don't adopt ImageSharp.
