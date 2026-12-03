@@ -133,14 +133,14 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
     into the owner's future IDE under different terms.
 - Q-035: **Resolved (D-028): no CLA.** Contributions: CLA or not? This affects whether the owner can later relicense the core
   for their IDE.
-- Q-033: Accessibility. **Proposed default (awaiting owner):** screen-reader access to terminal text,
+- Q-033: Accessibility. **Resolved (D-038):** screen-reader access to terminal text,
   honour Windows "reduce motion" for pulses, a high-contrast theme.
-- Q-034 proposed defaults (awaiting owner):
+- Q-034: **Resolved (D-038):**
   - Clipboard reads by programs (OSC 52) are prompt-gated.
   - Links open with Ctrl+click.
   - The AI sees only the current tab unless shared.
   - Input typed while echo is off (passwords) is never recorded.
-- Q-042 proposed default (awaiting owner): an editable built-in allowlist of read-only commands.
+- Q-042: **Resolved (D-038):** an editable built-in allowlist of read-only commands.
   Destructive patterns always ask.
 - Q-033 (original): (screen readers, high contrast, font scaling).
 - Q-034: Security (escape-sequence injection, extension permissions, AI data stays local).

@@ -23,7 +23,7 @@
 - Benchmark harness and VT conformance tests in CI.
 
 ## M2: Shell integration and the input editor
-- Automatic shell-integration injection: PowerShell 7 / Windows PowerShell first (D-037), then bash, zsh, fish, cmd.
+- Automatic shell-integration injection: PowerShell 7 first (D-037), then bash, zsh, fish, cmd.
 - Input editor (D-035): full app-owned editor at known prompts, overlay mode elsewhere, and
   passthrough for running programs. Standard keys, multi-line, syntax highlighting, completion
   engine (PowerShell `TabExpansion2` first; Carapace for bash/zsh/fish), ghost text.

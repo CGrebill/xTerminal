@@ -455,7 +455,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-035: Input editor layering: full editor at known prompts, overlay elsewhere
 - Date: 2026-12-03
-- Status: Provisional (refines D-002, based on `research/shell-integration.md`)
+- Status: Accepted (refines D-002, based on `research/shell-integration.md`)
 - Decision: Build the shared machinery once:
   - integration scripts,
   - the prompt state machine,
@@ -489,18 +489,39 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - The fork keeps XTerm.NET's MIT and upstream notices.
   - Our own engine can replace it later, piece by piece, behind the interface.
 
-## D-037: Shell support tiers (PowerShell first)
+## D-037: Shell support tiers (PowerShell 7 first)
 - Date: 2026-12-03
-- Status: Provisional
+- Status: Accepted
 - Supersedes: D-034.
 - Decision:
-  - **First-class** (full input editor, completion, highlighting, edge pulse): **PowerShell 7**,
-    and Windows PowerShell 5.1 where the same integration works.
+  - **First-class** (full input editor, completion, highlighting, edge pulse): **PowerShell 7**.
   - **Supported** (integration marks, edge pulse, overlay completions): bash (Git Bash, WSL),
     zsh, fish.
   - **Basic** (passthrough plus whatever marks we can get): cmd.
+  - **Not targeted:** Windows PowerShell 5.1. It runs like any program, but gets no integration
+    work (owner decision).
 - Rationale: PowerShell is the default modern shell on Windows (D-003). It has the best
   completion API (`TabExpansion2`, PSReadLine), and its parser can be used for syntax
   highlighting.
 - Consequences: Roadmap M2 does PowerShell first. Other shells keep the automatic integration
   injection described in `research/shell-integration.md`.
+
+## D-038: Security, privacy, accessibility and safe-command defaults
+- Date: 2026-12-03
+- Status: Accepted (owner accepted the proposed defaults)
+- Decision:
+  - **Safe commands (Q-042):** a built-in, user-editable allowlist of read-only commands
+    (e.g. `ls`/`Get-ChildItem`, `git status`, `git log`, `dotnet --info`). The AI runs these
+    without asking. Everything else asks. Destructive patterns (delete, force push, format,
+    registry edits, ...) always ask, even if allowlisted.
+  - **Security (Q-034):**
+    - Clipboard reads by programs (OSC 52 read) are prompt-gated.
+    - Hyperlinks open with Ctrl+click and show the target URI.
+    - The AI sees only the current tab unless the user shares more.
+    - Input typed while echo is off (passwords) is never recorded in history or AI context.
+    - Screen-content report sequences (DECRQCRA) are off by default.
+    - Kitty graphics file/shared-memory transmission is refused.
+  - **Accessibility (Q-033):**
+    - Screen readers can read the terminal text (custom automation peer).
+    - Pulses and animations honour Windows "reduce motion".
+    - A high-contrast theme ships built in.
