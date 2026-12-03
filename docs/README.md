@@ -13,7 +13,8 @@ Status: **Design phase.** No implementation work starts until the design is agre
 | [open-questions.md](open-questions.md) | Everything not yet decided, grouped by topic. |
 | [research/](research/) | Background findings on technologies (with sources and dates). |
 | [ideas/](ideas/) | Brainstorm lists, not yet committed scope. |
-| [roadmap.md](roadmap.md) | Milestone plan (provisionally accepted). |
+| [roadmap.md](roadmap.md) | Milestone plan (needs rework after D-044). |
+| [proposals/](proposals/) | Design proposals under discussion (e.g. the native command environment). |
 | [process.md](process.md) | Engineering process: CI, testing, releases, community files (accepted). |
 
 Architecture and component docs will be added once the foundational decisions

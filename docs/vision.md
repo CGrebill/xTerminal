@@ -4,15 +4,17 @@
 
 ## One-line pitch
 
-A fast, GPU-accelerated, good-looking terminal written in C#/.NET, with a built-in local AI
+A fast, good-looking command environment written in C#/.NET, where commands are C# code,, with a built-in local AI
 assistant, a searchable command library and first-class .NET/developer tooling integration.
 
 ## What it is
 
-A **terminal emulator** that hosts existing shells (PowerShell, bash, zsh, cmd, ...) through
-the OS pseudo-terminal (D-001). It has **its own input editor** (D-002), so completion,
-highlighting, the command library and AI work the same in every shell. It's
-**.NET-developer-centric** (D-007). Windows comes first (D-003).
+**Its own command environment, not a terminal emulator** (D-044). You type a command, C# code
+runs inside xTerminal, and you get a structured result drawn with real UI controls. There's no
+PTY, no escape-code emulation and no character grid. External programs are reached through
+native wrappers, captured child processes, or a hand-off to a separate console window
+(`proposals/native-command-environment.md`). It's **.NET-developer-centric** (D-007) and Windows
+comes first (D-003).
 
 ## Design pillars (from the notes)
 

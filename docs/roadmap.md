@@ -1,6 +1,10 @@
 # Roadmap
 
-> **Provisionally accepted (2026-12-03).** Milestones are ordered so each one leaves a usable
+> **Needs rework after D-044** (native command environment). M0–M2 below assume a terminal
+> emulator and are obsolete; M3–M5 mostly carry over. A new roadmap will follow the
+> architecture.
+>
+> **Previously provisionally accepted (2026-12-03).** Milestones are ordered so each one leaves a usable
 > terminal and de-risks the next. There's no fixed "1.0" milestone: the owner declares 1.0 when they
 > judge it good enough (D-033).
 

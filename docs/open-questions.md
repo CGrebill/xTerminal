@@ -1,5 +1,9 @@
 # Open questions
 
+> **D-044 changed the model:** xTerminal is now a native command environment, not a terminal
+> emulator. Questions about shells, PTYs and VT emulation below are obsolete. The live questions
+> for the new model are N-01..N-07 in `proposals/native-command-environment.md`.
+
 When a question is answered, record the outcome in `decisions.md` and mark the question
 **Resolved (D-xxx)** here. Questions are grouped by the round in which we plan to discuss them.
 

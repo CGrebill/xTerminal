@@ -22,7 +22,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-001: xTerminal is a terminal emulator, not a new shell
 - Date: 2026-12-03
-- Status: Provisional
+- Status: **Superseded by D-044** (no longer a terminal emulator hosting shells)
 - Context: The original notes mixed terminal and shell features. A new shell would mean a new
   command language that users must learn and that scripts don't target.
 - Options considered: (a) terminal emulator hosting existing shells, (b) a new shell, (c) both.
@@ -36,7 +36,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-002: xTerminal owns the input line (app-owned input editor)
 - Date: 2026-12-03
-- Status: Provisional
+- Status: **Superseded by D-044** (there is no external shell whose input line we own)
 - Context: Tab completion, syntax highlighting, the command library, AI suggestions and
   edge-pulse status all depend on who owns the line being typed (Q-002).
 - Options considered: shell-owned input, app-owned input editor (Warp-style), hybrid.
@@ -455,7 +455,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-035: Input editor layering: full editor at known prompts, overlay elsewhere
 - Date: 2026-12-03
-- Status: Accepted (refines D-002, based on `research/shell-integration.md`)
+- Status: **Superseded by D-044**
 - Decision: Build the shared machinery once:
   - integration scripts,
   - the prompt state machine,
@@ -475,7 +475,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-036: Terminal compatibility target and engine approach
 - Date: 2026-12-03
-- Status: **Engine approach superseded by D-043.** The compatibility target still stands.
+- Status: **Superseded by D-044** (D-043 had already replaced its engine approach)
 - Context: The owner doesn't specifically care about vim/htop/tmux/ssh. Everyday tools (dotnet,
   git's pager and editor, winget, Spectre.Console tools, AI CLIs) still rely on the common
   xterm feature set.
@@ -491,7 +491,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-037: Shell support tiers (PowerShell 7 first)
 - Date: 2026-12-03
-- Status: Accepted
+- Status: **Superseded by D-044** (no shells are hosted)
 - Supersedes: D-034.
 - Decision:
   - **First-class** (full input editor, completion, highlighting, edge pulse): **PowerShell 7**.
@@ -561,7 +561,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-043: Write our own terminal engine from day one
 - Date: 2026-12-03
-- Status: Accepted
+- Status: **Superseded by D-044** (no terminal engine at all)
 - Supersedes: the engine approach in D-036 (spike XTerm.NET vs. libghostty-vt, fork the winner).
   D-036's compatibility target (general xterm compatibility, rare features low priority) still
   stands as the long-term goal.
@@ -622,3 +622,38 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     throughput"; there's no bake-off.
   - Inline images (R-013) need our own implementations of three protocols, which is the largest
     Tier 3 item.
+
+## D-044: xTerminal is its own command environment: native C# commands, no terminal emulation
+- Date: 2026-12-03
+- Status: Accepted (direction); design details in `proposals/native-command-environment.md`
+  (Proposed)
+- Supersedes: D-001, D-002, D-035, D-036, D-037, D-043.
+- Context: The owner rejects the PTY/VT model: emulating a 1970s video terminal inside a window,
+  with decades of backwards-compatibility cruft.
+- Decision:
+  - xTerminal doesn't host shells and doesn't emulate a terminal. There is **no PTY/ConPTY, no
+    VT/ANSI emulator and no character-cell screen grid**.
+  - Typing a command (e.g. `Copy Folder ToHere`) runs **C# code inside xTerminal**.
+  - Commands return **structured results** (text, tables, file lists, images, progress,
+    errors, ...) that xTerminal renders natively with Avalonia.
+- Consequences:
+  - **Partly stale; to be revised with the new design:**
+    - D-013 (the grid renderer goes away; Avalonia stays),
+    - D-017 (the bell event),
+    - D-022 (output-flood and latency targets are redefined),
+    - D-024 (profiles were shell presets),
+    - D-026 (output decorations now mostly come from structured results),
+    - D-038 (VT-specific items: OSC 52, DECRQCRA, Kitty graphics),
+    - roadmap M0–M2,
+    - requirements R-011, R-013, R-019.
+  - **Gets simpler or stronger:**
+    - The command registry (D-016) becomes the command set.
+    - Plugins (D-032) and C# script commands (D-030 layer 4) are simply new commands.
+    - Completion comes from typed parameter metadata.
+    - AI safety classification (D-012, D-038) becomes per-command metadata.
+    - Images (R-013) are a result type.
+    - Edge pulse (D-017) comes from native command status.
+  - **The hard problem is external programs** (dotnet, git, npm, anything on PATH), which
+    D-009 and D-020 rely on. Options are in the proposal and research is in progress.
+  - Research on terminal internals (`terminal-core.md`, `shell-integration.md`, `media.md`) is
+    now background only.
