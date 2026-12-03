@@ -6,10 +6,12 @@ When a question is answered, record the outcome in `decisions.md` and mark the q
 ## Round 1: questions that shape the architecture
 
 ### Q-001: Terminal emulator or shell?
+**Resolved (D-001, provisional):** terminal emulator.
 Does xTerminal host existing shells (pwsh, bash, zsh, cmd) through a pseudo-terminal, like
 Windows Terminal, WezTerm or Ghostty? Or is it its own shell, or both?
 
 ### Q-002: Who owns the input line?
+**Resolved (D-002, provisional):** xTerminal owns it. Design details are in Q-040.
 Tab completion, syntax highlighting, the command library and edge-pulse status all depend
 on this.
 - **(a) Shell owns input.** A classic terminal. Completion and highlighting come from the shell
@@ -21,9 +23,11 @@ on this.
 - **(c) Hybrid.** Shell owns input by default; an app-owned editor or overlay is optional.
 
 ### Q-003: Which platforms, and in what order?
+**Resolved (D-003, provisional):** Windows first. Order of macOS/Linux is TBD.
 Windows, macOS, Linux (X11 and/or Wayland)? Which is primary for v1?
 
 ### Q-004: AI assistant runtime vs. cross-platform
+**Partly resolved:** the AI is core (D-004). The runtime is still open; it's being compared in `research/ai-runtime.md`.
 As far as we know, Windows ML is Windows-only (to be verified by research). Options:
 - The AI is Windows-only at first.
 - The AI sits behind a backend abstraction: Windows ML on Windows, another runtime
@@ -31,10 +35,12 @@ As far as we know, Windows ML is Windows-only (to be verified by research). Opti
 - Is the model bundled or downloaded on demand? Is the AI optional or core?
 
 ### Q-005: Audience and v1 scope
+**Partly resolved:** public, open source, meant for others to use (D-006). Licence and v1 cut are still open.
 Is this a personal tool, an open-source project or a product? What's the minimum v1 cut, and
 which notes are "later"?
 
 ### Q-006: Extension model (decides R2R vs. NativeAOT)
+**Partly resolved:** ReadyToRun (D-005, provisional). The extension mechanism itself is still open.
 NativeAOT generally can't load .NET plugin assemblies at runtime (to be verified). Options:
 - In-process .NET plugins → points to R2R/JIT.
 - Out-of-process extensions (separate executables over JSON-RPC/stdio) → NativeAOT-compatible,
@@ -43,9 +49,20 @@ NativeAOT generally can't load .NET plugin assemblies at runtime (to be verified
 - What are "custom commands"? Aliases and snippets, scripts, or full plugins?
 
 ### Q-007: What do ".NET integration" and "IDE integration" mean concretely?
+**Resolved (D-007, provisional):** deep .NET integration now; no IDE integration yet, but keep the code embeddable. Feature ranking is Q-041.
 For example: awareness of the `dotnet` CLI (clickable build errors, test results), a C# REPL
 or scripting, embedding xTerminal as a control inside VS, Rider or VS Code, or exposing a
 library that other .NET apps can host?
+
+### Q-040: Input editor design
+- How do we detect "at a prompt" vs. "a program is running" reliably for each shell?
+- Completion sources and their priority: shell-native queries (e.g. PowerShell `TabExpansion2`,
+  bash `compgen`), completion specs, file system, history, AI.
+- Multi-line editing, vi/emacs keybindings, and how it hands the line to the shell (paste vs. keys).
+- What happens inside ssh sessions and nested shells?
+
+### Q-041: Which .NET integration features matter most?
+Rank the ideas in `ideas/dotnet-integration.md`.
 
 ## Round 2: technology choices (after Round 1 and research)
 

@@ -7,11 +7,12 @@
 A fast, GPU-accelerated, good-looking terminal written in C#/.NET, with a built-in local AI
 assistant, a searchable command library and first-class .NET/developer tooling integration.
 
-## What it is _(assumed)_
+## What it is
 
 A **terminal emulator** that hosts existing shells (PowerShell, bash, zsh, cmd, ...) through
-the OS pseudo-terminal, adding a modern UI and developer features on top. It is
-_not_ (assumed) a new shell language. See Q-001.
+the OS pseudo-terminal (D-001). It has **its own input editor** (D-002), so completion,
+highlighting, the command library and AI work the same in every shell. It's
+**.NET-developer-centric** (D-007). Windows comes first (D-003).
 
 ## Design pillars (from the notes)
 
@@ -24,7 +25,8 @@ _not_ (assumed) a new shell language. See Q-001.
 
 ## Audience
 
-TBD (Q-005). Personal tool, open-source project, or product?
+Public, open-source project (D-006). The primary user is a .NET developer on Windows, and the
+owner is the first user. Broader audience to be defined.
 
 ## Non-goals
 

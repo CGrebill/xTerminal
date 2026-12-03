@@ -18,4 +18,85 @@ Entries are append-only. To change a decision, add a new entry that supersedes t
 
 ---
 
-_No decisions recorded yet._
+Status values: **Provisional** (owner is leaning this way, open to revisit) and **Accepted** (settled).
+
+## D-001: xTerminal is a terminal emulator, not a new shell
+- Date: 2026-12-03
+- Status: Provisional
+- Context: The original notes mixed terminal and shell features. A new shell would mean a new
+  command language that users must learn and that scripts don't target.
+- Options considered: (a) terminal emulator hosting existing shells, (b) a new shell, (c) both.
+- Decision: (a). xTerminal hosts existing shells (pwsh, cmd, bash, zsh, ...) through the OS
+  pseudo-terminal. Shell-like conveniences (completion, highlighting, AI help) come from
+  xTerminal's own input editor (D-002) instead of a new shell language.
+- Rationale: The app-owned input editor delivers most of what a custom shell would offer
+  without asking users to switch shells. A C# REPL/scripting session type remains possible
+  later as an additional *session type*, not a replacement shell.
+- Consequences: Needs PTY hosting (ConPTY on Windows) and a full VT emulator.
+
+## D-002: xTerminal owns the input line (app-owned input editor)
+- Date: 2026-12-03
+- Status: Provisional
+- Context: Tab completion, syntax highlighting, the command library, AI suggestions and
+  edge-pulse status all depend on who owns the line being typed (Q-002).
+- Options considered: shell-owned input, app-owned input editor (Warp-style), hybrid.
+- Decision: App-owned input editor.
+- Rationale: Enables consistent completion, highlighting, AI and library insertion across
+  every shell.
+- Consequences:
+  - Requires reliable shell integration (prompt/command/exit-code marks, cwd reporting) for each
+    supported shell, injected automatically.
+  - Requires a **passthrough mode**: whenever a program is running (vim, htop, ssh, a REPL, a
+    password prompt), keystrokes go straight to the PTY. We must detect when we're "at a prompt".
+  - Needs a completion engine with multiple sources (shell queries, completion specs, file
+    system, history, AI).
+  - Remote shells (ssh) without integration fall back to classic passthrough behaviour.
+  - Exact design is still open (see Q-040).
+
+## D-003: Windows is the first platform; architecture stays cross-platform
+- Date: 2026-12-03
+- Status: Provisional
+- Decision: Windows ships first. Platform-specific pieces (PTY, window effects, AI runtime,
+  media decoding) sit behind interfaces so macOS/Linux can follow.
+- Consequences: Platform-specific dependencies are allowed only behind an abstraction.
+
+## D-004: The AI assistant is a core feature
+- Date: 2026-12-03
+- Status: Provisional
+- Context: The owner wants deep integration: the AI sees terminal context and acts inside the app.
+- Decision: The AI is a first-class subsystem with access to terminal context (with user control).
+  The inference runtime is a separate decision (Q-004) and sits behind a backend interface.
+- Consequences: The app must still work when no model is installed or hardware is too weak
+  (graceful degradation), because model downloads are large.
+
+## D-005: ReadyToRun (with JIT available), not NativeAOT
+- Date: 2026-12-03
+- Status: Provisional
+- Options considered: NativeAOT (fastest startup, smallest memory, no runtime code loading),
+  ReadyToRun (precompiled for fast startup, JIT still available).
+- Decision: ReadyToRun.
+- Rationale: Keeps runtime loading of .NET extension assemblies and Roslyn-based C# scripting
+  possible, which fits the .NET-centric goals (D-007).
+- Consequences: Startup and memory are somewhat worse than NativeAOT (to quantify via research
+  and benchmarks). Libraries should stay trim/AOT-friendly where cheap, to keep NativeAOT open for
+  sub-components.
+
+## D-006: Public repository, open source
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: The repo and code are public, with the goal of other people using xTerminal.
+- Open: licence (Q-032), governance and contribution model.
+- Consequences: Every dependency's licence must be compatible with the chosen licence and with
+  redistribution (e.g. FFmpeg LGPL/GPL builds, model licence terms if a model is bundled).
+
+## D-007: Deep .NET integration now; leave the door open for IDE embedding later
+- Date: 2026-12-03
+- Status: Provisional
+- Context: The owner codes in .NET and plans to build an IDE later that may host xTerminal.
+- Decision: Make xTerminal as .NET-aware as possible (see `ideas/dotnet-integration.md`).
+  Don't integrate with any IDE now, but structure the code so it can be embedded later:
+  - the terminal core (PTY + VT emulation + buffer) is a UI-independent library,
+  - the terminal view is a reusable control,
+  - the app exposes a control API (e.g. JSON-RPC over named pipe) so an external program can
+    open tabs, run commands and read output.
+
