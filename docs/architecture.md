@@ -1276,40 +1276,73 @@ flowchart TB
 
 | Element | Design | Status |
 | --- | --- | --- |
-| Everything is a panel | Session, AI chat, command library, command index (`Show Commands`), file tree, git changes, git history, .NET project, errors, tests, notifications, settings, edit panel. The session panel is not privileged: a layout may omit it or hold several. | Decided (D-055) |
-| Contract | `IPanel { Id; Title; Icon; DefaultPlacement; CreateView(IPanelContext); SaveState(); RestoreState(state) }`. Plugins use the same contract (D-015, D-032). | Decided (D-015) |
-| Live views | Most panels are **a read-only command plus refresh triggers** (Manual, Here changed, files changed under Here, command X finished, interval), shown with the normal views and actions. Clicking a file in the git panel behaves exactly like clicking it in a block. Any block can be opened as a live panel (`Show as Panel`). Custom `IPanel`s only where a command can't express it: session, AI chat, settings, edit panel. | Proposed - needs owner decision (AQ-36) |
-| Panel ↔ session binding | A live panel follows the last-focused session (its Here) unless pinned to one session. | Proposed - needs owner decision (AQ-36) |
+| Everything is a panel | The 16 panels of `panels.md` (table below). The Console is not privileged: a layout may omit it or hold several (D-055). The command palette is an overlay, not a panel. | Decided (D-055, D-057, D-059, D-061) |
+| Contract | `IPanel { Id; Title; Icon; Description; Instances (One \| Many \| PerKey); DefaultPlacement; CreateView(IPanelContext); SaveState(); RestoreState(state) }`. Its actions are registry commands. Plugins use the same contract (D-032). | Decided (D-015: one contract, open to extensions); members Proposed - needs owner decision (AQ-36) |
+| Live views | Most panels are **a read-only command plus refresh triggers** (Manual, Here changed, change-feed event under a root, command X finished, interval), shown with the normal views and actions. Clicking a file in the Git panel behaves exactly like clicking it in a block. Any block whose command is effective-ReadOnly can be opened as a live panel (`Show as Panel`); the action is disabled otherwise. Custom `IPanel`s only where a command can't express it: Console, AI Chat, Settings, Editor, Docs. | Proposed - needs owner decision (AQ-36) |
+| Live-view runs | Run with `Invoker.LiveView` into a transient result buffer: no block, no history entry, no pulse or announcement, never `Last`, not in Activity. | Proposed - needs owner decision (AQ-36) |
+| Change triggers | All from the change feed (M11): one debounced, ref-counted watcher per root that ignores `.git\index.lock`, `.git\objects`, `bin` and `obj`. On a watcher overflow it does one full refresh; on network drives it polls; on very large trees it falls back to manual refresh with a notice. | Proposed - needs owner decision (AQ-36) |
+| Instance identity | `PerKey` panels have a key: `git:{RepoRoot}`, `dotnet:{SolutionPath}`, `files:{Folder}`. A panel follows the target Console only while its key still matches; otherwise the matching instance is opened or focused. A panel can be pinned to a Console or a key. | Proposed - needs owner decision (AQ-36) |
+| Focus tracker and target Console | One focus tracker in Core records the last-focused panel, Console and result view, so commands, `Selection` and `Here` resolve the same way in both hosts. Every invocation that isn't typed in a Console runs in the **target Console**: the last-focused Console, or the one a panel is pinned to. An AI turn fixes its target Console when the turn starts. With no Console in the layout, see 5.1 (AQ-55). | Decided (D-055: palette acts on the last-focused panel); tracker Proposed - needs owner decision (AQ-37) |
 | Layouts | Saved and named; switching mode or layout keeps every panel's state, including running commands (state lives in Core). | Decided (D-055) |
-| Classic look | The default Tiled layout: one session panel with a side panel (the mock-up). | Decided (D-055) |
-| HUD windows | Per panel: always on top, opacity, snap to screen edges and to each other, per-monitor placement; a global hotkey shows or hides the whole HUD. | Decided (D-055) |
-| HUD rendering (D-055 leaves it open) | HUD windows use Glass rendering (composition mode with desktop blur) when Glass is on, and tint-only transparency with the low-latency swap chain when Performance is on. Typing latency targets apply to Performance. | Proposed - needs owner decision (AQ-37) |
-| HUD focus and palette | The palette opens on the monitor under the cursor and acts on the last-focused panel (D-055). A single focus tracker in Core records the last-focused panel and session, so commands, `Selection` and `Here` resolve the same way in both hosts. | Decided (D-055); tracker Proposed - needs owner decision (AQ-37) |
-| HUD taskbar and tray | One taskbar entry (for the most recently focused HUD window, owner-grouped), plus a tray icon with Show/Hide HUD, Switch Layout, Switch to Tiled and Exit. | Proposed - needs owner decision (AQ-37) |
+| Classic look | The default Tiled layout: one Console with a side panel (the mock-up). | Decided (D-055) |
+| HUD windows | One borderless top-level window per panel: **always on top by default** (D-057), opacity, snap to screen edges and to each other, per-monitor placement. | Decided (D-055, D-057) |
+| HUD hotkey | **Ctrl+`** shows or hides the whole HUD (D-057). Registered through `IGlobalHotkey` only while HUD mode is on. If another app already holds it, a notification says so and offers "Change hotkey" (a normal setting). | Decided (D-057) for the key; registration and conflicts Proposed - needs owner decision (AQ-68) |
+| HUD tray | HUD mode lives in a **tray icon, no taskbar button** (D-057). Tray menu: Show/Hide HUD, Switch Layout, Switch to Tiled, Exit. The tray icon also carries an attention state (6.6). | Decided (D-057); menu Proposed - needs owner decision (AQ-37) |
+| HUD rendering | HUD windows always use the composition rendering mode: tint-only see-through in Performance, desktop blur in Glass. Whether that mode is per process or per window, and its latency cost, are measured by spike S-08 before this is settled. | Proposed - needs owner decision (AQ-37) |
+| Status items in HUD | Shown in the Activity panel header; there is no separate status panel. | Proposed - needs owner decision (AQ-37) |
+| Monitors and DPI | Each floating and HUD rectangle is stored relative to its monitor (device id plus work-area-relative DIPs), keyed by a fingerprint of the monitor configuration; on restore it is clamped to the visible work area. `Gather Panels` brings every window to the current monitor. `Focus Panel <name>` and a panel switcher (Ctrl+Tab style) reach HUD panels without a mouse, since tool windows don't appear in Alt+Tab. Remote and software-rendered sessions default to Performance with tint and CPU inference, with a message. | Proposed - needs owner decision (AQ-37) |
 
-Panels from D-015, realised:
+Panels (`panels.md`), realised:
 
-| Panel | Realised as | Trigger |
-| --- | --- | --- |
-| AI chat (per session) | Custom panel | n/a |
-| Command library | `Show Library` with a search box | Library changed |
-| Git changes | `Show Changes` (Stage/Unstage/Discard actions) | Files changed under the repo / git command finished |
-| Git history | `Show History` with the commit-graph view | Git command finished |
-| File tree | `Show Folder Tree Here` | Here changed / files changed |
-| .NET project | `Show Project` (TFMs, SDK, quick actions Build, Run, Test, Watch, Publish, Clean as commands) | Here changed / project file changed |
-| Build errors | `Show Problems` (diagnostics from the last build in the session) | `Build Project` finished |
-| Test results | `Show Test Results` | `Run Tests` progress and finish |
-| Notification history | `Show Notifications` (status-stream log) | Status event |
+| Panel | Realised as | Trigger | Instances |
+| --- | --- | --- | --- |
+| Console | Custom panel over a session (6.1) | n/a | Many |
+| AI Chat | Custom panel over the conversation store (8.5) | n/a | One (D-058) |
+| Command Index | Tabs: All Commands = `Show Commands`; My Library = `Show Library` with a search box and import/export (6.4) | Registry or library changed | One (D-057) |
+| Files | `Show Folder Tree` for the target Console's Here or a pinned folder | Here changed / change feed | PerKey (`files:`) |
+| Git | Tabs over `Show Changes` (Stage/Unstage/Discard actions, commit message, Save Changes), `Show Commit History` (graph view), `Show Branches`, `Show Stashes` | Change feed under the repo (debounced) / git command finished | PerKey (`git:`), one per repository |
+| .NET Project | `Show Project` (TFMs, SDK, projects and references, quick actions Build, Run, Test, Publish, Clean as commands) | Here changed / project file changed | PerKey (`dotnet:`), one per solution |
+| Problems | `Show Problems`: diagnostics from **all** builds, grouped by build, newest first; "Ask AI to fix" is `Explain` on a `Diagnostic` | `Build Project` finished | One |
+| Test Results | `Show Test Results` (tree or table, re-run failed) | `Run Tests` progress and finish | One |
+| Notifications | `Show Notifications`: the log of user-visible status events (6.6) | Status event | One |
+| Settings | Custom panel generated from the settings registry; includes the model manager, plugins, themes, layouts, keybindings and aliases | n/a | One |
+| Editor | Custom panel of the Editor module (`IEditorService`, 7.7) | n/a | Many |
+| Diff | Hosts a `DiffDocument` from Git, actions or the AI ("Show the change") | n/a | Many |
+| Activity | `Show Activity` over the activity feed (M6): running, awaiting approval, needs input and recently finished commands across all Consoles, with progress, Stop and "go to block" | Activity feed | One (D-059) |
+| System Monitor | `Show Resource Usage` (`SeriesPoint` items, chart view, top processes) over `IResourceSampler`; "pop out this graph" opens a single-metric instance | Interval | Many |
+| System Info | `Show System Info` (`PropertiesItem`s) over `ISystemInfoSource` | Manual | One |
+| Docs | Custom panel over the docs index (D-061): search, rendered pages, "Try it" puts an example into the target Console's input; opened by F1 and `Help` | n/a | One |
 
-### 6.6 Status bar and edge pulse (D-017)
+Panels and commands share one data source (D-059): the panel is the live view of the command, so
+the AI and scripts get the same data from `Show Activity`, `Show Resource Usage` and
+`Show System Info`.
+
+### 6.6 Status bar, attention and edge pulse (D-017)
 
 | Item | Design | Status |
 | --- | --- | --- |
-| Status items | Contributed by modules (`IStatusItem`): Here, git branch with ahead/behind and dirty count (from the same porcelain query as `Show Changes`), .NET project/TFM/SDK, running-command count (opens the running tray), AI state (not set up / loading / ready). In HUD mode they live in a status panel. | Decided (D-020, D-009) |
-| Pulse source | The pulse service subscribes to the status stream (M7) and applies settings rules. Extensions raise their own events (`IPulseSource`, `pulse/raise`). Every pulse is logged to notification history. | Decided (D-017) |
+| Status items | Contributed by modules (`IStatusItem`). Git branch with ahead/behind and dirty count (from the same porcelain query as `Show Changes`) and .NET project/TFM/SDK are Decided; Here, the running-command count (opens Activity) and AI state (not set up / loading / ready / working) are Proposed. In HUD mode they show in the Activity panel header. | Decided (D-020, D-009) for git and .NET items; rest Proposed - needs owner decision (AQ-37) |
+| One attention model | Every M8 prompt (approve, confirm, choose, text, secret, stdin, askpass, editor) raises `StatusEvent.AttentionNeeded(kind, blockId, invoker)` and later `AttentionResolved`. A **notification** is any status event marked user-visible, logged to the Notifications panel. A **pulse** is the optional visual of a notification. | Proposed - needs owner decision (AQ-38) |
+| Pulse source | The pulse service subscribes to the status stream (M7) and applies settings rules. Extensions raise their own events (`IPulseSource`, `pulse/raise`). | Decided (D-017) |
 | Pulse configuration | Per event: enable, colour, scope (window edge, panel edge, both; in HUD mode the panel's own window edge), once or until acknowledged ("breathing", D-054). Reduce motion honoured (D-038). Drawn as a composition overlay, never on the typing path. | Decided (D-017, D-054) |
-| Events | Success (green), failure (red), long command finished while its session isn't visible (amber, 10 s), AI needs approval (blue per D-017; DL-09 may move it away from cyan), and the former bell slot (purple) | Decided (D-017); bell slot and approval hue Proposed - needs owner decision (AQ-38) |
-| Default conditions | Success pulses only for runs ≥ 3 s or when the session isn't focused (otherwise `Navigate` would flash green constantly); failures always except bind errors. | Proposed - needs owner decision (AQ-38) |
+| Events | Success (green), failure (red), long command finished while its Console isn't visible (amber), AI needs approval (blue per D-017; DL-09 may move it away from cyan), and the former bell slot (purple) | Decided (D-017); thresholds, bell slot and hues Proposed - needs owner decision (AQ-38) |
+| Default conditions | Success pulses only for runs ≥ 3 s or when the Console isn't focused (otherwise `Navigate` would flash green constantly); failures always except bind errors; "long" = 10 s. | Proposed - needs owner decision (AQ-38) |
+| When no window is visible | HUD hidden by the hotkey, or the Tiled window minimised or behind another app: pulses reach nobody. Candidate sinks on the same status stream: taskbar flash (`FlashWindowEx`) in Tiled mode, tray-icon state and badge in HUD mode, optional Windows toasts for configured events (approval always happens in the app). | Proposed - needs owner decision (AQ-69) |
+
+**One mapping from state to every surface** (design-language.md: the rail and the pulse share
+meanings). Status: Proposed - needs owner decision (AQ-38).
+
+| Block state or event | Rail colour | Pulse event | Announcer | RPC `block/event` |
+| --- | --- | --- | --- | --- |
+| Running | Accent (animated) | none | "*command* started" (verbose only) | `stateChanged: running` |
+| AwaitingApproval (AI, RPC, MCP, extension) | Approval hue | AI needs approval | "*command* needs approval" | `attentionNeeded: approval` |
+| AwaitingApproval (the user's own Destructive confirm) | Approval hue | none: the user is looking at it | "Confirm *command*" | `attentionNeeded: confirm` |
+| NeedsInput (stdin, askpass, editor, prompt) | Approval hue | Needs input (colour per AQ-38) | "*command* needs input" | `attentionNeeded: input` |
+| Succeeded | Green | Success (default conditions) | "*command* finished" | `stateChanged: succeeded` |
+| Warnings | Warning colour (AQ-38) | Success rule | "*command* finished with warnings" | `stateChanged: warnings` |
+| Failed | Red | Failure | "*command* failed, *summary*" | `stateChanged: failed` |
+| Finished while its Console was hidden | As its final state | Background finished (amber) | As its final state | as above |
+| Cancelled, Abandoned, Denied, Previewed, Interrupted | Grey | none | "*command* *state*" | `stateChanged: …` |
 
 ### 6.7 Themes, fonts, Performance and Glass
 
@@ -1320,14 +1353,15 @@ Panels from D-015, realised:
 | Scheme import | Windows Terminal and iTerm2 schemes map their 16 colours onto syntax, diff and status tokens. | Decided (D-025) |
 | Fonts | Inter (chrome, headers, messages, prose, most table text); JetBrains Mono (input editor, code, diffs, captured text, path and numeric/id columns). Nerd Font glyphs via fallback. OFL texts ship. | Decided (D-025); placement Proposed - needs owner decision (AQ-39) |
 | Icons | Fluent UI System Icons (MIT) | Decided (D-054) |
-| Performance vs Glass | Performance (default): low-latency swap chain, tint, no desktop blur. Glass: composition mode with Mica → Acrylic → tint → opaque fallback. Floating surfaces (palette, popups, floating tiles) use Avalonia 12.2's in-app backdrop blur in both modes, with a minimum tint behind text (D-054 legibility safeguard). | Decided (D-014, D-054) |
+| Performance vs Glass | Performance (default): lowest latency, no desktop blur. Glass: composition mode with Mica → Acrylic → tint → opaque fallback. Floating surfaces (palette, popups, floating tiles) use Avalonia 12.2's in-app backdrop blur in both modes, with a minimum tint behind text (D-054 legibility safeguard). | Decided (D-014, D-054) |
+| How Performance is rendered | Avalonia's low-latency swap chain is documented as not offering the transparency of the composition mode (ui-rendering.md), and the composition mode may be fixed per process at startup. Until spike S-08 answers both, Tiled Performance is an **opaque, tinted** window on the low-latency swap chain, and anything see-through (HUD, Glass) uses the composition mode. If the mode is per process, the options are in AQ-37. In-app backdrop blur over Mica windows is also unverified (S-08). | Proposed - needs owner decision (AQ-37) |
 | Motion | Expressive block state changes and breathing pulse; never on the typing path; reduce motion → minimal | Decided (D-054) |
 | Background images and GIFs (R-014) | A theme layer (image, opacity, fit). SkiaSharp decode, frames streamed and downscaled, plays only while focused with an FPS cap; first frame only in Performance mode if measurements show an input-latency cost. | Decided (D-021); fallback Proposed - needs owner decision (AQ-44) |
 | Zoom | Ctrl+= / Ctrl+- scale all text | Proposed - needs owner decision (AQ-44) |
 
 ### 6.8 First run
 
-No wizard. The first session opens in the home folder (or the folder from "Open xTerminal here")
+No wizard. The first Console opens in the home folder (or the folder from "Open xTerminal here")
 and shows a `Show Welcome` block: three or four commands suited to Here (each fills the input;
 nothing runs without Enter), "type what you already know" (`ls`, `cd`, `git status` work and teach),
 a "Set up the assistant" card (size about 3.1-3.35 GB, RAM estimate, "runs locally") that runs
@@ -1340,9 +1374,9 @@ decision (AQ-53).
 ## 7. External programs
 
 D-046's order: native wrappers first; programs without a wrapper run captured; programs that need a
-real console open in a separate console window. **None of these is a terminal.** The captured route
-reads bytes from pipes and turns them into text lines; the console route hands the program to
-Windows' own console host, outside xTerminal (D-044).
+real console open in a **separate window**. **None of these is a terminal.** The captured route
+reads bytes from pipes and turns them into text lines; the separate-window route hands the program
+to Windows' own console host, outside xTerminal (D-044).
 
 ### 7.1 Three routes, one decision function
 
@@ -1352,42 +1386,47 @@ flowchart TB
     W -->|yes| M["Query / changing runs in machine formats<br/>(porcelain v2 -z, MSBuild logger, MTP JSON-RPC, --format json)"]
     W -->|"no: Run program"| P{"Program profile: mode"}
     P -->|"captured (default)"| C["Captured: pipes, hidden per-child console,<br/>text pipeline, stdin line in the block"]
-    P -->|console| K["Console window: real console shown by the<br/>default terminal; exit code recorded"]
-    C -->|"block action: Re-run in console window"| K
+    P -->|separate| K["Separate window: real console shown by the<br/>default terminal application; exit code recorded"]
+    C -->|"block action: Re-run in separate window"| K
 ```
 
 | Route | Used by | stdout / stderr | stdin | Status |
 | --- | --- | --- | --- | --- |
 | Machine | Wrappers | Raw bytes to parsers | Closed | Decided (D-046) |
 | Captured | `Run <program>`, `Run Project`, unknown programs | Decoded, normalised `TextOutput`, tagged Out/Err | Line box in the block | Decided (D-046) |
-| Console window | Profile `mode: console`, `InConsoleWindow`, block action, `Open Console` | Not captured | The real console | Decided (D-046); details Proposed - needs owner decision (AQ-22) |
+| Separate window | Profile `mode: separate`, `InSeparateWindow`, block action, `Open Separate Window` (plain console in Here) | Not captured | The real console | Decided (D-046); names and details Proposed - needs owner decision (AQ-22) |
 
-### 7.2 Process runner contract (in `Extensibility`; Windows implementation in `Processes`)
+### 7.2 Process runner contract
 
-Status: Decided (D-046: captured fallback and console window); contract Proposed - needs owner decision (AQ-20).
+The contract is in `Extensibility`; the OS-neutral layer (output text pipeline, profiles,
+environment composition) is in Core; the Windows launcher (`CreateNoWindow`, job objects,
+ctrl-signal) is in `Platform.Windows` behind `IProcessLauncher` (2.5, D-060).
+Status: Decided (D-046: captured fallback and separate window); contract Proposed - needs owner
+decision (AQ-20).
 
 ```csharp
 public sealed record ProcessSpec(
     string Program, IReadOnlyList<string> Arguments,          // ArgumentList, never a joined string
     FolderPath WorkingFolder,
-    IReadOnlyDictionary<string, string?>? Environment = null, // on top of session overlay + profile
-    Encoding? Encoding = null, bool AllowInput = false, string? Purpose = null);
+    IReadOnlyDictionary<string, string?>? Environment = null, // on top of base + session overlay + profile
+    Encoding? Encoding = null,                                // stdout, stderr and stdin
+    bool AllowInput = false, string? Purpose = null);
 
 public interface IProcessRunner
 {
     ValueTask<MachineRun> QueryAsync(ProcessSpec spec, CancellationToken ct);       // read-only; runs in Preview too
     IRunningProcess StartCaptured(ProcessSpec spec, CancellationToken ct);         // text pipeline; via Effects when changing
-    ValueTask<ProcessExit> RunInConsoleWindowAsync(ProcessSpec spec, CancellationToken ct);
+    ValueTask<ProcessExit> RunInSeparateWindowAsync(ProcessSpec spec, CancellationToken ct);
 }
 
 public interface IRunningProcess : IAsyncDisposable
 {
     IAsyncEnumerable<OutputChunk> Output { get; }      // normalised text events, tagged Stdout/Stderr
     PipeReader RawStandardOutput { get; }              // for wrappers that parse bytes
-    ValueTask WriteLineAsync(string line, bool secret = false);
+    ValueTask WriteLineAsync(string line, bool secret = false);   // newline from the profile
     ValueTask CloseInputAsync();
     ValueTask StopAsync(StopLevel level);              // Graceful | Interrupt | Kill (the ladder)
-    Task<ProcessExit> Exited { get; }                  // exit code, mapped status, duration
+    Task<ProcessExit> Exited { get; }                  // exit code, mapped status, duration, lingering processes
 }
 ```
 
@@ -1397,13 +1436,37 @@ public interface IRunningProcess : IAsyncDisposable
 
 | Step | Choice | Why |
 | --- | --- | --- |
-| Resolve | PATH + PATHEXT from the **session's environment snapshot**, or an explicit path | Per-session environment overlay |
-| Arguments | `ProcessStartInfo.ArgumentList` only. `.cmd`/`.bat` run via `cmd.exe /d /s /c`; arguments containing `"`, `%`, `!`, `^`, `&`, `\|`, `<`, `>` or a newline are **refused** with an explanation (Nushell's approach). `.ps1` runs via `pwsh -NoProfile -File` when present. | PowerShell's argument-passing lesson (prior-art.md §1.6) |
-| Console | Pipes + `CreateNoWindow`: Windows gives each child its own **invisible** console. xTerminal **never reads, renders or parses** it; it exists only because Windows creates one. `StartDetached` is rejected because console grandchildren may pop windows. | process-hosting.md option A |
-| Job | `StartSuspended` → assign to a **per-command job object** (nested under an app job with `KILL_ON_JOB_CLOSE`) → resume. `KillOnParentExit` stays on as a crash backstop. | Nothing escapes the job; `KillOnParentExit` alone is one shared job |
+| Resolve | PATH + PATHEXT from the **session's environment snapshot** (base environment + overlay, below), or an explicit path | Per-session environment overlay |
+| Arguments | `ProcessStartInfo.ArgumentList` only. `.cmd`/`.bat` run via `cmd.exe /d /s /c`, with arguments escaped by one documented, tested rule for cmd.exe (the post-"BatBadBut" escaping language runtimes use); only what that rule can't express (newlines) is refused, with an explanation. So `npm install "react@^18"` works. A profile may map a known shim to its real program (`npm` → `node <npm-cli.js>`). `.ps1` runs via `pwsh -NoProfile -File` when present. | PowerShell's argument-passing lesson (prior-art.md §1.6); npm, npx, pnpm, yarn and code are `.cmd` shims |
+| Console | Pipes + `CreateNoWindow`: Windows gives each child its own **invisible** console. xTerminal **never reads, renders or parses** it; it exists only because Windows creates one. `StartDetached` is rejected for console tools because console grandchildren may pop windows. | process-hosting.md option A |
+| Job | `StartSuspended` → assign to a **per-command job object** → resume. The per-command job does **not** have `KILL_ON_JOB_CLOSE`; it is terminated only by Stop, Stop All, closing the Console or exiting the app. .NET 11's `KillOnParentExit` (itself a shared kill-on-close job, process-hosting.md §5.3) is the single app-level crash backstop, and per-command jobs nest under it. | Nothing escapes Stop; build servers survive the block that started them; one backstop, not two |
+| Completion | A captured command completes when its **root process exits**, followed by a bounded drain of the pipes (default 250 ms, a setting), never on pipe EOF alone. Descendants still running (build servers, `npm run dev` children) are reported ("2 background processes still running: VBCSCompiler") and left alive unless the user presses Stop or the profile says `killLingering`; their later output is dropped. | Grandchildren that inherit the pipe would otherwise keep a block running forever |
+| Lifetime | Profile `lifetime`: `attached` (default for console tools), `detached` (GUI-subsystem programs, detected from the PE header, plus entries such as `code`), `separate` (separate window). Detached and separate-window programs are created outside the backstop job (breakaway, with a separate non-killing job so Stop still works). Their block completes at launch ("Started Visual Studio Code, pid 1234") with a Stop action. Whether they outlive xTerminal is AQ-62. | `Run code .` must not wait for the editor or die with xTerminal by accident |
 | Reading | stdout and stderr read **concurrently** (Jupyter's deadlock) as raw chunks, never `OutputDataReceived` (line-based, swallows prompts and `\r`) | process-hosting.md §5.1 |
-| Encoding | Explicit: UTF-8 by default, per-program override (OEM/ANSI) in the profile. Never .NET's default, which comes from the parent's console code page, and a GUI app has none. | process-hosting.md §5.1 |
-| Environment | Session overlay + profile `env` + the injected set below | Section 7.5 |
+| Encoding | Explicit: UTF-8 by default, per-program override (OEM/ANSI) in the profile, for stdin as well as stdout and stderr; the profile's `newline` (default `\r\n`) ends stdin lines. Never .NET's default, which comes from the parent's console code page, and a GUI app has none. | process-hosting.md §5.1 |
+| Environment | Base environment + session overlay + profile `env` + the injected set for this route (7.5) | Below |
+
+**Base environment.** xTerminal is long-lived (single instance, often tray-resident), so it never
+reuses the environment it was launched with. `IEnvironmentSource` (2.5) rebuilds a new session's
+base from the registry: machine and user variables, expanded, with PATH joined the way Explorer
+joins it. Variables of the launching process are kept only through an explicit allowlist, and a
+scrub list in the shipped `programs.json` defaults removes known IDE and host variables (MSBuild
+and `DOTNET_` host and SDK-resolver variables set by Visual Studio, Rider or `dotnet run`). On
+`WM_SETTINGCHANGE` "Environment" (an installer changed PATH), open Consoles show "Environment
+changed outside xTerminal: Refresh"; `Refresh Environment` is a session-state command, so the
+snapshot rules of 5.3 apply, and it invalidates the PATH program cache used by completion.
+Status: Proposed - needs owner decision (AQ-20).
+
+**Paths.** Status: Proposed - needs owner decision (AQ-20).
+
+| Case | Rule |
+| --- | --- |
+| UNC Here with a cmd-routed program (`.cmd`, `.bat` shims) | cmd.exe refuses a UNC current folder and silently falls back to the Windows folder. xTerminal refuses with an explanation and offers `InSeparateWindow`; it never runs the program in the wrong folder. |
+| Here longer than `MAX_PATH` | .NET handles it; a child that isn't long-path aware may not. Spike S-15; fallback: the 8.3 short path if one exists, otherwise refuse with a clear error. |
+| Offline share, VPN down, unplugged drive | Nothing touches the file system synchronously on the input path. Session restore validates Here asynchronously with a timeout and falls back to the nearest existing parent or Home, saying so in the first block. The git and .NET status items do the same. |
+| Junctions and symbolic links | `IFileQueries` and `IEffects` never traverse reparse points by default; the preview lists them as "link, not followed". |
+| git "dubious ownership" (`safe.directory`) | The git wrapper maps the failure to an `ErrorItem` whose suggestion is `Trust Repository` (Modifies; it edits the global git config). |
+| Watching large or remote trees | Change-feed rules in 6.5. |
 
 **Output text pipeline** (pure functions, unit-tested on recorded bytes):
 
@@ -1431,34 +1494,39 @@ flowchart LR
 | Case | Behaviour |
 | --- | --- |
 | Line prompts (`y/N`, "Package name:") | The running block shows an input line; Enter writes the line plus newline. The partial last line is visible, so prompts without a newline show. |
-| Password-like prompts | If the open line matches `password\|passphrase\|token\|PIN` (editable in the profile), the box is masked and the answer is never recorded (carries over D-038's no-echo rule). |
-| "Waiting for input?" | After 3 s of silence with an open partial line, a labelled hint appears and the "needs input" pulse may fire (AQ-38). A guess, not a signal. |
+| What is recorded | Nothing typed into a running program's stdin is persisted: the block shows each answer as `‹input›`, and it is never written to history, session restore, logs or AI context. This carries D-038's echo-off rule over to a world where xTerminal can't see echo state. |
+| Masking | If the open line matches `password\|passphrase\|token\|PIN\|key` (editable in the profile), the box is masked. Every stdin line also has a "mask this input" toggle, because a pattern misses prompts such as localised ones. |
+| "Waiting for input?" | After 3 s of silence with an open partial line, a labelled hint appears and the block enters NeedsInput (6.6, AQ-38). A guess, not a signal. |
 | End of input | "Close input (EOF)" action; also ladder step 1. |
-| Single-key, full-screen or paging programs | Routed to a console window by their profile, or "Re-run in console window" on the block |
+| Single-key, full-screen or paging programs | Routed to a separate window by their profile, or "Re-run in separate window" on the block |
 | Tools that assume non-interactive defaults on a pipe | Profile `note` (e.g. `npx` assumes `--yes`); the approval card repeats it for AI runs |
 
 ### 7.4 Program profiles: one table (D-048)
 
-Routing, environment, encoding, exit-code maps, extra arguments and the `Run` allowlist and
-destructive patterns live in **one** data file, `programs.json`. Defaults ship in `app\defaults`;
-user overrides live in `data\programs.json`; packs and modules add entries. Status: Proposed - needs
+Routing, lifetime, environment, encoding, exit-code maps, extra arguments, concurrency keys and the
+shipped classification patterns live in **one** data file, `programs.json`. Defaults ship in
+`app\defaults`; user overrides live in `data\programs.json`; packs and modules add entries. User
+grants ("always allow") never go here; they go to the policy store (8.4). Status: Proposed - needs
 owner decision (AQ-23).
 
 ```jsonc
 [
-  { "program": "git", "encoding": "utf-8",
+  { "program": "git", "encoding": "utf-8", "concurrency": "git:{RepoRoot}",
     "env": { "GIT_PAGER": "cat", "GIT_TERMINAL_PROMPT": "0", "GIT_FLUSH": "1",
              "GIT_ASKPASS": "{askpass}", "SSH_ASKPASS": "{askpass}", "SSH_ASKPASS_REQUIRE": "force",
              "GIT_EDITOR": "\"{bridge}\" edit", "GIT_SEQUENCE_EDITOR": "\"{bridge}\" edit",
              "GCM_MODAL_PARENTHWND": "{hwnd}" },
+    "queryEnv": { "GIT_OPTIONAL_LOCKS": "0" },
     "readOnly":    [["status"], ["log"], ["diff"], ["show"], ["branch", "--list"]],
+    "denyArgs":    ["--output", "-o", "--ext-diff", "--exec", "--textconv"],
     "destructive": [["push", "--force"], ["push", "-f"], ["reset", "--hard"], ["clean", "-f"]] },
   { "program": "robocopy", "successExitCodes": [0, 1, 2, 3, 4, 5, 6, 7] },
-  { "program": "vim|nvim|nano|less|more|diskpart|top", "mode": "console" },
-  { "program": "ssh", "mode": "console" },                                   // D-051
-  { "program": "netsh|python|node|pwsh|cmd", "whenNoArguments": true, "mode": "console" },
-  { "program": "dotnet", "args": ["fsi"], "mode": "console" },
-  { "program": "sudo", "mode": "console", "note": "until tested" },
+  { "program": "vim|nvim|nano|less|more|diskpart|top", "mode": "separate" },
+  { "program": "ssh", "mode": "separate" },                                  // D-051
+  { "program": "netsh|python|node|pwsh|cmd", "whenNoArguments": true, "mode": "separate" },
+  { "program": "dotnet", "args": ["fsi"], "mode": "separate" },
+  { "program": "code|devenv|notepad", "lifetime": "detached" },
+  { "program": "sudo", "mode": "separate", "note": "until tested" },
   { "program": "python", "env": { "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1" } },
   { "program": "winget", "appendArgs": ["--disable-interactivity"] },
   { "program": "npx", "note": "assumes --yes when stdin is a pipe" }
@@ -1467,10 +1535,12 @@ owner decision (AQ-23).
 
 | Field | Used by |
 | --- | --- |
-| `mode`, `whenNoArguments`, `args` (`captured` default, or `console`) | Routing (ISE/Eshell lesson: route instead of refusing; any fixed list is partial, so it's user-editable) |
-| `env`, `encoding`, `appendArgs` | Every captured or machine launch of that program |
-| `readOnly`, `destructive` | The D-038 allowlist and "always ask" patterns for `Run <program>` (section 8.4) |
-| `successExitCodes` | Block status |
+| `mode` (`captured` default, or `separate`), `whenNoArguments`, `args` | Routing (ISE/Eshell lesson: route instead of refusing; any fixed list is partial, so it's user-editable) |
+| `lifetime` (`attached`, `detached`, `separate`), `killLingering` | Process lifetime and block completion (7.3) |
+| `env`, `queryEnv`, `encoding`, `newline`, `appendArgs` | Every captured or machine launch of that program; `queryEnv` only for read-only wrapper queries |
+| `readOnly`, `denyArgs`, `destructive` | Shipped classification for `Run <program>` (8.4). `readOnly` patterns are **argument-aware**: any argument in `denyArgs` (writes a file, runs another program) drops the match to Modifies, so `git diff --output=x` is not read-only. |
+| `concurrency` | The concurrency key for `Run` lines that match no `readOnly` pattern (5.3) |
+| `successExitCodes` | Block state |
 | `{askpass}`, `{bridge}`, `{hwnd}` | Replaced at launch with helper paths and the main window handle |
 
 ### 7.5 Environment injection
@@ -1481,13 +1551,19 @@ owner decision (AQ-23).
 | `GIT_TERMINAL_PROMPT` | `0` | Turns an invisible-console prompt hang into a fast error | Proposed - needs owner decision (AQ-23) |
 | `GIT_ASKPASS`, `SSH_ASKPASS` | Full path of `xterminal-askpass.exe`, **no arguments** (git and ssh run it with the prompt as its only argument) | In-block prompt | Proposed - needs owner decision (AQ-24) |
 | `SSH_ASKPASS_REQUIRE` | `force` | Askpass even without DISPLAY (spike S-03) | Proposed - needs owner decision (AQ-23) |
-| `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR` | `"…\xterminal-bridge.exe" edit` (git runs the editor through its shell, so an argument is fine) | In-app edit panel, waits | Proposed - needs owner decision (AQ-24) |
+| `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR` | `"…\xterminal-bridge.exe" edit` (git runs the editor through its shell, so an argument is fine) | Opens the file in the Editor (D-059), waits | Proposed - needs owner decision (AQ-24) |
+| `GIT_OPTIONAL_LOCKS` | `0`, for wrapper queries only | `git status` never takes `index.lock`, so status refreshes can't collide with writes or trigger a refresh loop | Proposed - needs owner decision (AQ-28) |
 | `GCM_MODAL_PARENTHWND` | Main window HWND | Credential Manager dialogs parent to xTerminal; `GCM_INTERACTIVE` left unset so its GUI works | Proposed - needs owner decision (AQ-23) |
 | `PYTHONUNBUFFERED`, `PYTHONUTF8` | `1` | Prompts flush; UTF-8 before Python 3.15 | Proposed - needs owner decision (AQ-23) |
 | `GIT_FLUSH` | `1` | Live streaming | Proposed - needs owner decision (AQ-23) |
 | `NO_COLOR` | `1` | Plain text | Proposed - needs owner decision (AQ-21) |
 | `TERM`, `FORCE_COLOR` | Not set | Keeps tools on their pipe defaults; forcing brings cursor sequences | Proposed - needs owner decision (AQ-21) |
 | `XTERMINAL_BRIDGE_PIPE`, `XTERMINAL_BRIDGE_TOKEN` | Pipe name and a **per-block** token | Helper callbacks correlated to the block | Proposed - needs owner decision (AQ-24) |
+
+**Routes.** The injected set applies to the captured and machine routes only. Separate-window
+programs get the base environment, the session overlay and the profile `env` without the askpass,
+editor, bridge and GCM variables, because those point at an in-block channel that doesn't exist
+there.
 
 ### 7.6 Cancellation ladder
 
@@ -1507,19 +1583,41 @@ stateDiagram-v2
   console, so group 0 reaches only that command's tree (spike S-02). Fallback: `CreateNewProcessGroup`
   + CTRL_BREAK; second fallback: skip straight to the job.
 - Wrappers use the same ladder; git gets the graceful steps so it can clean up `index.lock`.
+- `.cmd` shims (`npm run dev`) put cmd.exe in the tree, which is expected (untested) to ask
+  "Terminate batch job (Y/N)?" on the invisible console, so for them the ladder may always end in
+  the job kill. Spike S-02 checks it; a profile shim mapping (7.3) avoids it.
 - The block shows "Stopping… [Force stop]" so the user can skip ahead.
 - Status: Proposed - needs owner decision (AQ-20).
 
-### 7.7 Console-window escape hatch and helper executables
+### 7.7 Separate-window escape hatch, Editor handoff and helper executables
 
-**Console window (D-046, D-051).**
+**Separate window (D-046, D-051).**
 
 | Aspect | Design | Status |
 | --- | --- | --- |
-| Entry points | Profile `mode: console`; `Run diskpart InConsoleWindow`; the "Re-run in console window" action on every captured block; `Open Console` (plain console in Here) | Proposed - needs owner decision (AQ-22) |
-| Launch | No redirection, `CreateNoWindow = false`, no `UseShellExecute`. The GUI parent has no console, so the child gets a new one, shown by the user's default terminal (Windows Terminal on Windows 11). **Never** launched through `wt.exe`. The per-command job still applies, so Stop works. | Decided (D-046); details Proposed - needs owner decision (AQ-22) |
-| Block | "Running in a console window", "Bring window to front", exit code when it closes (spike S-05) | Decided (D-046) |
+| Entry points | Profile `mode: separate`; `Run diskpart InSeparateWindow`; the "Re-run in separate window" action on every captured block; `Open Separate Window` (a plain console in Here). The word Console is reserved for the panel (D-057). | Proposed - needs owner decision (AQ-22) |
+| Launch | No redirection, `CreateNoWindow = false`, no `UseShellExecute`. The GUI parent has no console, so the child gets a new one, shown by the user's default terminal application (Windows Terminal on Windows 11). **Never** launched through `wt.exe`. Created outside the backstop job with its own non-killing job, so Stop works (7.3). | Decided (D-046); details Proposed - needs owner decision (AQ-22) |
+| Block | Running, "in a separate window", "Bring window to front", exit code when it closes (spike S-05) | Decided (D-046) |
 | Hold | Profile option `hold: true` launches via `xterminal-bridge hold -- prog args`, which prints `[exit code N] Press any key` and returns the same code, so short-lived windows don't vanish. Off by default. | Proposed - needs owner decision (AQ-22) |
+
+**Editor handoff.** Everything that needs a file edited calls one service of the Editor module
+(D-059): the bridge's `edit` mode (git's editor), `Edit File`, `EditTextAsync` for long text and
+the review card of AI-written commands (8.6).
+
+```csharp
+public interface IEditorService            // in Extensibility; implemented by the Editor module
+{
+    ValueTask<EditorOutcome> OpenAsync(FilePath path, EditorLink? block, CancellationToken ct); // Saved | Aborted
+}
+```
+
+The Editor keeps a file's encoding and line endings: one shared `ITextFileCodec` detects them
+(BOM, UTF-16 heuristics, UTF-8 validity, then the profile's or the system ANSI code page; original
+end-of-line kept) and is used by `Show File`, the Compare and Diff views and the Editor. The Editor
+saves with the detected encoding and line endings unless the user changes them, and shows both in
+its status bar. For the git bridge it writes back byte-compatible UTF-8 and never adds a BOM.
+Standalone launch outside a Console (Explorer, other tools) is AQ-60. Status: Decided (D-059: own
+module, also standalone); service and codec Proposed - needs owner decision (AQ-51).
 
 **Helpers and IPC.** Status: Proposed - needs owner decision (AQ-24), except the elevated helper's
 existence, Decided (D-052).
@@ -1527,31 +1625,35 @@ existence, Decided (D-052).
 | Helper | Role | Channel | Surface and security |
 | --- | --- | --- | --- |
 | `xterminal-askpass.exe <prompt>` | Shows an in-block prompt (masked when the prompt asks for a secret) in the block that launched the program, prints the answer | **Child channel**: one named pipe per app run (current-user ACL) + a **per-block token** from the environment | Exactly two requests exist on this channel: `askpass` and `edit`. A child holding a token can only ask a question **shown in its own block**. The server checks that the client process belongs to that block's job. Tokens are revoked when the block ends. The answer is never logged. |
-| `xterminal-bridge.exe edit <file>` | Opens the file in the edit panel linked to the block (commit message, rebase todo) and blocks until Save (exit 0) or Abort (exit 1) | Child channel | Same as above |
-| `xterminal-bridge.exe ctrl-signal <pid>` | `AttachConsole(pid)`, `SetConsoleCtrlHandler(NULL, TRUE)`, `GenerateConsoleCtrlEvent(CTRL_C, 0)`, exit | None (exit code) | Started only by the process host, only for processes in the caller's job tree |
-| `xterminal-bridge.exe hold -- cmd` | Console-window hold wrapper | None | n/a |
+| `xterminal-bridge.exe edit <file>` | Opens the file in the Editor linked to the block (commit message, rebase todo) and blocks until Save (exit 0) or Abort (exit 1) | Child channel | Same as above |
+| `xterminal-bridge.exe ctrl-signal <pid>` | Started with `DETACHED_PROCESS` (or calls `FreeConsole` first, since a process can be attached to only one console), then `AttachConsole(pid)`, `SetConsoleCtrlHandler(NULL, TRUE)`, `GenerateConsoleCtrlEvent(CTRL_C, 0)`, exit | None (exit code) | Started only by the process host, only for processes in the caller's job tree |
+| `xterminal-bridge.exe hold -- cmd` | Separate-window hold wrapper | None | n/a |
 | `xterminal-bridge.exe mcp` | stdio MCP server bridged to the running app's **control pipe** | Control pipe + token from `data\run\control.json` | Only while the MCP server is enabled (AQ-33); invoker = MCP client |
-| `xterminal-elevated.exe` (D-052) | Runs privileged operations from a **fixed catalog** (below); exits after 5 min idle; one UAC prompt per lifetime | **Elevated pipe**, created by the app, ACL'd to the launching user's SID; both ends verify the peer PID (`GetNamedPipeClientProcessId` / `ServerProcessId`) plus a one-time launch nonce (spike S-14 for over-the-shoulder UAC) | No plugin code ever loads elevated; commands never send code; every operation and result logged to `data\logs\elevated.log` and the main log |
+| `xterminal-elevated.exe` (D-052) | Runs privileged operations from a **fixed catalog** (below); exits when idle | **Elevated pipe**, created by the app with `FILE_FLAG_FIRST_PIPE_INSTANCE`, ACL'd to the launching user's SID; the pipe name and a one-time nonce go on the helper's command line, and both ends verify the peer PID (`GetNamedPipeClientProcessId` / `ServerProcessId`); spike S-14 for over-the-shoulder UAC | No plugin code ever loads elevated; commands never send code; every operation and result logged to `data\logs\elevated.log` and the main log |
 
 ```mermaid
 sequenceDiagram
     participant G as git (captured child)
     participant B as xterminal-bridge edit
     participant X as xTerminal (child-channel server)
-    participant E as Edit panel
+    participant E as Editor module (IEditorService)
     G->>B: run with path to COMMIT_EDITMSG
     B->>X: connect pipe (name + block token from env): edit {path}
-    X->>E: open the file, linked to the block
-    E-->>X: Save or Abort
+    X->>E: OpenAsync(path, linked to the block)
+    E-->>X: Saved or Aborted
     X-->>B: ok / abort
     B-->>G: exit 0 / 1
 ```
 
-**Elevated catalog (D-052; Proposed - needs owner decision, AQ-25):** `RunProcess` (captured or
-console window; streams chunks back with the same chunk protocol), `FileCopy`, `FileMove`,
+**Elevated catalog (D-052; Proposed - needs owner decision, AQ-25):** `FileCopy`, `FileMove`,
 `FileDelete` (Recycle Bin or permanent), `CreateDirectory`, `WriteFile`, `RegistrySet`,
-`RegistryDelete`, `SetMachineEnvironmentVariable`, `ServiceStart`, `ServiceStop`, `ServiceConfigure`.
-Typed, versioned with the app; plugins can't extend it.
+`RegistryDelete`, `SetMachineEnvironmentVariable`, `ServiceStart`, `ServiceStop`,
+`ServiceConfigure`, and `RunProcess`. Typed, versioned with the app; plugins can't extend it.
+Together, `RunProcess`, `WriteFile`, `RegistrySet` and `ServiceConfigure` amount to arbitrary admin
+code execution, so the catalog limits accidents, not what an attacker can do. In v1, elevated
+`RunProcess` uses only the separate-window route (no capture), which avoids a second process host
+at high integrity (jobs, stop ladder, stdin and askpass across integrity levels). How to narrow
+`RunProcess` further is part of AQ-25.
 
 All helper messages are length-prefixed JSON with source-generated serializers. The helpers inherit
 the child's invisible console but never need it.

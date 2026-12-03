@@ -953,3 +953,26 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - External programs are integrated on xTerminal's terms (native wrappers, captured output,
     D-046), not by imitating a terminal (D-044).
 - Rationale: The owner's stated intent. It generalizes D-044 and complements D-048.
+
+## D-066: The docs serve five audiences
+- Date: 2026-12-03
+- Status: Accepted (purpose); target structure Proposed in `README.md`
+- Decision: The documentation is all of the following, in one repository:
+  1. **Design outline and specification:** vision, requirements, decisions, proposals, the
+     panel list, the design language, open questions. Every spec page carries a status
+     (Proposed, Accepted, Implemented).
+  2. **Architecture overview:** how the system is built and why, by module.
+  3. **User wiki and reference:** getting started, concepts, how-to guides, troubleshooting,
+     and reference (commands, settings, panels, keys, aliases, errors).
+  4. **Extension developer docs:** the plugin SDK, script commands, JSON packs (aliases,
+     themes, commands), the JSON-RPC control API and MCP.
+  5. **Contributor and AI-agent docs:** building, testing, code layout, conventions, process,
+     plus `AGENTS.md` at the repository root with the rules an AI coding agent must follow.
+- How it fits D-061 and D-062:
+  - The user docs (3) and extension docs (4) are the **source** of the in-app Docs panel. The
+    reference parts are generated from metadata at build time, not hand-written. The in-app
+    AI reads the same docs through `SearchDocs`.
+  - D-062 still holds: there is no docs **website**. The Markdown is readable on GitHub, and
+    the app is the main way to read it.
+  - Design docs (1) aren't shipped in the app, but the decision log stays as permanent history.
+- Rationale: One source for every reader, so nothing is written twice or drifts.

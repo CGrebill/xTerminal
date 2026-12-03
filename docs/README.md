@@ -19,8 +19,19 @@ Status: **Design phase.** No implementation work starts until the design is agre
 | [panels.md](panels.md) | Running list of every panel (tile), with status and source decisions. |
 | [process.md](process.md) | Engineering process: CI, testing, releases, community files (accepted). |
 
-Architecture and component docs will be added once the foundational decisions
-(see `open-questions.md`, "Round 1") are made.
+## Target structure (D-066)
+
+The docs serve five audiences. Once the current architecture revision is finished, the folders
+will be reorganized like this:
+
+| Folder | Audience | Contents | Shipped in the app |
+| --- | --- | --- | --- |
+| `docs/design/` | Owner, contributors | Vision, requirements, decisions, proposals, panels, design language, open questions, research, notes | No |
+| `docs/architecture/` | Contributors, AI agents | Overview plus one page per module | No |
+| `docs/user/` | Users (and the in-app AI) | Getting started, concepts, how-to guides, troubleshooting. Reference is **generated** from metadata | Yes (Docs panel) |
+| `docs/extending/` | Extension authors | Plugin SDK, script commands, JSON packs, control API, MCP | Yes |
+| `docs/contributing/` | Contributors, AI agents | Build, test, code layout, conventions, process, release | No |
+| `/AGENTS.md` (repo root) | AI coding agents | Short rules and pointers: build and test commands, where things live, the principles that must not be broken (D-044, D-048, D-065) | No |
 
 ## Conventions
 
