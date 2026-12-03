@@ -780,3 +780,49 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - Cyan has to stay distinct from the status colours (blue for "needs approval" in D-017 is
     close to cyan), so the status palette needs a check (see `design-language.md`).
   - Expressive motion must stay off the typing path, so it never adds input latency.
+
+## D-055: Everything is a panel; three layout modes, including a desktop HUD
+- Date: 2026-12-03
+- Status: Accepted (concept); details in `architecture.md` once integrated
+- Extends: D-015 (panels dock or float) and R-016.
+- Decision:
+  - **Every surface is a panel:** the command session (blocks and input line), AI chat, command
+    index, command library, file tree, git changes, .NET project, error list, test results,
+    notifications and settings. The command session is not privileged: a layout can leave it
+    out (e.g. file tree + AI + command index) or contain several.
+  - **Window mode:** one xTerminal window with a fixed main area and side panels (today's
+    mock-up).
+  - **Tiled mode:** inside one xTerminal window, every panel is its own tile in a
+    user-arranged tiling layout (split, resize, drag to rearrange, stack as tabs).
+  - **HUD mode:** no main window. Each panel is its own borderless, glassy top-level window
+    floating over the desktop or other apps. Options per panel: always on top, opacity,
+    snap to screen edges and to each other, per-monitor placement. A global hotkey shows or
+    hides the whole HUD.
+  - Layouts are saved and named (e.g. "Coding", "Files + AI"). Switching mode or layout keeps
+    every panel's state, including running commands.
+- Consequences:
+  - The panel host is a core module: a layout model (tree of splits and tab stacks, plus
+    floating rectangles) and three hosts (window, tiles, HUD windows) that render the same
+    model. Panels must survive being moved between host windows.
+  - HUD mode over the desktop needs per-window transparency/blur. On Windows, desktop blur
+    needs the composition rendering mode, which is slightly higher latency than Performance
+    mode (D-014). HUD mode therefore either uses Glass rendering or tint-only transparency.
+    To be settled in the architecture.
+  - Keyboard focus and the command palette must work across separate HUD windows. The palette
+    opens at the cursor's monitor and acts on the last-focused panel.
+  - Taskbar and tray behaviour in HUD mode (one taskbar entry, a tray icon) is to be designed.
+
+## D-056: Settings are extensive, for both behaviour and looks
+- Date: 2026-12-03
+- Status: Accepted
+- Decision: Nearly everything is configurable, behaviour as well as appearance: colours and
+  every theme token, glass strength and tint, blur, corner radius, density, fonts and sizes,
+  motion intensity, pulse events and colours, layouts and modes, keybindings, aliases, command
+  defaults, AI behaviour and approval rules, panel options. Settings are searchable, and
+  the panel shows a live preview of looks.
+- Consequences:
+  - Every visual value is a theme token (no hard-coded colours or sizes), and themes are packs
+    (D-030 layer 1).
+  - Each settings entry has metadata (type, default, range, description, category), so the
+    settings panel, JSON schema, search, docs and the AI's view of settings all come from one
+    source (the same pattern as commands).
