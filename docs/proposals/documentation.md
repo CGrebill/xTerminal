@@ -16,8 +16,8 @@ Documentation is generated from the same metadata that drives the app, plus hand
 | Hand-written Markdown | Concepts, getting started, how-to guides, troubleshooting, "What's new" |
 | Plugin metadata + plugin Markdown | Plugin pages, indexed automatically when the plugin is installed |
 
-All of it ships with the app (offline), always matches the installed version, and can also be
-published as a website from the same source.
+All of it ships with the app (offline) and always matches the installed version. The docs are
+**in-app only**: no website (D-062).
 
 ## For the user
 

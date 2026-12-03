@@ -79,11 +79,41 @@ The model writes C# against the command API. Then:
 ## 7. Backends and degradation
 
 - The default is local LLamaSharp + Gemma 4 E2B (D-010) behind `IChatClient`.
-- Optional: Ollama or any OpenAI-compatible endpoint (local or remote) for bigger models.
-  Off by default, privacy first. **Open:** allow cloud endpoints with API keys?
+- Other backends (Ollama, OpenAI-compatible, cloud endpoints with API keys) are **deferred**
+  (D-062). `IChatClient` keeps the door open, so adding one later touches only the backend.
 - No model downloaded, or too slow: AI features show what they need, and everything else works.
 
-## 8. Tools the AI gets
+## 8. One harness, many surfaces
+
+There is **one** AI harness: a single service in the core that owns the model, the pipeline
+(§2), context building (§3), safety and approval, and the evaluation suite. Chat, fuzzy
+commands and the other AI features are **surfaces** on top of it. They differ only in four
+settings:
+
+| Surface | Trigger | Where the answer appears | Steps | Memory |
+| --- | --- | --- | --- | --- |
+| **Fuzzy command** (Console) | An explicit "ask" key or prefix, or "Ask AI" when typed input doesn't parse | The proposed command goes into the **input line**, as if you'd typed it, with a one-line explanation. You press Enter to run it. | One | None |
+| **AI Chat** panel (D-058) | Typing in the chat | The conversation. Proposed commands appear as cards with Run / Edit / Preview; results stream back in | Several, with a step limit | Per conversation |
+| **Inline actions** | "Explain this error", "Summarise", "Fix" on a block or Problems item | A small popover next to the item, with "Continue in chat" | One | None |
+| **Write a command** (D-050) | `New Command` / from chat | Editor, with a compile-and-fix loop (§5) | Several | Per task |
+
+Why one harness:
+- **Same rules everywhere.** Retrieval, constrained calls, validation, redaction, approval and
+  the step limit are written once. A surface can't skip safety by accident.
+- **One model in memory.** With 4 GB VRAM, there's one loaded model and one request queue.
+  Interactive requests (a fuzzy command, an inline action) go ahead of a long chat turn, and
+  background work comes last.
+- **Surfaces hand off.** A fuzzy command or inline action has "Continue in chat", which opens a
+  new chat conversation seeded with that exchange. Fuzzy commands are recorded in the Console's
+  history and become blocks, so the chat can see them as context.
+- **Fuzzy commands teach.** The fuzzy command never runs anything directly. It writes the real,
+  self-descriptive command into your input line (the same idea as the teaching aliases, D-049).
+  You learn the syntax and keep full control. Over time you need the AI less.
+- **One evaluation suite** covers every surface, because they all go through the same pipeline.
+- **Plugins** get the same harness through the plugin API (D-032), rather than talking to the
+  model directly.
+
+## 9. Tools the AI gets
 
 - Every command, as a tool with its schema and safety level, chosen per request by retrieval.
 - `SearchDocs`, `GetBlockResult`, `ReadFile` (within limits), `ListCommands`.

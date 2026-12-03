@@ -900,3 +900,16 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   and cites it.
 - Consequences: Adds a **Docs** panel. Doc metadata is mandatory for every command, built-in,
   plugin or AI-written.
+
+## D-062: AI backends deferred; docs in-app only; one AI harness
+- Date: 2026-12-03
+- Status: Accepted (harness design Proposed in `proposals/ai-harness.md`)
+- Decision:
+  - **Other AI backends** (Ollama, OpenAI-compatible, cloud endpoints with API keys) are
+    **deferred**. Local LLamaSharp is the only backend for now. `IChatClient` keeps the option
+    open.
+  - **Documentation is in-app only.** No website.
+  - There is **one AI harness** in the core. AI Chat, fuzzy commands in the Console, inline
+    actions and AI-written commands are surfaces on top of it, sharing the pipeline, safety,
+    the model and the request queue.
+- Rationale: Keeps scope down (D-048) and keeps every AI path under the same rules.
