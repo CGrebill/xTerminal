@@ -100,3 +100,25 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - the app exposes a control API (e.g. JSON-RPC over named pipe) so an external program can
     open tabs, run commands and read output.
 
+
+## D-008: AI assistant capabilities
+- Date: 2026-12-03
+- Status: Provisional
+- Decision: The assistant can:
+  - read the visible screen and the scrollback,
+  - explain errors,
+  - turn natural language into commands,
+  - run commands itself (the approval model is still open, Q-042),
+  - keep a chat history per tab.
+- Consequences: The AI needs a structured view of terminal context: command blocks with the
+  command, output and exit code, which shell integration and D-002 provide. Privacy controls
+  (what context is sent, secret redaction) are required even though inference is local (Q-034).
+
+## D-009: .NET integration priorities
+- Date: 2026-12-03
+- Status: Provisional
+- Decision (from `ideas/dotnet-integration.md`):
+  - **Priority:** project awareness, smart `dotnet` CLI, rich output, AI with .NET context.
+  - **Wanted, lower priority:** C# inside the terminal (REPL session type, C# scripts as custom
+    commands).
+  - Diagnostics/tools and the IDE door: unranked; the IDE door is covered structurally by D-007.

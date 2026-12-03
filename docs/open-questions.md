@@ -62,7 +62,22 @@ library that other .NET apps can host?
 - What happens inside ssh sessions and nested shells?
 
 ### Q-041: Which .NET integration features matter most?
-Rank the ideas in `ideas/dotnet-integration.md`.
+**Resolved (D-009, provisional).**
+
+### Q-042: When may the AI run commands?
+Options: always ask; ask unless the command is on an allowlist or classified read-only; a
+per-session "auto" mode; never for destructive commands (rm, git push --force, format, ...).
+
+### Q-043: AI model format and first backend
+From `research/ai-runtime.md`:
+- **(A) Windows ML first.** ONNX model via ONNX Runtime GenAI on Windows ML. Gets NPU access and
+  vendor GPU providers. The catch: no official Gemma 4 E2B ONNX build in the right layout exists,
+  so we'd convert and validate it ourselves.
+- **(B) GGUF first.** llama.cpp via LLamaSharp everywhere, using Google's official Gemma 4 GGUF.
+  Windows ML is added later through its experimental GGUF API, reusing the same file.
+
+Both keep `IChatClient` as the seam, plus optional Ollama/OpenAI-compatible backends. Needs a
+benchmark spike on real hardware (time to first token, tokens/s, RAM).
 
 ## Round 2: technology choices (after Round 1 and research)
 
@@ -90,5 +105,15 @@ Rank the ideas in `ideas/dotnet-integration.md`.
 - Q-030: Performance targets (startup time, input latency, throughput, memory).
 - Q-031: Testing strategy (VT conformance, e.g. vttest/esctest; rendering snapshots).
 - Q-032: Licence, distribution and updates (installer, winget, Homebrew, packages).
+  Owner is considering **PolyForm Noncommercial** or **GPL-3.0**. Known interactions:
+  - PolyForm NC isn't an OSI open-source licence. Using xTerminal for work at a company would be
+    commercial use and not permitted, which matters for a developer tool. It would also change D-006
+    from "open source" to "source-available".
+  - GPL-3.0: the Windows ML redistributable's licence forbids distributing it in a way that
+    subjects it to a copyleft licence (`research/ai-runtime.md`). Bundling it with a GPL app
+    needs review, or a design that avoids bundling it.
+  - Either way: the owner can relicense their own code later, but outside contributions are
+    locked to the chosen licence unless contributors sign a CLA. This matters for embedding the core
+    into the owner's future IDE under different terms.
 - Q-033: Accessibility (screen readers, high contrast, font scaling).
 - Q-034: Security (escape-sequence injection, extension permissions, AI data stays local).
