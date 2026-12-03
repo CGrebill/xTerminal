@@ -621,12 +621,16 @@ architecture. The ffmpeg.org and Six Labors docs pages were read through a summa
 
 **Confirmed**
 - **FFmpeg licensing.** FFmpeg is LGPL-2.1-or-later, and optional parts are GPL-2-or-later; "If
-  those parts get used the GPL applies to all of FFmpeg". The checklist asks for dynamic linking,
+  those parts get used the GPL applies to all of FFmpeg" (this sentence was grepped from the raw
+  HTML). The checklist asks for dynamic linking,
   shipping matching source and a configure-line text file, and avoiding GPL libraries such as
   libx264 when targeting LGPL. Patent issues are explicitly not cleared, and MPEG LA is named
-  ([legal](https://ffmpeg.org/legal.html), page summary). This fits the file's GPL-3.0 (D-011)
-  analysis: a GPLv3 app can use both LGPL-2.1+ and GPL-2+ FFmpeg builds. Patents remain a separate
-  risk.
+  ([legal](https://ffmpeg.org/legal.html), page summary). The file's GPL-3.0 (D-011) analysis says
+  a GPLv3 app can use both LGPL-2.1+ and GPL-2+ FFmpeg builds. That rests on the FSF compatibility
+  matrix (FAQ #AllCompatibility), which this pass saw only on a third-party mirror
+  ([gpl-faq mirror](https://www.southampton.ac.uk/~qs2g22/mirror/www.gnu.org/licenses/gpl-faq.html),
+  page dated 2026-01-13). The matrix table cells were not re-read cell by cell. Patents remain a
+  separate risk.
 - **FFmpeg.AutoGen 9.0.1.1.** Published 2026-08-16. `LICENSE.txt` inside the nupkg is the MIT
   License (© 2025 Ruslan Balanukhin). The package has no dependencies and targets net8.0,
   netstandard2.0 and netstandard2.1. The earlier LGPL licensing was not re-checked.

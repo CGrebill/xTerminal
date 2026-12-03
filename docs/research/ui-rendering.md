@@ -149,8 +149,8 @@ on **SkiaSharp 3.119.4**. Text shaping is in a separate `Avalonia.HarfBuzz` pack
 - **GPU interop** (`ICompositionGpuInterop`, `CompositionDrawingSurface`): import an external GPU
   image and semaphores, then `UpdateWithKeyedMutexAsync` / `UpdateWithTimelineSemaphoresAsync`. Handle
   types: images `D3D11TextureNtHandle`/`VulkanOpaqueNtHandle` and semaphores `D3D11Fence`/`VulkanOpaqueNtHandle`
-  on Windows; image `IOSurfaceRef` and semaphore `MetalSharedEvent` on macOS (no Metal texture handle, so a
-  Metal renderer must draw into an IOSurface-backed texture); images `DmaBuf`/`VulkanOpaqueFd` and semaphore
+  on Windows; image `IOSurfaceRef` and semaphore `MetalSharedEvent` on macOS (no Metal texture handle is listed;
+  inference: a Metal renderer would have to draw into an IOSurface-backed texture); images `DmaBuf`/`VulkanOpaqueFd` and semaphore
   `VulkanOpaqueFd` on Linux ([docs](https://docs.avaloniaui.net/docs/graphics-animation/custom-rendering),
   [API](https://docs.avaloniaui.net/api/avalonia/rendering/composition/icompositiongpuinterop)).
   This lets an **own D3D11/Vulkan/Metal atlas renderer** produce the terminal surface while Avalonia
@@ -418,10 +418,14 @@ read through a summarising fetch tool ("page summary").
 - **12.1 date.** NuGet `published` for Avalonia 12.1.0 is 2026-07-09. 2026-07-08 is the blog post
   date.
 - **GPU-interop handle types on macOS.** Metal is only a semaphore type (`MetalSharedEvent`); the
-  image type is `IOSurfaceRef`
-  ([custom rendering docs](https://docs.avaloniaui.net/docs/graphics-animation/custom-rendering),
-  page summary). The Findings text now lists the exact handle names.
+  image type is `IOSurfaceRef`. Fetching the
+  [custom rendering docs](https://docs.avaloniaui.net/docs/graphics-animation/custom-rendering) HTML
+  directly and grepping it found exactly these handle names: `D3D11TextureNtHandle`,
+  `VulkanOpaqueNtHandle`, `D3D11Fence`, `IOSurfaceRef`, `MetalSharedEvent`, `DmaBuf` and
+  `VulkanOpaqueFd`. The page lists no KMT or global "shared handle" variant. The Findings text now
+  lists these names.
+- **HarfBuzzSharp.** Confirmed as well: Avalonia.HarfBuzz 12.2.1 depends on HarfBuzzSharp
+  `[8.3.1.3, )` (NuGet registration).
 
-**Not re-checked in this pass:** the Avalonia.HarfBuzz → HarfBuzzSharp 8.3.1.3 dependency, the Uno
-Platform 6.6/7.0 claims (including the InfoQ article), and the Windows Terminal AtlasEngine README
+**Not re-checked in this pass:** the Uno Platform 6.6/7.0 claims (including the InfoQ article), and the Windows Terminal AtlasEngine README
 wording.

@@ -194,9 +194,10 @@ GPL-licensed (fact-checked 2026-12-03, wording quoted from section 5):
   any part of it becomes subject to any license that requires that the distributable code ... be
   disclosed or distributed in source code form".
 
-Clause 5(c)(ii) is narrower than a blanket ban on copyleft. Whether bundling it is compatible with
-GPLv3 (including the system-library exception for framework-dependent deployment) is a legal
-question this research does not answer. Source:
+Whether bundling it is compatible with GPLv3 is a legal question this research does not answer.
+That includes whether the GPL's system-library exception
+([FSF FAQ #SystemLibraryException](https://www.southampton.ac.uk/~qs2g22/mirror/www.gnu.org/licenses/gpl-faq.html#SystemLibraryException))
+covers it in framework-dependent deployment. Source:
 `license.txt` inside the 2.6.93 nupkg from
 [nuget.org/packages/Microsoft.Windows.AI.MachineLearning](https://www.nuget.org/packages/Microsoft.Windows.AI.MachineLearning).
 
@@ -512,7 +513,10 @@ from the terminal UI process.
 - **Q-032 (licence/distribution):** if xTerminal is GPL-licensed, the Windows ML licence's
   distribution clauses 5(b)(ii) and 5(c)(ii) need legal review (quoted in Findings). MIT/Apache
   options (ORT GenAI, LLamaSharp, llama.cpp, Foundry Local SDK, Gemma 4) have no such issue.
-  Apache-2.0 is compatible with GPLv3 (not with GPLv2-only).
+  The FSF licence list says Apache-2.0 is "compatible with version 3 of the GNU GPL" but not with
+  GPLv2, and that Expat ("MIT") is "compatible with the GNU GPL"
+  ([FSF list mirror](https://www.southampton.ac.uk/~qs2g22/mirror/www.gnu.org/licenses/license-list.html),
+  page dated 2026-04-22; gnu.org itself was unreachable on 2026-12-03).
 
 ## Uncertainties
 
@@ -573,9 +577,9 @@ marked "(page summary)"; everything else was read directly (NuGet API, nupkg con
   - **Newer prerelease:** NuGet now also lists `Microsoft.WindowsAppSDK.ML` 2.7.1-experimental
     (2026-12-01).
 - **Windows ML licence.** "solely for use on Windows" is confirmed from `license.txt` in the 2.6.93
-  nupkg. The earlier paraphrase "forbids distributing it in a way that would subject it to a
-  copyleft licence" overstated clause 5(c)(ii). Findings now quote 5(b)(ii) and 5(c)(ii)
-  verbatim.
+  nupkg. The earlier paraphrase ("forbids distributing it in a way that would subject it to a
+  copyleft licence") has been replaced with the verbatim text of clauses 5(b)(ii) and 5(c)(ii) in
+  Findings. How those clauses interact with GPLv3 is a legal question.
 - **Windows ML GGUF.** The post says "Windows adds experimental llama.cpp support to Windows ML so
   you can run GGUF models locally". It describes a Text Generation API that accepts GGUF and ONNX
   and an OpenAI-compatible endpoint, under "Windows ML 2.7.2021 Experimental" (post dated
@@ -591,7 +595,9 @@ marked "(page summary)"; everything else was read directly (NuGet API, nupkg con
 - **LLamaSharp.** 0.30.0 was published 2026-10-17 under MIT, and Gemma 4 support has been there
   since 0.27.0 (README table). llama.cpp itself is MIT
   ([LICENSE](https://raw.githubusercontent.com/ggml-org/llama.cpp/master/LICENSE)), so the llama.cpp
-  route has no GPLv3 conflict. Gemma 4 weights are Apache-2.0, which is GPLv3-compatible.
+  route raises no licence conflict with GPLv3. The Gemma 4 weights are Apache-2.0. The FSF lists
+  Apache-2.0 as GPLv3-compatible and Expat/MIT as GPL-compatible (mirror of the FSF licence list,
+  dated 2026-04-22, linked above).
 - **OllamaSharp 5.5.2** (2026-11-05). It is MIT, and its README says "Opt-in support for Native AOT"
   via a custom `JsonSerializerContext`. Ollama itself is MIT
   ([LICENSE](https://raw.githubusercontent.com/ollama/ollama/main/LICENSE)).

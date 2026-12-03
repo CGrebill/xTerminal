@@ -671,15 +671,24 @@ metadata. GitHub issue pages were read through a summarising fetch tool ("page s
   Process.WaitForExit blocked". It was opened 2026-11-18, is open, and has milestone 12.0.0
   ([issue](https://github.com/dotnet/runtime/issues/137854), page summary).
 - **Warp licence split.** `warpui_core`/`warpui` are MIT and the rest is AGPL v3
-  ([README](https://raw.githubusercontent.com/warpdotdev/warp/master/README.md)). Under GPLv3, do
-  not copy Warp's AGPL code into xTerminal unless we accept AGPL section 13 obligations for that
-  part.
-
-**Could not verify**
-- **GPL FAQ quotes.** gnu.org returned 503 and then a connection reset in this pass, so the
-  quotations in section 9 could not be re-read from the primary page. Secondary sources quote the
-  same "pipes, sockets and command-line arguments are communication mechanisms normally used
-  between two separate programs" wording. Treat section 9 as correct but not re-verified.
+  ([README](https://raw.githubusercontent.com/warpdotdev/warp/master/README.md)). The FSF says
+  GPLv3 and AGPLv3 modules may always be linked with each other (FAQ #AGPLGPL, mirror below).
+  Under GPLv3 section 13, though, AGPL-covered parts keep their network-use clause.
+- **GPL FAQ quotes (section 9).** gnu.org returned 503 and then a connection reset in this pass, so
+  the quotes were re-read from the FSF mirror that `shell-integration.md` uses
+  ([gpl-faq mirror](https://www.southampton.ac.uk/~qs2g22/mirror/www.gnu.org/licenses/gpl-faq.html),
+  page "Updated: 2026/01/13"). The #GPLPlugins sentence ("If the main program dynamically links
+  plug-ins, and they make function calls to each other and share data structures, we believe they
+  form a single combined program"), the #MereAggregation sentence ("pipes, sockets and
+  command-line arguments are communication mechanisms normally used between two separate
+  programs") and the #IfInterpreterIsGPL "bindings" sentence all match verbatim. The mirror is
+  third-party, so this confirms the quotes as of the mirrored page date, not as of 2026-12-03.
+- **Licence compatibility** (previously "not re-verified"). The mirrored FSF licence list (dated
+  2026-04-22) says Apache-2.0 is "compatible with version 3 of the GNU GPL" (not GPLv2) and Expat
+  ("MIT") is "compatible with the GNU GPL"
+  ([license-list mirror](https://www.southampton.ac.uk/~qs2g22/mirror/www.gnu.org/licenses/license-list.html)).
+  "Apache-2.0 WITH LLVM-exception" is not listed on that page, so its status is not confirmed
+  here.
 
 **Not re-checked in this pass:** the StreamJsonRpc AOT guide and version, the Wasmtime .NET PR #348
 status, NLua issue #500, the plugin tutorial wording, the .NET 11 SDK NativeAOT CLI host and its

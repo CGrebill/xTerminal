@@ -681,8 +681,10 @@ re-checked a single claim.
   and `warpui` crates) are licensed under the MIT license. The rest of the code in this repository
   is licensed under the AGPL v3"
   ([README](https://raw.githubusercontent.com/warpdotdev/warp/master/README.md), read directly).
-  Under a GPLv3 project, the MIT crates can be reused. Copying AGPL parts would bring in AGPL
-  section 13 obligations for those parts.
+  Under a GPLv3 project, the MIT crates can be reused. The FSF says GPLv3 and AGPLv3 modules may
+  be linked (FAQ #AGPLGPL, read from the
+  [FSF mirror](https://www.southampton.ac.uk/~qs2g22/mirror/www.gnu.org/licenses/gpl-faq.html)),
+  but AGPL-covered parts keep their network-use clause (GPLv3 section 13).
 - **Not re-checked in this pass:** the other shell-integration claims (Windows Terminal and VS Code
   docs, ConPTY #8698, VS Code terminal-suggest, Fig specs, Amazon Q/Kiro, Carapace, the PowerShell
   SDK, PSReadLine predictors, tldr-pages/CC BY).
