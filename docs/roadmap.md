@@ -7,8 +7,9 @@
 ## M0: Spikes (prove the risky parts before building on them)
 - Avalonia 12 on `net11.0`: self-contained ReadyToRun publish; measure startup and memory
   (D-013, D-029, D-022).
-- Terminal engine bake-off: XTerm.NET vs. libghostty-vt behind `ITerminalEngine`. Measure
-  throughput, memory, esctest2/vttest results and OSC 133 support (Q-011).
+- Our own engine (D-043): prototype the parser and screen model behind `ITerminalEngine`. Measure
+  throughput and memory. Set up esctest2/vttest and differential testing against a reference
+  engine.
 - Porta.Pty with the bundled ConPTY: check that Sixel, iTerm2 and Kitty image sequences pass
   through (`research/media.md`).
 - Skia glyph-atlas renderer prototype: typing latency and scrolling at 60 fps.
@@ -16,7 +17,8 @@
   RAM/VRAM (D-010).
 
 ## M1: A terminal you can use every day
-- PTY + engine + renderer; tabs and panes; profiles with auto-detected shells.
+- PTY + our engine (Tier 1 core, D-043) + renderer; tabs and panes; profiles with auto-detected
+  shells.
 - JSON settings with hot reload; themes and scheme import; JetBrains Mono / Inter.
 - Command registry, command palette and keybindings.
 - Performance mode, plus Glass mode.
@@ -27,6 +29,7 @@
 - Input editor (D-035): full app-owned editor at known prompts, overlay mode elsewhere, and
   passthrough for running programs. Standard keys, multi-line, syntax highlighting, completion
   engine (PowerShell `TabExpansion2` first; Carapace for bash/zsh/fish), ghost text.
+- Engine Tier 2: shell-integration marks, hyperlinks, mouse, synchronized output, progress.
 - Edge pulse and status effects; output decorations (errors, paths, URLs, stack traces).
 
 ## M3: Developer features
@@ -45,7 +48,8 @@
 ## M5: Extensibility and release
 - Declarative packs; out-of-process JSON-RPC extensions plus the IDE control API; public C#
   plugin API.
-- Inline images and GIFs (Sixel, iTerm2, Kitty); background images and GIFs.
+- Engine Tier 3: inline images and GIFs (Sixel, iTerm2, Kitty), Kitty keyboard protocol.
+- Background images and GIFs.
 - Session restore; installer; documentation.
 
 ## Later

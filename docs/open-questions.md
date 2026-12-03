@@ -95,7 +95,8 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 
 - Q-010: UI framework and renderer. **Resolved (D-013): Avalonia 12 + swappable grid renderer.**
 - Q-011: VT parser and emulation core: build, port or adopt?
-  **Provisionally resolved (D-036):** spike both engines, and fork the winner into the repo.
+  **Resolved (D-043):** write our own engine, in tiers, with differential testing against a
+  reference engine.
 - Q-012: Media pipeline for images and GIFs (video dropped, D-021).
 
 ## Round 3: feature details

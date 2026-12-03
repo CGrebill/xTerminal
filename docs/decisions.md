@@ -475,7 +475,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-036: Terminal compatibility target and engine approach
 - Date: 2026-12-03
-- Status: Provisional
+- Status: **Engine approach superseded by D-043.** The compatibility target still stands.
 - Context: The owner doesn't specifically care about vim/htop/tmux/ssh. Everyday tools (dotnet,
   git's pager and editor, winget, Spectre.Console tools, AI CLIs) still rely on the common
   xterm feature set.
@@ -558,3 +558,67 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Decision: Installers and binaries are not code-signed for now.
 - Consequences: Windows SmartScreen shows an "unknown publisher" warning on first run. The README
   and release notes explain how to proceed. Revisit when the user base grows.
+
+## D-043: Write our own terminal engine from day one
+- Date: 2026-12-03
+- Status: Accepted
+- Supersedes: the engine approach in D-036 (spike XTerm.NET vs. libghostty-vt, fork the winner).
+  D-036's compatibility target (general xterm compatibility, rare features low priority) still
+  stands as the long-term goal.
+- Options considered: adopt XTerm.NET, adopt libghostty-vt, fork XTerm.NET, write our own
+  (and a pipes-only "command runner" with no terminal, rejected because programs lose colours,
+  pagers, editors and prompts).
+- Decision: xTerminal has its own VT engine written in C#, designed from the start around
+  command blocks, the input editor (D-035), AI context (D-008) and the renderer. It grows **by
+  control sequence, not by program**, in tiers:
+  1. **Core (M1):**
+     - parser (Paul Williams' DEC state machine),
+     - printing and wrapping,
+     - Unicode width and grapheme clusters,
+     - cursor movement,
+     - erase and insert/delete,
+     - scroll regions,
+     - SGR colours and styles (16/256/truecolor),
+     - tabs,
+     - alternate screen,
+     - title,
+     - basic device reports,
+     - key and paste encoding,
+     - bracketed paste,
+     - scrollback with soft-wrap flags and reflow on resize.
+
+     This covers dotnet, git (with pager and editor), winget, Spectre.Console tools and most CLIs.
+  2. **Modern (M2):**
+     - OSC 133/633 shell-integration marks,
+     - OSC 7/9;9 cwd,
+     - OSC 8 hyperlinks,
+     - OSC 52 (gated, D-038),
+     - focus events,
+     - mouse tracking (SGR),
+     - synchronized output (mode 2026),
+     - OSC 9;4 progress,
+     - notifications.
+  3. **Extended (M5 and later):**
+     - inline images (Sixel, iTerm2, Kitty graphics),
+     - Kitty keyboard protocol,
+     - DECSLRM margins,
+     - rarer modes on demand.
+- Rationale: The owner prefers owning the whole stack. The engine can be shaped around
+  xTerminal's block/AI model without adapting someone else's design.
+- Consequences:
+  - The engine is the largest single component and the main schedule risk. Expect a long tail of
+    compatibility fixes.
+  - **Mitigations:**
+    - Use esctest2/vttest (external tools) from M1 for conformance tracking.
+    - Use **differential testing**: feed the same byte streams to our engine and to a reference
+      engine (e.g. XTerm.NET, MIT, as a test-only dependency) and compare screens.
+    - Record real program output (dotnet build, git log, winget, Spectre.Console demos) as replay
+      fixtures.
+    - Consult MIT-licensed engines' source (XTerm.NET, libghostty-vt) as reference. Any code
+      copied must keep its notices.
+  - `ITerminalEngine` stays as the boundary, so a third-party engine could still be swapped
+    in if needed.
+  - The M0 engine spike becomes "build the Tier 1 core parser and screen model, and measure
+    throughput"; there's no bake-off.
+  - Inline images (R-013) need our own implementations of three protocols, which is the largest
+    Tier 3 item.
