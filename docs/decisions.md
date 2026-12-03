@@ -55,7 +55,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-003: Windows is the first platform; architecture stays cross-platform
 - Date: 2026-12-03
-- Status: Provisional
+- Status: Provisional. Refined by D-068: Windows 11 only.
 - Decision: Windows ships first. Platform-specific pieces (PTY, window effects, AI runtime,
   media decoding) sit behind interfaces so macOS/Linux can follow.
 - Consequences: Platform-specific dependencies are allowed only behind an abstraction.
@@ -215,7 +215,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-017: Edge pulse events and configurability
 - Date: 2026-12-03
-- Status: Accepted
+- Status: Accepted. Amended by D-067 (AQ-38): needs approval is violet, AI working is purple; there is no bell.
 - Decision: Built-in pulse events:
   - command success (green),
   - command failure (red),
@@ -298,7 +298,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-023: Input editor behaviour
 - Date: 2026-12-03
-- Status: Accepted
+- Status: Accepted. Amended by D-067 (AQ-68): no AI ghost text; ordinary completion ghost text stays.
 - Decision:
   - Standard editing keys: arrows, Ctrl+arrows, Home/End, Ctrl+Z undo, selection with Shift.
     No vi/emacs modes for now.
@@ -310,7 +310,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-024: Profiles and session restore
 - Date: 2026-12-03
-- Status: Accepted
+- Status: Accepted. Amended by D-067 (AQ-41, AQ-42): no profiles; session restore stays.
 - Decision:
   - **Profiles:** each profile bundles a shell command line, a starting directory, environment,
     a colour scheme, font and icon. Detected shells (PowerShell, cmd, Git Bash, WSL distros,
@@ -425,7 +425,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-033: Roadmap order and release definition
 - Date: 2026-12-03
-- Status: Provisional
+- Status: Provisional. Amended by D-067 (AQ-70): the milestone order is roadmap.md M0-M5; the release rule stays.
 - Decision: Follow the milestone order in `roadmap.md` (M0 spikes → M1 terminal → M2 input
   editor → M3 developer features → M4 AI → M5 extensibility and release). There's no
   predefined 1.0 scope: the owner declares 1.0 when they judge the product good enough.

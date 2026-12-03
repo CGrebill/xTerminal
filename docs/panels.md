@@ -14,7 +14,7 @@ discussed on its own. **Proposed** = suggestion awaiting the owner.
 | 1 | **Console** | Type commands and see results as blocks: the input line with completion and ghost text, live output, results, actions on results, approvals inline | Many (each has its own Here, history and environment overlay; AQ-14) | Agreed | D-044, D-053, D-055, D-057 |
 | 2 | **AI Chat** | Talk to the assistant: explain errors, turn requests into commands, approve AI actions, have it write script commands. Context = the focused Console; others can be referenced by name; several conversations | One (shared) | Agreed | D-004, D-008, D-012, D-050, D-058 |
 | 3 | **Command Index** | Tab **All Commands**: browse and search every command with help and examples. Tab **My Library**: saved commands and snippets, import/export | One | Agreed | D-018, D-057 |
-| 4 | **Files** | Folder tree of the current folder (or a pinned one); actions on files and folders; drag into a Console | Many | Agreed | D-015 |
+| 4 | **Files** | Folder tree of the current folder (or a pinned one); actions on files and folders; drag into a Console | Many (one per folder) | Agreed | D-015 |
 | 5 | **Git** | Tabs: **Changes** (stage/unstage, commit message, Save Changes), **History** (log graph), **Branches**, **Stash** | One per repository | Agreed | D-020 |
 | 6 | **.NET Project** | The detected solution or project: target frameworks, SDK, projects and references; Build / Run / Test / Publish quick actions | One per solution | Agreed | D-009 |
 | 7 | **Problems** | Build errors and warnings from all builds, clickable to the file and line (AQ-86); "Ask AI to fix" (how far it goes: AQ-91) | One | Agreed | D-015 (error list), D-009 |

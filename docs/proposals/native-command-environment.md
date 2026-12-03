@@ -1,7 +1,7 @@
 # Proposal: native command environment
 
-> **Proposed.** Implements the direction accepted in D-044. Sections marked **Open** need an owner
-> decision. Research in progress: `research/process-hosting.md`, `research/prior-art.md`,
+> **Proposed.** Implements the direction accepted in D-044. Its questions N-01..N-08 are all resolved
+> (§7). Research in progress: `research/process-hosting.md`, `research/prior-art.md`,
 > `research/structured-tools.md`.
 
 > **Direction accepted (D-044); superseded in detail by `architecture.md`, kept as rationale.**
@@ -15,7 +15,7 @@
 > - dotnet runs out of process; never in-process MSBuild (§7.8).
 > - Commands write to a push `IResultWriter`, not `IAsyncEnumerable<Result>` (Design rationale).
 > - State is per Console, with no session variables (AQ-14); no "workspaces" (AQ-41).
-> - §5(b)'s colour question is answered by AQ-21 (strip all escapes).
+> - §5(b)'s colour question is answered by AQ-21 (strip all escapes; D-067).
 
 ## 1. The idea in one paragraph
 
@@ -121,7 +121,7 @@ captured through plain pipes.
   (y/n, "package name:").
 - **Colour:** programs either emit plain text, or can be asked for colour (env vars and flags,
   research pending). xTerminal would interpret **colour codes only**: no cursor movement, no
-  screen. **Open:** render colours, or strip them?
+  screen. Render colours, or strip them? **Answered: strip** (N-04, AQ-21, D-067).
 - **Progress bars** that redraw a line with `\r` are shown as a single updating line.
 - **git's editor and pager** are redirected to xTerminal itself: `GIT_EDITOR` opens a built-in
   editor panel and waits; the pager is disabled or replaced by a viewer. Research is
@@ -163,14 +163,30 @@ wrapper.
 
 ## 7. Open questions (to discuss)
 
+All of N-01..N-08 are now resolved. Related questions that are still open: AQ-78, AQ-79 and
+AQ-87 (`architecture.md` §13.9).
+
 - **N-01:** **Resolved (D-045):** self-descriptive syntax.
 - **N-02:** **Resolved (D-046):** native wrappers first.
 - **N-03:** **Resolved (D-047):** C# is the scripting language.
 - **N-08:** **Resolved (D-049):** task-centric names; familiar spellings are teaching aliases (`git status → Show Changes`).
 - **N-04:** Colour from captured external programs: render or strip?
+  **Resolved (D-067, AQ-21, owner answer):** strip every escape sequence and set `NO_COLOR`.
+  Captured programs show plain text; rich output comes from native wrappers.
 - **N-05:** Is the escape hatch (c) acceptable for programs that need a real console?
+  **Resolved (D-046):** yes, programs that need a real console open in a separate window.
+  Its names are AQ-22, **accepted as recommended (D-067 default):** the "separate window" names
+  (`Run <program> InSeparateWindow`, `Open Separate Window`), because "Console" now means the
+  panel (D-057). Related and **open:** AQ-87 (interactive CLIs on the captured route).
 - **N-06:** Which native wrappers come first (git, dotnet, file operations, ...)?
+  **Resolved by AQ-27, accepted as recommended (D-067 default):** Files (built in), git, dotnet
+  (build, test, run, project awareness), NuGet, then System, in that order. Everything else runs
+  captured until a wrapper earns its place.
 - **N-07:** Composition: pipes between commands, a `Last` reference, or neither?
+  **Resolved by AQ-11, accepted as recommended (D-067 default):** no pipes. Commands combine
+  through `Last`, `Selection`, collections, actions and script commands; `|` stays reserved.
+  Related and **open:** AQ-78 (shell operators typed in a line) and AQ-79 (multi-step library
+  entries).
 
 ## 8. Additions agreed after the first draft
 

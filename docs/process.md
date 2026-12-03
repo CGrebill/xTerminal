@@ -20,7 +20,7 @@
   `THIRD-PARTY-NOTICES.md` lists them.
 
 ## Continuous integration (GitHub Actions, Windows runners)
-- On every push and PR: restore, build, unit tests, VT conformance tests (headless), and a
+- On every push and PR: restore, build, the test layers of `architecture.md` §10.7, and a
   format check.
 - Nightly or on demand: the benchmark harness (D-022), with results kept for trend comparison.
 - On a release tag: self-contained R2R publish (D-029), build the installer (D-031), and attach
@@ -28,10 +28,12 @@
 
 ## Testing
 - Unit tests (xUnit or similar) per project.
-- Terminal engine conformance: esctest2/vttest driven headlessly (`research/terminal-core.md`).
-- Golden-screen snapshot tests for the renderer and engine.
-- Integration tests for shell integration with PowerShell 7.
-- Benchmarks (BenchmarkDotNet) for parser throughput and render time.
+- The test layers of `architecture.md` §10.7 (Accepted, AQ-46, D-067): language golden tests,
+  registry validation, commands through a test host, process host, wrappers, protocol, UI
+  (Avalonia.Headless), AI and the rest. They replace the old VT-conformance, golden-screen and
+  shell-integration lines: there is no terminal engine and no hosted shell (D-044).
+- Benchmarks (BenchmarkDotNet) for parser, completion and result rendering, plus the startup and
+  keystroke-latency harness (D-022).
 
 ## Versioning and releases
 - Semantic Versioning (`MAJOR.MINOR.PATCH`). Pre-1.0 releases are `0.x`. The owner declares 1.0

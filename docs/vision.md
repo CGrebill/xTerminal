@@ -1,11 +1,13 @@
 # Vision
 
-> **Draft.** Mostly unconfirmed. Items marked _(assumed)_ need the owner's confirmation.
+> **Draft.** The direction is settled in `decisions.md` (D-044, D-065 and later). The audience
+> beyond the owner is still to be defined.
 
 ## One-line pitch
 
-A fast, good-looking command environment written in C#/.NET, where commands are C# code,, with a built-in local AI
-assistant, a searchable command library and first-class .NET/developer tooling integration.
+A fast, good-looking command environment written in C#/.NET, where commands are C# code, with a
+built-in local AI assistant, a searchable command library and first-class .NET/developer tooling
+integration.
 
 ## What it is
 
@@ -13,15 +15,25 @@ assistant, a searchable command library and first-class .NET/developer tooling i
 runs inside xTerminal, and you get a structured result drawn with real UI controls. There's no
 PTY, no escape-code emulation and no character grid. External programs are reached through
 native wrappers, captured child processes, or a hand-off to a separate console window
-(`proposals/native-command-environment.md`). It's **.NET-developer-centric** (D-007) and Windows
-comes first (D-003).
+(D-046, `proposals/native-command-environment.md`). It's **.NET-developer-centric** (D-007) and
+runs on **Windows 11** (D-068).
+
+- **Everything is a panel** (D-055): the Console, AI Chat, files, git and the rest. Panels are
+  arranged in one of two modes: **Tiled** (tiles inside one window) or **HUD** (each panel is its
+  own floating, glassy window over the desktop).
+- **Documentation is built in** (D-061): it ships with the app, matches the installed version,
+  works offline, and is read by both the user and the AI.
 
 ## Design pillars (from the notes)
 
-1. **Performance:** GPU-accelerated rendering, ahead-of-time compiled (R2R or NativeAOT).
-2. **Aesthetics:** dark, modern, sleek, glassy transparency, with colored edge-pulse notifications and status effects.
+1. **Performance:** compiled ReadyToRun and shipped self-contained, so no .NET install is needed
+   (D-005, D-029). Avalonia renders with the GPU (D-013).
+2. **Aesthetics:** dark, modern, sleek, glassy transparency, with colored edge-pulse notifications
+   and status effects (D-054).
 3. **Modularity:** custom commands and extensions, and a configurable UI layout.
-4. **Cross-platform:** runs on more than Windows. Which platforms, and in what order, is Q-003.
+4. **Cross-platform core:** Windows 11 comes first and is the only platform for now (D-003,
+   D-068). The core stays free of Windows-only APIs, and OS-specific services sit behind
+   interfaces, so other platforms (including Android, someday) are not ruled out (D-060).
 5. **Developer-centric:** git integration, .NET integration and, later, IDE integration.
 6. **Assisted:** a local AI assistant and a searchable command library.
 7. **New, not retro (D-065):** xTerminal is a new kind of tool, not another terminal or shell. Its
@@ -35,4 +47,14 @@ owner is the first user. Broader audience to be defined.
 
 ## Non-goals
 
-TBD.
+| Not a goal | Why | Decision |
+| --- | --- | --- |
+| Terminal emulation | No PTY/ConPTY, no VT/ANSI emulation, no character grid, no hosted shells. | D-044 |
+| Compatibility modes | Familiarity comes through translation (aliases, `?`, help), never through layers that recreate old behaviour. | D-065 |
+| Remote machines and SSH, for now | `ssh` can still run in the separate console window. May be revisited later. | D-051 |
+| A light theme | Dark only. The high-contrast theme stays for accessibility. | D-054 |
+| Video | No inline or background video. Images and GIFs stay. | D-021 |
+| Other AI backends, for now | Local LLamaSharp is the only backend. Ollama, OpenAI-compatible and cloud endpoints are deferred. | D-062 |
+| A docs website | Documentation is in the app only. The Markdown is still readable on GitHub. | D-062, D-066 |
+| Windows 10 | Out of support, so xTerminal doesn't carry its compatibility. | D-068 |
+| Android, now | A "someday" goal. No work is scheduled, but the architecture must not rule it out. | D-060 |

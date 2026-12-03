@@ -5,7 +5,8 @@
 > Deterministic code does everything it can; the model fills the fuzzy gaps; every model output
 > is validated by the same machinery that validates the user's typing.
 >
-> **Note:** `architecture.md` §8 refines this design and wins where they differ, pending AQ-30:
+> **Note:** `architecture.md` §8 refines this design and wins where they differ (AQ-30, accepted as
+> recommended, D-067):
 > five flat tools in which the AI writes command lines (§8.3) instead of one tool per command;
 > a shortlist of at most 8 descriptors; approval cards with Approve / Edit / Deny; `?` exchanges
 > recorded as history entries; no `ReadFile` tool (a read-only `Show File` through `run_command`

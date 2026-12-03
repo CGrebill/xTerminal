@@ -4,20 +4,24 @@ Status: **Design phase.** No implementation work starts until the design is agre
 
 ## How these docs are organized
 
-| Doc | Purpose |
-| --- | --- |
-| [notes/original-notes.md](notes/original-notes.md) | The owner's original idea list, verbatim. Never edited. |
-| [vision.md](vision.md) | What xTerminal is, who it's for, goals and non-goals. |
-| [requirements.md](requirements.md) | Features derived from the notes, with IDs, status and dependencies. |
-| [decisions.md](decisions.md) | Decision log: what was decided, when, why, and what was rejected. |
-| [open-questions.md](open-questions.md) | Everything not yet decided, grouped by topic. |
-| [research/](research/) | Background findings on technologies (with sources and dates). |
-| [ideas/](ideas/) | Brainstorm lists, not yet committed scope. |
-| [roadmap.md](roadmap.md) | Milestone plan (needs rework after D-044). |
-| [proposals/](proposals/) | Design proposals under discussion: native command environment, documentation, AI harness, aliases. |
-| [architecture.md](architecture.md) | Synthesized architecture (draft for owner review): modules, command model and language, execution engine, results and panels, external programs, AI, extensibility, cross-cutting concerns, risks and open questions AQ-01..AQ-53. |
-| [panels.md](panels.md) | Running list of every panel (tile), with status and source decisions. |
-| [process.md](process.md) | Engineering process: CI, testing, releases, community files (accepted). |
+| Doc | Purpose | Status |
+| --- | --- | --- |
+| [notes/original-notes.md](notes/original-notes.md) | The owner's original idea list, verbatim. Never edited. | Source |
+| [vision.md](vision.md) | What xTerminal is, who it's for, design pillars and non-goals. | Draft |
+| [requirements.md](requirements.md) | Features derived from the notes and later decisions, with IDs, status and dependencies. | Status per row; nearly all Accepted |
+| [decisions.md](decisions.md) | Decision log: what was decided, when, why, and what was rejected (D-001..D-068). | Living log |
+| [architecture.md](architecture.md) | Synthesized architecture: modules, command model and language, execution engine, results and panels, external programs, AI, extensibility, cross-cutting concerns, risks. §13 holds the owner questions **AQ-01..AQ-69** and **AQ-77..AQ-95** (§13.9). | Proposed (draft for owner review) |
+| [roadmap.md](roadmap.md) | Milestones M0..M5 with scope, exit criteria and risks. Holds the owner questions **AQ-70..AQ-76**. The owner accepted the milestone order (D-067, AQ-70). | Accepted (AQ-70, D-067) |
+| [design-language.md](design-language.md) | Visual and verbal identity: colours, glass, shape, density, motion, icons, voice (DL-01..DL-09). | Draft; foundations decided (D-054, D-067) |
+| [panels.md](panels.md) | Running list of every panel (tile), with status and source decisions. | Living list |
+| [open-questions.md](open-questions.md) | Early questions (Q-xxx), grouped by topic, plus an index of where every question family lives. Every Q-item is resolved, superseded or dropped; the open owner questions are AQ-77..AQ-95 in architecture.md §13.9. | Historical, with index |
+| [process.md](process.md) | Engineering process: CI, testing, releases, community files. | Accepted (D-041, D-042) |
+| [proposals/native-command-environment.md](proposals/native-command-environment.md) | The native command model behind D-044 (N-01..N-08). Superseded in detail by architecture.md; kept as rationale. | Direction accepted (D-044) |
+| [proposals/documentation.md](proposals/documentation.md) | Built-in documentation for the user and the AI. | Principle accepted (D-061); design Proposed |
+| [proposals/ai-harness.md](proposals/ai-harness.md) | How one AI harness gets reliable behaviour from a small local model. | Proposed (D-062) |
+| [proposals/aliases.md](proposals/aliases.md) | Aliases as modular, user-definable packs. | Principle accepted (D-064); details Proposed |
+| [research/](research/README.md) | Background findings on technologies (with sources and dates). The terminal-internals pages are background only since D-044. | Evidence, not decisions |
+| [ideas/dotnet-integration.md](ideas/dotnet-integration.md) | .NET integration brainstorm, not yet committed scope (D-007, D-009). | Brainstorm |
 
 ## Target structure (D-066)
 
@@ -36,5 +40,10 @@ will be reorganized like this:
 ## Conventions
 
 - Nothing counts as a decision until it's recorded in `decisions.md`.
-- Requirements have stable IDs (`R-xxx`). Decisions have stable IDs (`D-xxx`). Questions have stable IDs (`Q-xxx`).
+- Every item has a stable ID that is never renumbered: requirements `R-xxx`, decisions `D-xxx`,
+  early questions `Q-xxx`, architecture and roadmap questions `AQ-xx`, proposal questions `N-xx`,
+  design-language questions `DL-xx`, panel questions `P-xx`, spikes `S-xx` and opportunities `OP-xx`.
+- An AQ is open until `decisions.md` records an answer. D-067 records the owner's answers for
+  AQ-01..AQ-76: the ones not named there are accepted as recommended and can be revisited,
+  except AQ-67, which D-068 answers differently (Windows 11 only). AQ-77..AQ-95 are still open.
 - Research findings are evidence, not decisions. Each finding cites its source and the date it was checked.
