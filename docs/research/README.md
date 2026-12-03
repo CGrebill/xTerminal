@@ -10,4 +10,4 @@ were checked. Findings are evidence for decisions, not decisions.
 | [extensions-aot.md](extensions-aot.md) | Extension model vs. NativeAOT/R2R | Complete; fact-check pending |
 | [terminal-core.md](terminal-core.md) | PTY and VT emulation in .NET | Complete; fact-check pending |
 | [media.md](media.md) | Inline images, GIFs, video | Complete; fact-check pending |
-| shell-integration.md | Shell integration, completion, input ownership | Pending |
+| [shell-integration.md](shell-integration.md) | Shell integration, completion, input ownership | Complete; fact-check pending |
