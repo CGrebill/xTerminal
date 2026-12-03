@@ -762,3 +762,21 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - Navigation is `Navigate <folder>`, with `Navigate Up`, `Navigate Back` and `Navigate Home`.
     `cd` is a teaching alias (D-049).
   - Each tab keeps its own current folder ("Here").
+
+## D-054: Design language foundations
+- Date: 2026-12-03
+- Status: Accepted
+- Decision:
+  - **Accent:** cyan is the signature colour, used for focus, selection, links and the brand.
+  - **Dark only:** no light theme. The high-contrast theme (D-038) remains for accessibility.
+  - **Glass:** strong, see-through glass for floating surfaces (palette, popups, floating panels),
+    and for the window in Glass mode (D-014).
+  - **Motion:** expressive, e.g. a breathing edge pulse while attention is needed, and animated
+    block state changes. Reduce-motion (D-038) turns it down to minimal.
+  - **Icons:** Fluent UI System Icons (MIT).
+- Consequences:
+  - Strong glass needs a legibility safeguard: a minimum tint behind text, adaptive to the
+    content beneath, so text contrast never drops below accessibility levels.
+  - Cyan has to stay distinct from the status colours (blue for "needs approval" in D-017 is
+    close to cyan), so the status palette needs a check (see `design-language.md`).
+  - Expressive motion must stay off the typing path, so it never adds input latency.

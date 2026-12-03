@@ -35,13 +35,20 @@
 - **Voice:** plain, short, specific. Messages say what happened and what to do next. No blame,
   no jokes in errors.
 
-## Open questions
+## Owner answers (D-054)
 
-- **DL-01 References:** which apps feel closest to what you want?
-- **DL-02 Accent:** a signature colour (blue, violet, teal, ...), or follow the Windows accent colour?
-- **DL-03 Light theme:** dark only, or also light?
-- **DL-04 Shape:** sharp, subtle, or rounded?
-- **DL-05 Density:** compact or comfortable by default?
-- **DL-06 Glass amount:** subtle frosting, or strong translucent glass?
-- **DL-07 Motion personality:** minimal, or a bit expressive (e.g. the edge pulse breathing)?
-- **DL-08 Icons:** Fluent (Windows-native look), Lucide, Phosphor, or other?
+- **DL-01 References:** no specific reference app. Judge by the style board.
+- **DL-02 Accent:** **cyan**.
+- **DL-03 Light theme:** **dark only**.
+- **DL-06 Glass amount:** **strong, see-through glass**, with a legibility safeguard (minimum tint
+  behind text).
+- **DL-07 Motion:** **expressive** (breathing pulse, animated state changes), with reduce-motion
+  respected.
+- **DL-08 Icons:** **Fluent UI System Icons**.
+
+## Still open
+
+- **DL-04 Shape** and **DL-05 Density:** proposed medium radius (6–8 px) and compact. Confirm
+  with the style board.
+- **DL-09 Status colours vs. cyan:** "needs approval" was blue, too close to cyan. Proposal:
+  make "needs approval" violet or magenta, and reassign the old "bell" purple to "AI is working".
