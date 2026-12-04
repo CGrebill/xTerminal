@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Public plugin API (architecture §2.2): UI-free, versioned separately. Preview until the
+       slice that enables third-party loading (AQ-34). -->
+  <PropertyGroup>
+    <RootNamespace>XTerminal.Extensibility</RootNamespace>
+    <NoWarn>$(NoWarn.Replace('CS1591', ''))</NoWarn>
+  </PropertyGroup>
+</Project>

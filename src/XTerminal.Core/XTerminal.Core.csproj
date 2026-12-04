@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The embeddable, OS-neutral core (architecture §2.2). Never references Avalonia, LLamaSharp,
+       Roslyn, StreamJsonRpc, the MCP SDK or OS-specific APIs (§2.3 rule 2). -->
+  <ItemGroup>
+    <ProjectReference Include="..\XTerminal.Extensibility\XTerminal.Extensibility.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="XTerminal.Core.Tests" />
+  </ItemGroup>
+</Project>

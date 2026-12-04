@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore xTerminal.slnx
+      - name: Build
+        run: dotnet build xTerminal.slnx --no-restore --configuration Release
+      - name: Test
+        run: dotnet test xTerminal.slnx --no-build --configuration Release
+      - name: Format check
+        if: matrix.os == 'ubuntu-latest'
+        run: dotnet format xTerminal.slnx --verify-no-changes --no-restore
+      - name: Spike S-08 (Avalonia headless smoke test)
+        run: dotnet test spikes/S08-Avalonia/S08.Avalonia.Tests.csproj --configuration Release

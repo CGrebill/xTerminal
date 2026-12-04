@@ -1121,3 +1121,23 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   `search_commands`, the `Set` grammar, and the user-only settings list. With this, every
   design question is closed and the design phase is complete. Implementation starts with
   roadmap M0.
+
+## D-076: Repository and solution layout; test framework
+- Date: 2026-12-04
+- Status: Accepted (M0)
+- Decision:
+  - One solution file, `xTerminal.slnx`, at the repository root.
+  - `src/<AssemblyName>/` holds one project per assembly of architecture §2.2. A project is
+    created only when a milestone needs it, never empty in advance (D-048).
+  - `tests/<AssemblyName>.Tests/` holds one test project per assembly, plus
+    `tests/XTerminal.Architecture.Tests/` for the dependency rules (§2.3, §10.7).
+  - `spikes/<Spike>/` holds throwaway spike code (roadmap M0). It's never referenced by `src/`
+    and never shipped. Each spike writes its report into `docs/design/research/spikes/`.
+  - `bench/` holds the benchmark harness. `build/` holds the installer script and release
+    tooling.
+  - Shared settings live in `Directory.Build.props`, versions in `Directory.Packages.props`
+    (central package management), and the SDK is pinned in `global.json` (.NET 11).
+  - Tests use **xUnit v3** (Apache-2.0), because `Avalonia.Headless.XUnit` (the UI test layer of
+    §10.7) is built on it.
+- Consequences: The placeholder `xTerminal.csproj` and `Program.cs` from the initial commit are
+  removed. `contributing/code-layout.md` and `AGENTS.md` record the layout and the build commands.

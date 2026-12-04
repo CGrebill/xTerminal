@@ -58,6 +58,17 @@ Checked by architecture tests (architecture §10.7).
 
 ## Folders
 
-Each assembly will be its own project. The folder and solution layout (for example where
-projects and test projects live) is **not decided yet**. Record it in `design/decisions.md` when
-the solution is created in M0.
+Decided in D-076:
+
+| Path | Holds |
+| --- | --- |
+| `xTerminal.slnx` | The one solution |
+| `src/<AssemblyName>/` | One project per assembly above, created only when a milestone needs it (D-048) |
+| `tests/<AssemblyName>.Tests/` | One test project per assembly (xUnit v3) |
+| `tests/XTerminal.Architecture.Tests/` | The dependency rules above, checked on compiled assemblies |
+| `spikes/<Spike>/` | Throwaway M0 spike code; never referenced by `src/`, never shipped; reports go to `design/research/spikes/` |
+| `bench/` | Benchmark harness (BenchmarkDotNet, startup and keystroke latency) |
+| `build/` | Installer script and release tooling |
+| `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.editorconfig` | Shared build settings, pinned package versions, pinned SDK, code style |
+
+Today `src/` holds `XTerminal.Extensibility` and `XTerminal.Core`.

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/XTerminal.Extensibility/XTerminal.Extensibility.csproj" />
+    <Project Path="src/XTerminal.Core/XTerminal.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/XTerminal.Core.Tests/XTerminal.Core.Tests.csproj" />
+    <Project Path="tests/XTerminal.Architecture.Tests/XTerminal.Architecture.Tests.csproj" />
+  </Folder>
+</Solution>

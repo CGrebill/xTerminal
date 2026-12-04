@@ -1,8 +1,6 @@
 # Building xTerminal
 
-> **Planned.** There is no solution yet: the repository holds design docs and a placeholder
-> project. This page says what building will need, from the accepted design. It becomes real
-> instructions in M0, when the walking skeleton is built (`design/roadmap.md`).
+> **M0.** The solution skeleton exists (D-076). Publishing and the installer are still Planned.
 
 ## Prerequisites
 
@@ -10,19 +8,23 @@
 | --- | --- |
 | Build and run the full app | Windows 11, x64 (D-068) and the .NET 11 SDK |
 | Build and test the UI-free core | The .NET 11 SDK on Windows or Linux. CI builds and tests the core on both (architecture §2.5) |
-| Run the headless UI tests | The .NET 11 SDK. They use Avalonia.Headless, so they are expected to run off Windows too; this isn't recorded yet |
+| Run the headless UI tests | The .NET 11 SDK on Windows or Linux. Avalonia 12 headless with Skia rendering runs on net11.0 on Linux (spike S-08, part 1) |
 | Run the process-host and wrapper integration tests | Windows 11; git and the .NET SDK for the wrapper tests (architecture §10.7) |
 
 The app targets `net11.0` (`net11.0-windows` for `XTerminal.Platform.Windows`). The .NET runtime
 is pinned per release, with a move to .NET 12 LTS soon after it ships (architecture §9.5).
 
-## Commands (Planned)
+## Commands
 
 | Task | Command |
 | --- | --- |
-| Build | `dotnet build` |
-| Test | `dotnet test` |
-| Format check | `dotnet format --verify-no-changes` |
+| Build | `dotnet build xTerminal.slnx` |
+| Test | `dotnet test xTerminal.slnx` |
+| Format check | `dotnet format xTerminal.slnx --verify-no-changes` |
+
+Telemetry: set `DOTNET_CLI_TELEMETRY_OPTOUT=1`, `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` and
+`AVALONIA_TELEMETRY_OPTOUT=1` (Avalonia's build-time package collects anonymous build data
+otherwise). CI sets all three.
 
 - Every project gets `Nullable`, the latest analyzers and `EnforceCodeStyleInBuild` from
   `Directory.Build.props`. Warnings are errors in CI (`process.md`).
