@@ -133,8 +133,9 @@ Points that D-078 doesn't name are still open; they are marked **open** below.
      `Home\My Docs`, with the same Enter action and collision handling as the unquoted form. A stored
      `Home\My Docs` renders as `Navigate "~\My Docs"`. A folder named `~` is written `.\~`; the
      literal side of a `~` collision is `.\~\src`. Still unchanged by D-079 (the owner may revisit):
-     `Home\"My Docs"` is `.\Home\My Docs` and `%USERPROFILE%\"My Docs"` stays literal, so a path with
-     a space under `Desktop`, `Downloads` or a `%NAME%` still can't be typed.
+     `Home\"My Docs"` is `.\Home\My Docs` and `%USERPROFILE%\"My Docs"` stays literal. **Owner
+     answer (2026-12-04):** keep it so; a path with a space under a known folder starts from `~`
+     (`"~\Downloads\My File.zip"`). A quoted special word stays a folder of that name.
    - A quoted `"~"` also matches a spelling row's literal `~`, so `cd "~"` reads like `cd ~` (D-079
      item 2). `cd ~` is a spelling row mapped to `Home` and runs without the collision check, so it
      runs even when a folder named `~` exists here, while `Navigate ~` opens the chooser. D-079
