@@ -1,0 +1,23 @@
+// Fixture pack for the language golden tests, in the shape of architecture §4.5
+// (app\defaults\vocabulary\teaching.git.jsonc). The rows follow the §4.5 teaching table.
+// Captures are named after the target's parameter ({Message}, {Name}, {Targets}); the §4.5
+// sample writes {Branch} for git.delete-branch, whose parameter is `Name` (§3.2), so the
+// capture-naming rule is still open.
+{ "pack": "teaching.git", "title": "git spellings", "arrow": "always",
+  "spellings": [
+    { "match": "git status",               "id": "git.status" },
+    { "match": "git commit -m {Message}",  "id": "git.commit" },
+    { "match": "git add {Targets}",        "id": "git.stage" },
+    { "match": "git checkout {Branch}",    "id": "git.switch" },
+    { "match": "git switch {Branch}",      "id": "git.switch" },
+    { "match": "git checkout -b {Name}",   "id": "git.create-branch", "args": { "Switch": true } },
+    { "match": "git switch -c {Name}",     "id": "git.create-branch", "args": { "Switch": true } },
+    // -D is not mapped: it's destructive and falls through to Run git (§4.5).
+    { "match": "git branch -d {Name}",     "id": "git.delete-branch" },
+    { "match": "git branch",               "id": "git.show-branches" },
+    { "match": "git log",                  "id": "git.show-commits" },
+    { "match": "git diff",                 "id": "git.compare" },
+    { "match": "git push",                 "id": "git.push" },
+    { "match": "git merge --abort",        "id": "git.cancel" },
+    { "match": "git rebase --abort",       "id": "git.cancel" }
+  ] }

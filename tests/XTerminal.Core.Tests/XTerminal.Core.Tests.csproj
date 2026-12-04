@@ -7,4 +7,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\XTerminal.Core\XTerminal.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Language golden cases and fixture spelling packs (architecture §10.7). -->
+    <None Include="Language\LanguageGolden.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Language\Packs\*.jsonc" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

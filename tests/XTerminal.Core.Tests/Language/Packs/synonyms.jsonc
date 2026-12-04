@@ -1,0 +1,16 @@
+// Fixture pack for the language golden tests: the built-in synonyms pack (architecture §9.6,
+// proposals/vocabulary.md §3 Packs).
+// INVENTED shape (the spec gives the rows, not the file shape):
+//   "words":      word spellings, head token → command word (every reading of it), §4.5 row type 2;
+//   "kinds":      kind spellings per command word (`log` under `Show` → `commits`);
+//   "searchOnly": words that find a command in the chooser and index but never run (§9.6).
+// Only the rows the golden cases use are listed (D-048). `Dir`, `Del`, `Cls`, `Exit` and `Start` are
+// word spellings in §9.6 and also shell rows; this fixture keeps them in the shell pack only.
+{ "pack": "synonyms", "title": "Synonyms", "arrow": "always",
+  "words":      { "Erase": "Delete", "Compile": "Build", "Rerun": "Run", "Abort": "Cancel" },
+  "kinds":      { "Show": { "log": "commits" } },
+  "searchOnly": { "Diff": "Compare", "Go": "Navigate" },
+  "spellings": [
+    // A multi-token pattern with a command-word head applies only when the command reading fails (C2).
+    { "match": "Show changes", "id": "git.status" }
+  ] }
