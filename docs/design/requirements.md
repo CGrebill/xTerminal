@@ -12,8 +12,8 @@
 > replaced by D-070, AQ-93 is answered by D-071).
 >
 > **Command names** in the rows are default words in the one-word style (D-070). The word list
-> is Accepted (architecture §9.6; AQ-48, D-073); the rest of the language spec (§4) is Proposed
-> (D-070 spec). Users can rename any word in the Vocabulary (D-072).
+> is Accepted (architecture §9.6; AQ-48, D-073); the rest of the language spec (§4) is Accepted
+> (D-075). Users can rename any word in the Vocabulary (D-072).
 >
 > Milestone placement follows `roadmap.md` (D-067, AQ-70). Many AQs below were accepted as
 > recommended by default under D-067.

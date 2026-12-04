@@ -39,7 +39,7 @@ All of it ships with the app (offline) and always matches the installed version.
 ## In the user's words (D-072)
 
 Users can rename commands, kind words, options and roles in the Vocabulary
-(`proposals/vocabulary.md`). The docs follow. Status: Proposed (D-070 spec).
+(`proposals/vocabulary.md`). The docs follow. Status: Accepted (D-075).
 
 - **Pages are per command id** and rendered at view time in the user's current words. A renamed
   command shows "default: Delete" next to the user's word.

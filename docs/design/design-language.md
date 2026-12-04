@@ -58,7 +58,7 @@
   `List src Tree`. Kind words get their own highlighting class (the keyword look with an accent
   tint). Messages and the interpretation strip show commands in the user's own words, and show
   the default word beside it on approvals and confirmations when they differ (D-072,
-  `architecture/language.md` §4.8). Proposed (D-070 spec).
+  `architecture/language.md` §4.8). Accepted (D-075).
 
 ## Owner answers (D-054, D-067)
 

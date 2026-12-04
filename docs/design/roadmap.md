@@ -11,9 +11,9 @@ departure is stated. AQ-01 to AQ-76 are decided (D-067, D-068); AQ-48's word lis
 reopened, is approved by D-073. AQ-77 to AQ-95 are decided by D-069, except AQ-81, which D-070
 replaces, and AQ-93, which D-071 answers. AQ-96 to AQ-100 are decided by D-073. **No AQ is open.**
 The one-word command language (D-070) and the Vocabulary (D-072) are Accepted as principles, and
-their words are Accepted (D-073); the rest of their design is Proposed (D-070 spec) (architecture
+their words are Accepted (D-073); the rest of their design is Accepted (D-075) (architecture
 §4, `proposals/vocabulary.md`). D-074 (the assistant changes settings through `Set`, with
-approval) is Accepted in principle, with details Proposed (architecture §8.3, §8.4, §10.1). Scope
+approval) is Accepted, with its details accepted by D-075 (architecture §8.3, §8.4, §10.1). Scope
 items that depend on them say so.
 
 **How to read it**
@@ -21,7 +21,7 @@ items that depend on them say so.
 - Every milestone has a goal, a scope (with architecture sections as `§n.n` and decisions as
   `D-xxx`), exit criteria and key risks. Scope items settled by an owner answer carry
   **Accepted (AQ-nn, D-067)**, **Accepted (AQ-nn, D-069)** or **Accepted (AQ-nn, D-073)**; items
-  that follow details of the language spec carry **Proposed (D-070 spec)**. No item waits on an
+  that follow details of the language spec carry **Accepted (D-075)**. No item waits on an
   open question any more. Words that were open choices cite their answer, for example
   **(AQ-99, D-073)**.
 - **AQ numbering continues the architecture's series** (AQ-01 to AQ-69 live in architecture §13).
@@ -198,13 +198,13 @@ folders longer than `MAX_PATH`).
 - The language: grammar, binding, resolution and the Enter rule, completion, syntax highlighting,
   the interpretation strip and the chooser (§4.1-§4.4, §4.6-§4.8; D-045, D-053, D-070; R-011,
   R-019). Commands are one word with kind words and typed arguments (D-070): words Accepted
-  (AQ-48, D-073); grammar and binding Proposed (D-070 spec).
+  (AQ-48, D-073); grammar and binding Accepted (D-075).
   A line that doesn't parse opens the index chooser, with no model involved (§4.3, AQ-13).
 - The **Vocabulary** (D-072; `proposals/vocabulary.md`, §4.5): one table of command ids, default
   words, the user's words and other spellings, the user layer `data\vocabulary.json` (replacing
   `aliases.json`), validation on save and import, Settings → Vocabulary, and `Rename command`,
   `Create alias`, `Delete alias`, `Show aliases`, `Export vocabulary`, `Import vocabulary`.
-  Design Proposed (D-070 spec).
+  Design Accepted (D-075).
 - Aliases as other spellings: built-in teaching packs for shell spellings (`cd`, `ls`, `dir`,
   `cls`, ...) and the user's own, with the arrow (§4.5; D-049, D-064, D-072). The git and .NET CLI
   packs come with their wrappers in M2; until then `git status` resolves as a program and runs
@@ -517,7 +517,7 @@ S-06 was run in M0.
 - **Words** (§8.3; D-072): the model works in default words, with a one-line glossary of the user's
   renames; every proposal is shown in the user's words, with explicit kind words, before it fills
   the input or reaches an approval card. The grammar is built per shortlisted command id.
-  Proposed (D-070 spec).
+  Accepted (D-075).
 - **Settings by request** (§8.3, §8.4, §10.1; D-074): the assistant finds settings through
   `search_commands` (setting rows with type, range, current value and description; still five
   tools) and proposes `Set` lines. Each change shows old value → new value, needs approval,

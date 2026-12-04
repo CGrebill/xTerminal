@@ -15,7 +15,7 @@
 > backlog (AQ-91, accepted under D-069). `SearchDocs` stays the concept name for `search_docs`.
 >
 > **Commands are one word (D-070) and their words live in the Vocabulary (D-072).** For the AI
-> this means (Proposed (D-070 spec), architecture §8.3):
+> this means (Accepted (D-075), architecture §8.3):
 > - **Grammar per shortlisted id.** Each shortlisted command id becomes one alternative: its
 >   command word, its kind word if it has one (then **required**), and its role, option and
 >   keyword words. A line that binds to an id outside the shortlist (`Delete feature` binding
@@ -165,7 +165,7 @@ description), and `get_help` takes a setting key. How a settings change works:
 
 | Step | What happens | Status |
 | --- | --- | --- |
-| Find | `search_commands` matches the request against each setting's name, description and category. A hit is a `Set` row with the template `Set <key> <value>`. | Decided (D-074); details Proposed |
+| Find | `search_commands` matches the request against each setting's name, description and category. A hit is a `Set` row with the template `Set <key> <value>`. | Decided (D-074); details Accepted (D-075) |
 | Write | The grammar allows only the shortlisted keys, and only the allowed choices for enum and boolean values. Out-of-range numbers fail at binding and come back as a tool error with the range. | Proposed |
 | Approve | `Set` is Modifies, so the AI always asks. The card shows **old value → new value**; looks preview live while the card is open and revert on Deny. | Decided (D-074, D-012) |
 | Undo | The old value is journaled; `Undo` puts it back. | Decided (D-074) |

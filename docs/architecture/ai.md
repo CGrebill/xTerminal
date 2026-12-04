@@ -119,8 +119,8 @@ per-command calls sketched in `design/proposals/ai-harness.md`.
     but a `Set` on one is refused.
   - The `Set` line then runs through the normal path: preview, approval and undo (8.4).
 - Status: the five tools and one execution path Accepted (AQ-30, D-067); the per-id grammar,
-  default-word prompting and re-rendering Proposed (D-070 spec, C13); settings through
-  `search_commands` and `Set` Decided (D-074), details Proposed.
+  default-word prompting and re-rendering Accepted (D-075, C13); settings through
+  `search_commands` and `Set` Decided (D-074), details Accepted (D-075).
 
 **Per-command schemas still exist.** One exporter turns any descriptor into a flat schema (one
 property per parameter: string with description, `enum`, `number`/`integer`, `boolean` for option
@@ -166,7 +166,7 @@ call. `programs.json` keeps only the shipped classification (`readOnly`, `denyAr
 | The card can add a **read-only** `Run` pattern ("Always allow `git log *`"), checked against `denyArgs` so it can't cover `git log --output=x`. Pre-approving `Modifies` commands for the AI would amend D-012 and is **not** offered. | Decided (D-012); Accepted (AQ-31, D-067) |
 | Destructive and elevated commands can never be allowlisted. | Decided (D-012, D-038, D-052) |
 | Prompts raised during an AI run go to the user, never to the model. | Accepted (AQ-06, D-067) |
-| **Settings changed by the AI (D-074).** A `Set` from the AI is Modifies, so it always asks (pre-approving Modifies isn't offered, AQ-31). Its preview is Exact (3.5): the card shows each key with **old value → new value**. A setting with the live-preview flag (looks: glass, colours, fonts, sizes) is applied to a temporary snapshot while the card is open and dropped on Deny, so the user sees the change before approving. The old value is journaled, so `Undo` (or Undo on the block) puts it back. **User-only settings** (10.1) are refused at binding for the AI, whatever the approval. A `?` request ("? bigger font") fills the input with the `Set` line, with `Preview` appended (AQ-90); the user's Enter is the approval. | Decided (D-074); details Proposed |
+| **Settings changed by the AI (D-074).** A `Set` from the AI is Modifies, so it always asks (pre-approving Modifies isn't offered, AQ-31). Its preview is Exact (3.5): the card shows each key with **old value → new value**. A setting with the live-preview flag (looks: glass, colours, fonts, sizes) is applied to a temporary snapshot while the card is open and dropped on Deny, so the user sees the change before approving. The old value is journaled, so `Undo` (or Undo on the block) puts it back. **User-only settings** (10.1) are refused at binding for the AI, whatever the approval. A `?` request ("? bigger font") fills the input with the `Set` line, with `Preview` appended (AQ-90); the user's Enter is the approval. | Decided (D-074); details Accepted (D-075) |
 
 ### 8.5 Assistant surfaces
 
@@ -181,7 +181,7 @@ clarification in 11.3 (AQ-47).
 | Fuzzy command | A Console line starting with `?` (D-063); the only trigger, no hotkey, never automatic | The AI **fills the input** with a proposed command and a one-line rationale; the strip interprets it; you press Enter or edit. You see and learn the real command. Logged in the Console's history. A Modifies proposal with an Exact or Described preview gets `Preview` appended by the harness, and the rationale names the safety (AQ-90). | None; "Continue in chat" starts a new conversation seeded with the exchange | Decided (D-063) |
 | AI Chat panel | Typing in the one shared chat (D-058) | Conversation with tool use over the target Console and named Consoles. Proposed commands appear as approval cards; executed ones become real blocks in the target Console, badged "by assistant". | Per conversation | Decided (D-058) |
 | Inline actions | `Explain #n`, Explain on an `ErrorItem`, `Diagnostic` or `TestResult` (D-008, D-009); user-initiated actions. "Ask AI to fix" on a `Diagnostic` is Explain with its source span, whose answer may propose a command line through the normal approval card or the input line (AQ-91) | A small popover next to the item, with "Continue in chat" | None | Decided (D-008); popover Accepted (AQ-30, D-067); Fix Accepted (AQ-91, D-069) |
-| Write a command | `Create command <Name> With Assistant "description"`, or from the chat | Section 8.6 | Per task | Decided (D-050); name Accepted (AQ-48, D-067); one-word form Proposed (D-070 spec) |
+| Write a command | `Create command <Name> With Assistant "description"`, or from the chat | Section 8.6 | Per task | Decided (D-050); name Accepted (AQ-48, D-067); one-word form Accepted (D-075) |
 | Ghost text | None from the model: it is only called through `?` and explicit AI actions (D-063); history and library ghost text stay (4.9) | n/a | n/a | No AI ghost text: Accepted (AQ-68, D-067) |
 
 ### 8.6 AI-written script commands (D-050)

@@ -16,7 +16,7 @@ labels in the **Vocabulary** (D-072, 4.5); a command itself is identified by its
 (`files.delete`), and saved things store ids (4.10).
 
 Status: the principles are Decided (D-070, D-072). Everything in 4.1 to 4.10 that D-070 changes
-is **Proposed (D-070 spec)**. Where it overrides an earlier Accepted answer, the conflict is
+is **Accepted (D-075)**. Where it overrides an earlier Accepted answer, the conflict is
 listed in 13.10 (C1 to C13). Rules the spec leaves alone keep their status.
 
 ### 4.1 Grammar (EBNF sketch)
@@ -60,23 +60,23 @@ unparsed      = anything with no runnable candidate → chooser from the search 
 
 | Rule | Detail | Status |
 | --- | --- | --- |
-| Case | Words match case-insensitively. **Display casing:** the command word is capitalised, kind words are lowercase, and options, roles, special words and keywords are PascalCase: `Delete branch feature`, `Copy src ToHere`, `List src Tree`. | Accepted (AQ-07, D-067); display casing Proposed (D-070 spec) |
-| Command word | The first token, looked up in the Vocabulary snapshot (4.5): the user's word, the default word or a word spelling. One word; multi-word names only as recorded exceptions, and there are none today (9.6). A token that is a command word is always the command, never a folder of the same name: `build` runs `Build`, the strip shows `Navigate build` as the runner-up, and `.\build` reaches the folder (C10). | Decided (D-070); details Proposed (D-070 spec) |
-| Kind words | See the kind-word table below. | Decided (D-070); details Proposed (D-070 spec) |
-| Number | Kind words are declared in their natural number (`Show branches`, `Delete branch`). The other number is accepted as a kind spelling unless it's itself a kind of the same command word. This replaces plural folding of nouns; AQ-81's collisions are gone with the nouns (D-070). | Proposed (D-070 spec) |
-| Role words | A closed, language-level set following Ubiquity's semantic roles: goal (`To`, `Into`), source (`From`), position (`In`, `At`), instrument (`With`, `Using`), alias/format (`As`). Command authors pick roles; they never invent marker words (AppleScript's terminology lesson). Role words can't be option names. `For` is a valued option, not a role (`Show commands For file`). Users may rename role words in the Vocabulary (4.5); the set stays closed. | Accepted (AQ-07, D-067); renaming Proposed (D-070 spec) |
+| Case | Words match case-insensitively. **Display casing:** the command word is capitalised, kind words are lowercase, and options, roles, special words and keywords are PascalCase: `Delete branch feature`, `Copy src ToHere`, `List src Tree`. | Accepted (AQ-07, D-067); display casing Accepted (D-075) |
+| Command word | The first token, looked up in the Vocabulary snapshot (4.5): the user's word, the default word or a word spelling. One word; multi-word names only as recorded exceptions, and there are none today (9.6). A token that is a command word is always the command, never a folder of the same name: `build` runs `Build`, the strip shows `Navigate build` as the runner-up, and `.\build` reaches the folder (C10). | Decided (D-070); details Accepted (D-075) |
+| Kind words | See the kind-word table below. | Decided (D-070); details Accepted (D-075) |
+| Number | Kind words are declared in their natural number (`Show branches`, `Delete branch`). The other number is accepted as a kind spelling unless it's itself a kind of the same command word. This replaces plural folding of nouns; AQ-81's collisions are gone with the nouns (D-070). | Accepted (D-075) |
+| Role words | A closed, language-level set following Ubiquity's semantic roles: goal (`To`, `Into`), source (`From`), position (`In`, `At`), instrument (`With`, `Using`), alias/format (`As`). Command authors pick roles; they never invent marker words (AppleScript's terminology lesson). Role words can't be option names. `For` is a valued option, not a role (`Show commands For file`). Users may rename role words in the Vocabulary (4.5); the set stays closed. | Accepted (AQ-07, D-067); renaming Accepted (D-075) |
 | Fused roles | A token that is exactly role word + special word is split: `ToHere` = `To Here`. Only the fixed special-word list fuses, so `Tomato` never splits. Displayed fused, as in the owner's `Copy src ToHere`. | Accepted (AQ-07, D-067) |
-| Option words | Bare whole words (`Overwrite`, `IncludeHidden`, `Permanently`). Valued options take the next value: `Depth 3`. No dashes, no single letters (D-045). An option can't equal a kind word of its command word or a special word (XT0104). `Test`'s options are `Matching` (the same word as `Find`'s) and the keywords `Failed` and `Changed`; `Last` stays a special word only (C12). | Decided (D-045); valued form Accepted (AQ-07, D-067); new rules Proposed (D-070 spec) |
-| Keywords | Per-command closed words that beat values (`Navigate Up`, `Stop All`, `Discard All`, `Test Failed`). A command may declare two words for one keyword: `Import environment VisualStudio` also accepts `Developer`. Special words and keywords can't be renamed for now (4.5). | Accepted (AQ-07, D-067); two-word keywords Proposed (D-070 spec) |
+| Option words | Bare whole words (`Overwrite`, `IncludeHidden`, `Permanently`). Valued options take the next value: `Depth 3`. No dashes, no single letters (D-045). An option can't equal a kind word of its command word or a special word (XT0104). `Test`'s options are `Matching` (the same word as `Find`'s) and the keywords `Failed` and `Changed`; `Last` stays a special word only (C12). | Decided (D-045); valued form Accepted (AQ-07, D-067); new rules Accepted (D-075) |
+| Keywords | Per-command closed words that beat values (`Navigate Up`, `Stop All`, `Discard All`, `Test Failed`). A command may declare two words for one keyword: `Import environment VisualStudio` also accepts `Developer`. Special words and keywords can't be renamed for now (4.5). | Accepted (AQ-07, D-067); two-word keywords Accepted (D-075) |
 | Quoting | Double quotes only; `""` inside is a literal quote. No backslash escapes, so Windows paths stay literal. **A quoted token is always a literal value**, never a keyword or kind word, and it is offered to every value reading, not only `Text`. | Accepted (AQ-07, D-067) |
-| Keyword beats value | A bare word matching a kind word, keyword, option or role of the command word is that word. To pass it as a value, quote it or give a path form: `Navigate "Up"`, `Navigate .\Up`, `Delete ".\branch"`. | Accepted (AQ-07, D-067); kind words added, Proposed (D-070 spec) |
-| Token rules | A dot never makes a token path-like on its own: `Microsoft.Extensions.Logging` and `dotnet.defaultConfiguration` are words. `Branch` accepts `/` (`Switch feature/login`, `Delete branch release/1.2`). `PackageId` and `SettingKey` accept dots. `FilePath`, `FolderPath` and `FileOrFolder` accept quoted tokens (`Delete "My Folder"`). | Proposed (D-070 spec) |
+| Keyword beats value | A bare word matching a kind word, keyword, option or role of the command word is that word. To pass it as a value, quote it or give a path form: `Navigate "Up"`, `Navigate .\Up`, `Delete ".\branch"`. | Accepted (AQ-07, D-067); kind words added, Accepted (D-075) |
+| Token rules | A dot never makes a token path-like on its own: `Microsoft.Extensions.Logging` and `dotnet.defaultConfiguration` are words. `Branch` accepts `/` (`Switch feature/login`, `Delete branch release/1.2`). `PackageId` and `SettingKey` accept dots. `FilePath`, `FolderPath` and `FileOrFolder` accept quoted tokens (`Delete "My Folder"`). | Accepted (D-075) |
 | Globbing, variables | No implicit globbing: `*.cs` is a `PathPattern` only for parameters that accept patterns. No environment-variable expansion except inside `Run` arguments; expansion in path values follows AQ-61 (accepted, D-067; 3.3). Special words cover the common cases. | Accepted (AQ-07, D-067) |
 | `Run` arguments | Everything after the program token is raw text, split with the Windows argv rules (`CommandLineToArgvW`) into `ArgumentList`, because that is how the target program reads it, so pasted `git commit -m "fix \"x\""` and `dotnet test --filter "Name~A\|B"` behave as they do elsewhere. The strip shows the resulting argv as one chip per argument before anything runs. Single quotes are not quotes on Windows; when the tail contains them, the strip warns. **Shell operators** that stand alone and are unquoted (`&&`, `\|\|`, `\|`, `>`, `>>`, `<`, `2>&1`, `&`, a lone `;`) are flagged: the strip explains that xTerminal runs one command per line and Enter opens the chooser with translations instead of passing them as arguments; characters inside a larger token (`-clp:NoSummary;ForceNoAlign`) and quoted operators pass through unchanged. `%VAR%` expansion shows on the argv chips (D-065 merit note: `%VAR%` is how Windows tools and their docs spell variables, and the expansion is always visible); a `$env:NAME` or leading `~` that will pass through literally gets a strip warning (a bare `$NAME` is a legitimate argument for many programs and passes without a warning). | Accepted (AQ-07, D-067); operators Accepted (AQ-78, D-069); `$env:` warning Accepted (AQ-61, D-067) |
-| Sequencing, pipes | None. No `;`, `&&` or `\|`; `\|` stays reserved (D-047, N-07). A line that contains them anyway gets a diagnostic, never silent argv (AQ-78). `set NAME=value` parses natively as `Set`; `export NAME=value` and `$env:NAME="value"` are ordinary teaching spellings of `Set` (4.5, C7), so there is no special translation rule. | Decided (D-047); pipes Accepted (AQ-11, D-067); operator lines Accepted (AQ-78, D-069); `export`/`$env:` as spellings Proposed (D-070 spec) |
+| Sequencing, pipes | None. No `;`, `&&` or `\|`; `\|` stays reserved (D-047, N-07). A line that contains them anyway gets a diagnostic, never silent argv (AQ-78). `set NAME=value` parses natively as `Set`; `export NAME=value` and `$env:NAME="value"` are ordinary teaching spellings of `Set` (4.5, C7), so there is no special translation rule. | Decided (D-047); pipes Accepted (AQ-11, D-067); operator lines Accepted (AQ-78, D-069); `export`/`$env:` as spellings Accepted (D-075) |
 | Abbreviations | Prefixes and fuzzy matches feed completion only. Running needs whole words or a spelling in the Vocabulary. | Accepted (AQ-08, D-067) |
 
-**Kind words.** Status: Decided (D-070); details Proposed (D-070 spec).
+**Kind words.** Status: Decided (D-070); details Accepted (D-075).
 
 | Rule | Detail |
 | --- | --- |
@@ -103,7 +103,7 @@ unparsed      = anything with no runnable candidate → chooser from the search 
 
 `Parse` on each value type decides whether a token is accepted. A **shape** is the class of tokens
 a value type accepts, and it is consulted only to keep the plain readings of one command word
-apart (XT0103). Status: Proposed (D-070 spec).
+apart (XT0103). Status: Accepted (D-075).
 
 | Shape | Tokens | Value types |
 | --- | --- | --- |
@@ -211,7 +211,7 @@ public interface ICommandLanguage
 }
 ```
 
-How a line resolves. Status: Proposed (D-070 spec).
+How a line resolves. Status: Accepted (D-075).
 
 1. Look the head token up in the Vocabulary snapshot (4.5). The result is a set of ids, or a
    spelling expansion.
@@ -226,22 +226,22 @@ How a line resolves. Status: Proposed (D-070 spec).
 
 | Rule | Detail | Status |
 | --- | --- | --- |
-| Source precedence | Commands (core and built-in before plugins and scripts) > the user's spellings > plugin and data-pack spellings > built-in teaching packs (D-064, D-072) > existing path > program on PATH > fuzzy matches. Precedence applies among **valid** candidates: if the command reading fails to bind (`find /i "x" a.txt`), the valid program reading becomes the top candidate and the strip says why. A token that is a command word never falls through to "existing path" (C10). AQ-10's exception for a user alias that shadows a command is dropped: a user spelling can never equal a command word (C2). | Decided (D-064, D-072) for the spelling order; Accepted (AQ-08, D-067); shadow exception removed, Proposed (D-070 spec, C2) |
-| Enter runs | Only when the top candidate is **runnable** (all required arguments bound, sync validation passed), **unique** within its source and among the command word's readings, **not a fuzzy correction**, and there is **no collision**: a special word, keyword or kind word that also names something that exists, or whose existence is unknown (`Navigate Up` while a folder `Up` exists; `Delete branch` while a folder `branch` exists). | Accepted (AQ-08, D-067); readings and unknown existence Proposed (D-070 spec) |
-| Otherwise | Enter opens the **chooser**: ranked candidates, each in its explicit form with bound values, safety badge and preview button. Up/Down, Enter to run, Tab to copy into the input. A "Remember this choice" toggle writes a spelling for heads that **aren't** command words (typos, unknown words). For a tie between readings of one command word it isn't offered; the chooser teaches the explicit form instead (C11). A line with shell operators also lands here, with translations, never as argv (AQ-78). | Accepted (AQ-08, D-067); remember limited, Proposed (D-070 spec, C11); operator lines Accepted (AQ-78, D-069) |
+| Source precedence | Commands (core and built-in before plugins and scripts) > the user's spellings > plugin and data-pack spellings > built-in teaching packs (D-064, D-072) > existing path > program on PATH > fuzzy matches. Precedence applies among **valid** candidates: if the command reading fails to bind (`find /i "x" a.txt`), the valid program reading becomes the top candidate and the strip says why. A token that is a command word never falls through to "existing path" (C10). AQ-10's exception for a user alias that shadows a command is dropped: a user spelling can never equal a command word (C2). | Decided (D-064, D-072) for the spelling order; Accepted (AQ-08, D-067); shadow exception removed, Accepted (D-075, C2) |
+| Enter runs | Only when the top candidate is **runnable** (all required arguments bound, sync validation passed), **unique** within its source and among the command word's readings, **not a fuzzy correction**, and there is **no collision**: a special word, keyword or kind word that also names something that exists, or whose existence is unknown (`Navigate Up` while a folder `Up` exists; `Delete branch` while a folder `branch` exists). | Accepted (AQ-08, D-067); readings and unknown existence Accepted (D-075) |
+| Otherwise | Enter opens the **chooser**: ranked candidates, each in its explicit form with bound values, safety badge and preview button. Up/Down, Enter to run, Tab to copy into the input. A "Remember this choice" toggle writes a spelling for heads that **aren't** command words (typos, unknown words). For a tie between readings of one command word it isn't offered; the chooser teaches the explicit form instead (C11). A line with shell operators also lands here, with translations, never as argv (AQ-78). | Accepted (AQ-08, D-067); remember limited, Accepted (D-075, C11); operator lines Accepted (AQ-78, D-069) |
 | Nothing runnable | Enter opens the chooser filled from the **search index** by keyword (commands, spellings, library, docs; D-061), with the search-only words of 9.6 used as synonyms, so `diff` finds `Compare`. No model is involved. An empty result names `Show commands` and F1. The hint always says "start the line with `?` to ask the assistant": documentation, not a trigger (D-063). | Decided (D-063) for the `?` hint; chooser Accepted (AQ-13, D-067) |
-| Hints | Kind hints and cross-word hints (4.1) appear in the strip and as diagnostics; they suggest a line and never run it. | Proposed (D-070 spec) |
+| Hints | Kind hints and cross-word hints (4.1) appear in the strip and as diagnostics; they suggest a line and never run it. | Accepted (D-075) |
 | `?` lines | Never parsed as commands. The rest of the line goes to the AI harness, which puts a proposed command into the input line with a one-line explanation; the user presses Enter (D-063). | Decided (D-063) |
 | Runner-up | The strip always shows the runner-up from another source (`Run git status` under `git status → Status`; `Navigate build` under `build`); Alt+Down then Enter selects it, so Down stays history (4.9). | Accepted (AQ-08, D-067); key Accepted (AQ-82, D-069) |
-| `Run` readings | Replace the old `Run` collision rule: project, program or block replay by shape, with `Run program` and `Run project` forcing a side of the one recorded tie (4.2). | Proposed (D-070 spec) |
+| `Run` readings | Replace the old `Run` collision rule: project, program or block replay by shape, with `Run program` and `Run project` forcing a side of the one recorded tie (4.2). | Accepted (D-075) |
 | Bare program | `npm install` (not a command word, no spelling) resolves through source 5 and shows `npm install → Run npm install`. | Accepted (AQ-08, D-067) |
-| Bare path | `..` or `C:\src` navigates; `notes.md` opens. This reuses the item type's default action rather than adding a rule. A token that is a command word is never a bare path (C10). | Accepted (AQ-08, D-067); command-word exception Proposed (D-070 spec, C10) |
-| Short forms (D-053) | Replaced by plain readings (C6). AQ-09's guarantee carries over: built-in plain readings are a stable contract, plugins can't add a plain reading to a built-in word, and plugins can't add kinds to built-in words whose plain readings take unchecked bare words (4.1). Stored things hold ids (4.10), so they never change meaning when plugins arrive. | Decided (D-053, superseded in part by D-070); Proposed (D-070 spec, C6) |
-| Non-user invokers | AI: a tie comes back as a **tool error listing the explicit forms**, after the harness has waited (with a timeout) for unknown existence (8.3). RPC and keybindings: refused with the same list. | Proposed (D-070 spec) |
+| Bare path | `..` or `C:\src` navigates; `notes.md` opens. This reuses the item type's default action rather than adding a rule. A token that is a command word is never a bare path (C10). | Accepted (AQ-08, D-067); command-word exception Accepted (D-075, C10) |
+| Short forms (D-053) | Replaced by plain readings (C6). AQ-09's guarantee carries over: built-in plain readings are a stable contract, plugins can't add a plain reading to a built-in word, and plugins can't add kinds to built-in words whose plain readings take unchecked bare words (4.1). Stored things hold ids (4.10), so they never change meaning when plugins arrive. | Decided (D-053, superseded in part by D-070); Accepted (D-075, C6) |
+| Non-user invokers | AI: a tie comes back as a **tool error listing the explicit forms**, after the harness has waited (with a timeout) for unknown existence (8.3). RPC and keybindings: refused with the same list. | Accepted (D-075) |
 
 ### 4.4 Worked examples
 
-Status: illustrates 4.1 to 4.3; Proposed (D-070 spec), on the Accepted rules of AQ-07 and AQ-08.
+Status: illustrates 4.1 to 4.3; Accepted (D-075), on the Accepted rules of AQ-07 and AQ-08.
 
 | Input | Resolution | Outcome |
 | --- | --- | --- |
@@ -291,7 +291,7 @@ Vocabulary table** that the user can edit (D-072). Aliases are no longer a separ
 alias is an entry in a row's **other spellings** column. Teaching packs, pack switches, the `→`
 arrow and "until learned" are kept (D-049, D-064). The full design is in
 `design/proposals/vocabulary.md`, which replaces `design/proposals/aliases.md`. Status: Decided (D-072:
-principle); the design below is Proposed (D-070 spec).
+principle); the design below is Accepted (D-075).
 
 | Row type | Key (fixed) | Default word | User's word | Other spellings | Arrow |
 | --- | --- | --- | --- | --- | --- |
@@ -353,21 +353,21 @@ principle); the design below is Proposed (D-070 spec).
 | Rule | Status |
 | --- | --- |
 | A spelling expands to **one** command line; it never expands to another spelling (no chains) and never bypasses parsing, binding, preview or approval. | Decided (D-064, D-072) |
-| **A single-token spelling never equals a command word** (default or user, case-insensitive). Multi-token patterns whose head is a command word (`find . -name`, `export NAME=value`, `Show changes`, `Open settings`) are allowed; they apply only when the command reading fails, so they can never change what a valid default-word line does. This drops AQ-10's shadowing (C2). | Proposed (D-070 spec, C2) |
+| **A single-token spelling never equals a command word** (default or user, case-insensitive). Multi-token patterns whose head is a command word (`find . -name`, `export NAME=value`, `Show changes`, `Open settings`) are allowed; they apply only when the command reading fails, so they can never change what a valid default-word line does. This drops AQ-10's shadowing (C2). | Accepted (D-075, C2) |
 | Patterns match whole tokens; `{Name}` captures one value; `flags` maps known flags to option words. Tokens after the matched part are appended to the expansion (`cd src` → `Navigate src`), or placed with `{1}`, `{*}`. | Accepted (AQ-10, D-067) |
 | **Leftover tokens are never guessed or dropped.** If the expansion plus the appended tokens doesn't bind (`git status -sb`), the spelling candidate is invalid and the program reading (`Run git status -sb`) becomes the top candidate by the normal precedence rule (4.3); the block names the nearest descriptive command. | Accepted (AQ-10, D-067) |
-| The block header shows `typed → Canonical` (the arrow), rendered in the user's words. It is configurable per row, per pack and globally; built-in packs and the user's spellings default to showing it. A spelling that targets a non-ReadOnly command can set its arrow to `never` only when the user typed it in Settings or with `Create alias`; imported, pack and plugin spellings keep the arrow. | Decided (D-049, D-064, D-072); `never` limit Proposed (D-070 spec) |
+| The block header shows `typed → Canonical` (the arrow), rendered in the user's words. It is configurable per row, per pack and globally; built-in packs and the user's spellings default to showing it. A spelling that targets a non-ReadOnly command can set its arrow to `never` only when the user typed it in Settings or with `Create alias`; imported, pack and plugin spellings keep the arrow. | Decided (D-049, D-064, D-072); `never` limit Accepted (D-075) |
 | An optional `until learned` mode (stop showing the arrow once the descriptive form has been typed 5 times) | Accepted (AQ-10, D-067) |
 | Teaching never rewrites text under the user's fingers; ghost text may suggest the descriptive form. | Accepted (AQ-10, D-067) |
-| Spellings reference ids, so renames don't break them; spellings with fixed arguments (the old `line` aliases) are stored as unbound id forms (4.10). F1 on a spelling opens its target's docs (10.10). | Accepted (AQ-03, AQ-10, D-067); id forms Proposed (D-070 spec, C3) |
-| **Validation** on save, import, plugin load and upgrade (XT0108): a command word plus kind word, or one plain shape, reaches at most one id; renames may not create a word that has kind words **and** a plain reading taking Path, Word or Text (renaming `files.list` to `Show` would make `Show tests` collide with `tests` folders); every default-word line still resolves to the same id as with no user layer; kind, option and role words don't collide; word spellings aren't common program names (`go`, `make`, `diff`, `sort`); reserved tokens (`?`, `#…`, `→`, `->`, special words, numbers, path-like tokens, quotes, spaces, `=`) are refused. | Proposed (D-070 spec) |
-| **Safety.** Renaming never changes behaviour or safety: the policy store, the D-038 allowlist and approval rules are keyed by id (8.4). Approval cards, Destructive confirmations and the strip show the **default** command word, kind word and safety-raising options beside the user's whenever they differ (4.8). **No spelling in any layer may set `args` or `flags` that raise safety to Destructive** (AQ-80b, now every layer). An import preview lists every changed word, and separately asks to confirm spellings that override an existing one or target a Modifies-or-worse command. Vocabulary commands are user-only (3.4), so the AI can't rename commands or create aliases. | Decided (D-072: renaming never changes behaviour or safety); details Proposed (D-070 spec) |
-| Managed with `Create alias gs Status`, `Delete alias gs`, `Show aliases`, `Rename command`, `Export vocabulary`, `Import vocabulary`, the "Make alias" action on any block (it fills `Create alias ‹Name› <line>`), and **Settings → Vocabulary**, which replaces Settings → Aliases (tabs: Commands, Words, Kinds, Options and roles, Packs; columns: default word, your word, "Aliases (other spellings)", arrow, safety badge, id). Kinds, options and roles are renamed in Settings only (D-048). The user-facing word stays **alias**. | Accepted (AQ-48, D-067) for managing aliases; names and Vocabulary UI Proposed (D-070 spec) |
+| Spellings reference ids, so renames don't break them; spellings with fixed arguments (the old `line` aliases) are stored as unbound id forms (4.10). F1 on a spelling opens its target's docs (10.10). | Accepted (AQ-03, AQ-10, D-067); id forms Accepted (D-075, C3) |
+| **Validation** on save, import, plugin load and upgrade (XT0108): a command word plus kind word, or one plain shape, reaches at most one id; renames may not create a word that has kind words **and** a plain reading taking Path, Word or Text (renaming `files.list` to `Show` would make `Show tests` collide with `tests` folders); every default-word line still resolves to the same id as with no user layer; kind, option and role words don't collide; word spellings aren't common program names (`go`, `make`, `diff`, `sort`); reserved tokens (`?`, `#…`, `→`, `->`, special words, numbers, path-like tokens, quotes, spaces, `=`) are refused. | Accepted (D-075) |
+| **Safety.** Renaming never changes behaviour or safety: the policy store, the D-038 allowlist and approval rules are keyed by id (8.4). Approval cards, Destructive confirmations and the strip show the **default** command word, kind word and safety-raising options beside the user's whenever they differ (4.8). **No spelling in any layer may set `args` or `flags` that raise safety to Destructive** (AQ-80b, now every layer). An import preview lists every changed word, and separately asks to confirm spellings that override an existing one or target a Modifies-or-worse command. Vocabulary commands are user-only (3.4), so the AI can't rename commands or create aliases. | Decided (D-072: renaming never changes behaviour or safety); details Accepted (D-075) |
+| Managed with `Create alias gs Status`, `Delete alias gs`, `Show aliases`, `Rename command`, `Export vocabulary`, `Import vocabulary`, the "Make alias" action on any block (it fills `Create alias ‹Name› <line>`), and **Settings → Vocabulary**, which replaces Settings → Aliases (tabs: Commands, Words, Kinds, Options and roles, Packs; columns: default word, your word, "Aliases (other spellings)", arrow, safety badge, id). Kinds, options and roles are renamed in Settings only (D-048). The user-facing word stays **alias**. | Accepted (AQ-48, D-067) for managing aliases; names and Vocabulary UI Accepted (D-075) |
 | Spellings a pattern can't express: a greedy final path for `Navigate` only (`cd Program Files` binds one path, shown in the strip), an explicit, never auto-run `Run cmd /d /c <line>` candidate in the chooser for unmapped cmd built-ins (a one-shot captured child process, not a hosted shell, D-044), and an offer to join pasted lines that end in `\`, `^` or a backtick. The cmd candidate is never offered for a line with shell operators (AQ-78). D-065 merit note: each keeps pasted or habitual text working once, visibly, without adding shell syntax to the language. | Accepted (AQ-62, D-067) |
-| Teaching-pack coverage: a public common-spellings list checked by the registry test; teaching-only entries that explain and suggest but never run (`sudo`, `source`, `touch`); one `rm` row family to `Delete`, never to a Destructive option; explicit rows for Windows name clashes (`find . -name`); viewer spellings (`cat`, `type`, `less`) to `View`; bundled single-letter flags (`-la`) expanded; flags marked as accepted with no meaning. Map the flags people type, never full flag parity. `exit` and `history` are now runnable rows (C9). | Accepted (AQ-80, D-069); amended for one-word names, Proposed (D-070 spec, C9) |
+| Teaching-pack coverage: a public common-spellings list checked by the registry test; teaching-only entries that explain and suggest but never run (`sudo`, `source`, `touch`); one `rm` row family to `Delete`, never to a Destructive option; explicit rows for Windows name clashes (`find . -name`); viewer spellings (`cat`, `type`, `less`) to `View`; bundled single-letter flags (`-la`) expanded; flags marked as accepted with no meaning. Map the flags people type, never full flag parity. `exit` and `history` are now runnable rows (C9). | Accepted (AQ-80, D-069); amended for one-word names, Accepted (D-075, C9) |
 
 **Teaching rows** (each points at an id; the arrow shows the user's word). Status: Accepted
-(AQ-80, D-069) for the coverage; the targets are Proposed (D-070 spec).
+(AQ-80, D-069) for the coverage; the targets are Accepted (D-075).
 
 | Pack | Spelling | Becomes |
 | --- | --- | --- |
@@ -413,7 +413,7 @@ principle); the design below is Proposed (D-070 spec).
 
 ### 4.6 Completion
 
-Status: serves R-011 (Accepted in design/requirements.md); sources by position and template placeholders Accepted (AQ-07, D-067); the positions below Proposed (D-070 spec).
+Status: serves R-011 (Accepted in design/requirements.md); sources by position and template placeholders Accepted (AQ-07, D-067); the positions below Accepted (D-075).
 
 | Position | Sources |
 | --- | --- |
@@ -433,7 +433,7 @@ Status: serves R-011 (Accepted in design/requirements.md); sources by position a
 
 ### 4.7 Syntax highlighting (R-019)
 
-Status: serves R-019 (Accepted in design/requirements.md); token classes Accepted (AQ-07, D-067); every look is a theme token (D-056); the kind-word class Proposed (D-070 spec).
+Status: serves R-019 (Accepted in design/requirements.md); token classes Accepted (AQ-07, D-067); every look is a theme token (D-056); the kind-word class Accepted (D-075).
 
 The classifier runs on every keystroke from `ParseResult.Tokens`; there is no regex grammar.
 
@@ -450,7 +450,7 @@ The classifier runs on every keystroke from `ParseResult.Tokens`; there is no re
 
 ### 4.8 The interpretation strip
 
-Status: Accepted (AQ-08, D-067); the reading names and default words beside renamed ones Proposed (D-070 spec).
+Status: Accepted (AQ-08, D-067); the reading names and default words beside renamed ones Accepted (D-075).
 
 A one-to-three-line area under the input, updated on every keystroke. It never runs anything.
 
@@ -501,7 +501,7 @@ Text is **rendered** from an id form in the user's current words whenever it's s
 must round-trip: `ToCanonicalText` checks that `Parse(render)` yields the same form, and otherwise
 adds the kind word, quotes the value or uses `.\`. Fills for the AI's `?` and approval cards
 always keep explicit kind words. Status: Decided (D-072: saved things store ids); the forms below
-Proposed (D-070 spec).
+Accepted (D-075).
 
 | Store | Form |
 | --- | --- |

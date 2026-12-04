@@ -25,7 +25,7 @@ flowchart TB
 | --- | --- | --- | --- | --- |
 | Machine | Wrappers | Raw bytes to parsers | Closed | Decided (D-046) |
 | Captured | `Run <program>`, `Run` (project), unknown programs | Decoded, normalised `TextOutput`, tagged Out/Err | Line box in the block | Decided (D-046) |
-| Separate window | Profile `mode: separate`, `InSeparateWindow`, block action, `Open window` (plain console in Here) | Not captured | The real console | Decided (D-046); names and details Accepted (AQ-22, D-067); `Open window` Proposed (D-070 spec) |
+| Separate window | Profile `mode: separate`, `InSeparateWindow`, block action, `Open window` (plain console in Here) | Not captured | The real console | Decided (D-046); names and details Accepted (AQ-22, D-067); `Open window` Accepted (D-075) |
 
 ### 7.2 Process runner contract
 
@@ -228,7 +228,7 @@ stateDiagram-v2
 
 | Aspect | Design | Status |
 | --- | --- | --- |
-| Entry points | Profile `mode: separate`; `Run diskpart InSeparateWindow`; the `Run #n InSeparateWindow` action on every captured block; `Open window` (a plain console in Here). The word Console is reserved for the panel (D-057). `Run #n InSeparateWindow` starts the program again from the beginning; on a run whose effective safety is Modifies it says so first (AQ-87). | Accepted (AQ-22, D-067); the Modifies warning Accepted (AQ-87, D-069); names Proposed (D-070 spec) |
+| Entry points | Profile `mode: separate`; `Run diskpart InSeparateWindow`; the `Run #n InSeparateWindow` action on every captured block; `Open window` (a plain console in Here). The word Console is reserved for the panel (D-057). `Run #n InSeparateWindow` starts the program again from the beginning; on a run whose effective safety is Modifies it says so first (AQ-87). | Accepted (AQ-22, D-067); the Modifies warning Accepted (AQ-87, D-069); names Accepted (D-075) |
 | Launch | No redirection, `CreateNoWindow = false`, no `UseShellExecute`. The GUI parent has no console, so the child gets a new one, shown by the user's default terminal application (Windows Terminal on Windows 11). **Never** launched through `wt.exe`. Created outside the backstop job with its own non-killing job, so Stop works (7.3). | Decided (D-046); details Accepted (AQ-22, D-067) |
 | Block | Running, "in a separate window", "Bring window to front", exit code when it closes (spike S-05) | Decided (D-046) |
 | Hold | Profile option `hold: true` launches via `xterminal-bridge hold -- prog args`, which prints `[exit code N] Press any key` and returns the same code, so short-lived windows don't vanish. Off by default. | Accepted (AQ-22, D-067) |
@@ -334,7 +334,7 @@ makes it Destructive, 3.6), `Create folder` (`files.create-folder`), `Open` (`fi
 (`editor.edit`, opens the Editor), `Compare` with two paths (`files.compare`), `Find program`
 (`core.find-program`: where a program on PATH comes from), and `Clear` (`console.clear`, a view
 operation, AQ-84; `Show cleared` brings the blocks back). All writes go through `ctx.Effects`,
-giving exact preview and undo. Names and ids: Proposed (D-070 spec).
+giving exact preview and undo. Names and ids: Accepted (D-075).
 
 - **Content search** (Accepted, AQ-85, D-069): `Find "pattern" [In <folder>]
   [Matching <PathPattern>] [Regex] [CaseSensitive]` (`files.find-text`): a quoted token searches

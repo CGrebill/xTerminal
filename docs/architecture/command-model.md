@@ -27,13 +27,13 @@ flowchart LR
 | Definition | A sealed class per command. Typed properties are parameters; attributes carry the metadata. | Accepted (AQ-03, D-067) |
 | Descriptor production | Reflection at load in v1, measured from the first slice. A descriptor cache or a source generator is added only if startup measurements need it; either emits the same descriptors, so nothing downstream changes. | Accepted (AQ-03, D-067) |
 | Everything downstream | Sees only descriptors, never reflection | Accepted (AQ-03, D-067) |
-| Stable ids | `<module>.<word>[-<kind>]`: `files.copy`, `git.delete-branch`. Required, never derived from words, and never changed after the first release; ids get a one-time tidy-up to this shape before it (C1). The stable contract is ids, parameter names (C# property names), kind, option and role ids, each value type's invariant `Format`, **and shipped default words**: a changed default keeps its old word as a permanent accepted fallback (C4). Saved things store ids (4.10), so history, keybindings and library entries survive any rename. Words the user chooses are not part of the contract (D-072). | Accepted (AQ-03, D-067); id shape and contract amended, Proposed (D-070 spec, C1, C4) |
-| Task-centric dispatch (D-049) | A task command (`Build`, `Test`, `Add`) is defined once and delegates to **providers** chosen by what is in Here (`IBuildProvider.CanHandle`). The .NET module provides the dotnet provider; others can follow without a new name. The package commands (`Add`, `Remove`, `Update`, `Find package`, `Show packages`) use providers too, so an npm plugin adds a provider, not a kind word. If more than one provider applies, the user picks; never a silent choice. Provider dispatch is separate from command-word dispatch (4.2). | Decided (D-049); mechanism Accepted (AQ-03, D-067); package providers Proposed (D-070 spec) |
+| Stable ids | `<module>.<word>[-<kind>]`: `files.copy`, `git.delete-branch`. Required, never derived from words, and never changed after the first release; ids get a one-time tidy-up to this shape before it (C1). The stable contract is ids, parameter names (C# property names), kind, option and role ids, each value type's invariant `Format`, **and shipped default words**: a changed default keeps its old word as a permanent accepted fallback (C4). Saved things store ids (4.10), so history, keybindings and library entries survive any rename. Words the user chooses are not part of the contract (D-072). | Accepted (AQ-03, D-067); id shape and contract amended, Accepted (D-075, C1, C4) |
+| Task-centric dispatch (D-049) | A task command (`Build`, `Test`, `Add`) is defined once and delegates to **providers** chosen by what is in Here (`IBuildProvider.CanHandle`). The .NET module provides the dotnet provider; others can follow without a new name. The package commands (`Add`, `Remove`, `Update`, `Find package`, `Show packages`) use providers too, so an npm plugin adds a provider, not a kind word. If more than one provider applies, the user picks; never a silent choice. Provider dispatch is separate from command-word dispatch (4.2). | Decided (D-049); mechanism Accepted (AQ-03, D-067); package providers Accepted (D-075) |
 
 ### 3.2 Defining a command
 
 Status: Accepted (AQ-03, D-067); names follow D-045, D-049 and D-070; the `[Command]` shape
-(word, `Kind`, `Id`) Proposed (D-070 spec).
+(word, `Kind`, `Id`) Accepted (D-075).
 
 ```csharp
 [Command("Copy", Id = "files.copy", Summary = "Copies files and folders.",
@@ -163,10 +163,10 @@ the user's words.
 | `Platforms` | `[SupportedOn(...)]`; default = the module's platforms (default: all) | The registry filters at registration against `IPlatformCapabilities`, so palette, completion, Command Index, Docs, the AI shortlist and RPC `registry/query` all agree. Commands with `Traits.ExternalProcess` or `Traits.Elevated` are automatically limited to platforms that have `IProcessLauncher` or `IElevation`. RPC `registry/query` lists hidden commands with the reason. | Decided (D-060: commands declare platforms); field Accepted (AQ-03, D-067) |
 | `Summary`, parameter summaries, `Remarks`, `[Example(text, description)]` | strings | Help, Docs panel, F1, Command Index, completion, `get_help` and `search_docs`. Examples are written in default words and declare their expected id; every example must parse and bind (registry validation, 10.7; XT0107). Mandatory for every command, AI-written ones included. | Decided (D-061: doc metadata mandatory); fields Accepted (AQ-03, D-067) |
 | `EnabledWhen`, `Category`, `Keybinding` | predicate, strings | Palette, menu and keybinding enablement and grouping | Decided (D-016) |
-| `Word`, `Kind`, `KindOptional` | strings, bool | The default command word (one word, XT0101) and the kind word, if any (a kind's id is its default word). `KindOptional` only where the kind forces one side of a recorded tie (`Run program`, `Run project`). They replace the verb and noun, and `DefaultForVerb` is removed (C6). | Decided (D-070); fields Proposed (D-070 spec) |
-| `Id` | `<module>.<word>[-<kind>]` | Required; never derived from words (3.1) | Accepted (AQ-03, D-067); shape Proposed (D-070 spec, C1) |
+| `Word`, `Kind`, `KindOptional` | strings, bool | The default command word (one word, XT0101) and the kind word, if any (a kind's id is its default word). `KindOptional` only where the kind forces one side of a recorded tie (`Run program`, `Run project`). They replace the verb and noun, and `DefaultForVerb` is removed (C6). | Decided (D-070); fields Accepted (D-075) |
+| `Id` | `<module>.<word>[-<kind>]` | Required; never derived from words (3.1) | Accepted (AQ-03, D-067); shape Accepted (D-075, C1) |
 | `AiVisible` | default true | Hides UI toggles from the AI | Accepted (AQ-30, D-067) |
-| `UserOnly` | default false | Implies `AiVisible = false`. Refused from the AI, RPC and MCP; allowed from keybindings, the palette and actions. Declared by `Approve`, `Deny`, `Rename command`, `Create alias`, `Delete alias`, `Import vocabulary`, `Trust`, `Install plugin`, `Uninstall plugin` and `Share`; excluded from AI shortlists and grammars (XT0109). OP-12's `ui.approve` stays a separate, restricted capability. **Settings keys carry the same flag** (D-074, 10.1): `Set` itself is not user-only, but a key marked `UserOnly` (safety and trust settings) is refused when `Set` binds it for the AI, RPC or MCP, and is left out of the AI's grammar. Unlike a user-only command, a user-only setting stays readable: the AI can find it, read it and explain it. | Proposed (D-070 spec); settings keys Decided (D-074), details Proposed |
+| `UserOnly` | default false | Implies `AiVisible = false`. Refused from the AI, RPC and MCP; allowed from keybindings, the palette and actions. Declared by `Approve`, `Deny`, `Rename command`, `Create alias`, `Delete alias`, `Import vocabulary`, `Trust`, `Install plugin`, `Uninstall plugin` and `Share`; excluded from AI shortlists and grammars (XT0109). OP-12's `ui.approve` stays a separate, restricted capability. **Settings keys carry the same flag** (D-074, 10.1): `Set` itself is not user-only, but a key marked `UserOnly` (safety and trust settings) is refused when `Set` binds it for the AI, RPC or MCP, and is left out of the AI's grammar. Unlike a user-only command, a user-only setting stays readable: the AI can find it, read it and explain it. | Accepted (D-075); settings keys Decided (D-074), details Accepted (D-075) |
 | `Typable` | default true | `false` hides a command from the parser, completion and palette while keeping it in the registry for policy, history and Activity (used for MCP tools, 8.7) | Accepted (AQ-33, D-067) |
 | `Presentation` | `Block` (default), `Silent` | UI-only commands (`Create console`, `Show repository`, `Switch layout`, `Collapse #12`) don't create blocks | Accepted (AQ-17, D-067) |
 
@@ -247,9 +247,9 @@ public interface IUndoAction                         // serializable: type id + 
 | Tool edits a known file (`Add` edits the `.csproj`) | Restore the snapshot, only if the file still has the post-command hash | Accepted (AQ-05, D-067) |
 | `Commit` (git commit) | Custom: `git reset --soft <parent>`, only if HEAD is still the new commit | Accepted (AQ-28, D-067) |
 | `Stage`, `Switch`, `Add` | `Unstage`; switch back (tree clean); `Remove` | Accepted (AQ-28, D-067) |
-| `Delete branch` | Recreate the branch at the recorded commit, if the name is free. `Delete branch Force` on unmerged commits is Destructive. | Proposed (D-070 spec) |
-| `Delete history` | None; Destructive, with a preview and a confirm | Proposed (D-070 spec) |
-| `Rename command`, other Vocabulary edits and `Import vocabulary` | Restore the previous user layer (4.5) | Proposed (D-070 spec) |
+| `Delete branch` | Recreate the branch at the recorded commit, if the name is free. `Delete branch Force` on unmerged commits is Destructive. | Accepted (D-075) |
+| `Delete history` | None; Destructive, with a preview and a confirm | Accepted (D-075) |
+| `Rename command`, other Vocabulary edits and `Import vocabulary` | Restore the previous user layer (4.5) | Accepted (D-075) |
 
 **No silent permanent deletes.** Some targets have no Recycle Bin: network and UNC shares, mapped
 drives, many removable drives, items over the bin's quota, some long paths. The effects service
@@ -384,7 +384,7 @@ Console it belongs to) as their subject: `Run #12`, `Copy #12 As Json`, `Save #1
 palette, keybindings, the AI and RPC (D-016, `design/panels.md` contract).
 
 Status: Decided (D-050, D-016); visible blocks and `BlockRef` Accepted (AQ-17, D-067); the block
-command names Proposed (D-070 spec).
+command names Accepted (D-075).
 
 ### 3.11 One model for every source
 

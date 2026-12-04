@@ -7,7 +7,7 @@ source differ, the source wins.
 
 The full rules and the word list are in [architecture §9.6](../architecture/extensibility.md).
 Status: the principles are Decided (D-070, D-072) and the word list is Accepted (D-073). Kinds,
-readings, option rules and the id shape are Proposed (D-070 spec). In short:
+readings, option rules and the id shape are Accepted (D-075). In short:
 
 - **One word, then arguments.** A command is one word, normally a verb: `Status`,
   `Navigate src`, `Delete bin`, `Commit "Fix login"`. Built-ins use only the 58 approved words
@@ -38,7 +38,7 @@ readings, option rules and the id shape are Proposed (D-070 spec). In short:
 | XT0109 | Commands that approve, trust, install plugins or change the Vocabulary declare `UserOnly` |
 | XT0201 | Item types have a serializable shape and a stable id |
 
-Status: Proposed (D-070 spec). Until third-party loading ships (M5), the registry validation test
+Status: Accepted (D-075). Until third-party loading ships (M5), the registry validation test
 checks these for built-ins (architecture §10.7). Then they ship as Roslyn analyzers: errors for
 built-ins, warnings for plugins.
 

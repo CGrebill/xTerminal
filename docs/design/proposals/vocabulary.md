@@ -1,13 +1,13 @@
 # Proposal: the Vocabulary
 
-> **Accepted in principle (D-072); design Proposed (D-070 spec).** Every command has a fixed
+> **Accepted in principle (D-072); design Accepted (D-075).** Every command has a fixed
 > internal id. The words people type are labels for those ids, kept in **one Vocabulary table**
 > that users can edit. Aliases are no longer a separate system (D-064 superseded in part): every
 > alias is an entry in a row's **other spellings** column. Teaching packs, pack switches and the
 > `→` arrow are kept (D-049, D-064). This page replaces `proposals/aliases.md`.
 >
-> `architecture/language.md` §4.5 is the summary and wins where they differ. "Proposed (D-070 spec)" means
-> the details of the one-word language (D-070) and the Vocabulary (D-072): the owner approves them
+> `architecture/language.md` §4.5 is the summary and wins where they differ. "Accepted (D-075)" marks
+> the details of the one-word language (D-070) and the Vocabulary (D-072), which the owner accepted
 > as one spec. The word choices AQ-96 to AQ-100 and the word list (AQ-48) are Accepted (D-073,
 > architecture §13.10 and §9.6).
 
@@ -29,11 +29,11 @@ Kind, option and role words have rows too, so users can rename `branch`, `Overwr
 | Rule | Status |
 | --- | --- |
 | Completion, help, Docs and AI suggestions use the user's words | Decided (D-072) |
-| Saved things store ids, not words, so they survive renames and show in the user's words (architecture §4.10) | Decided (D-072); forms Proposed (D-070 spec) |
+| Saved things store ids, not words, so they survive renames and show in the user's words (architecture §4.10) | Decided (D-072); forms Accepted (D-075) |
 | Default words are **always accepted** as a fallback, so lines copied from docs or GitHub work | Decided (D-072) |
 | Renaming never changes behaviour or safety; collisions are refused or flagged when saving | Decided (D-072) |
 | Vocabularies export and import; plugins ship their own | Decided (D-072) |
-| The rows, layers, validation and UI below | Proposed (D-070 spec) |
+| The rows, layers, validation and UI below | Accepted (D-075) |
 
 ## 2. Rows
 
@@ -347,4 +347,4 @@ Run on save, import, plugin load and upgrade (analyzer XT0108 at registry valida
 
 Status: Accepted principle (D-072); the default command words (architecture §9.6) and the word
 choices AQ-96 to AQ-100 are Accepted (D-073); everything else on this page apart from the rows
-marked Decided in 1 is Proposed (D-070 spec).
+marked Decided in 1 is Accepted (D-075).

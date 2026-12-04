@@ -17,20 +17,20 @@ disagreed, one option was chosen; the choices are listed in the Design rationale
 
 - Every design table has a **Status** column or a status line. It holds **Decided (D-xxx)**,
   **Accepted (AQ-nn, D-067)** (an AQ the owner answered; AQ-67 cites D-068, AQ-77 to AQ-95 cite
-  D-069 or D-071, AQ-96 to AQ-100 and AQ-48's word list cite D-073) or **Proposed (D-070 spec)**.
+  D-069 or D-071, AQ-96 to AQ-100 and AQ-48's word list cite D-073) or **Accepted (D-075)**.
   No marker reads "needs owner decision" any more: every AQ is answered.
-- **Proposed (D-070 spec)** marks the details of the one-word command language (D-070) and the
+- **Accepted (D-075)** marks the details of the one-word command language (D-070) and the
   Vocabulary (D-072). Their principles are Accepted, and so are the word choices (AQ-96 to AQ-100)
-  and the word list (AQ-48), by D-073; the owner approves the other details as one spec. Where
-  the spec changes an earlier Accepted answer, the status says "amended, Proposed (D-070 spec, Cn)" and the conflict is listed in
+  and the word list (AQ-48), by D-073; the owner accepted the other details as one spec (D-075). Where
+  the spec changes an earlier Accepted answer, the status says "amended, Accepted (D-075, Cn)" and the conflict is listed in
   13.10. OP-15 to OP-19 in section 14 are Accepted (D-069). Each AQ is listed in section 13 with
   its recommendation and status.
 - D-003, D-004, D-005, D-007, D-008, D-009 and D-033 (its milestone order superseded by D-067) are
   **Provisional** in `design/decisions.md`, and so are parts of others: D-010 (to be validated by a
   benchmark spike), D-015 (placement and v1 cut), D-040 (install location) and D-059 (Editor
-  scope and placement). D-044, D-045, D-061, D-062, D-064, D-070, D-072 and D-074 are Accepted as
-  principles with their details Proposed in `design/proposals/` or here (D-070 and D-072: sections 4
-  and 9.6; D-074: sections 8.3, 8.4 and 10.1). D-070 supersedes D-045's Verb + Noun naming and D-053's noun rule;
+  scope and placement). D-044, D-045, D-061, D-062 and D-064 are Accepted as principles with their details Proposed in
+  `design/proposals/` or here. D-070, D-072 and D-074 are Accepted with their details (D-075;
+  D-070 and D-072: sections 4 and 9.6; D-074: sections 8.3, 8.4 and 10.1). D-070 supersedes D-045's Verb + Noun naming and D-053's noun rule;
   D-072 supersedes aliases as a separate system (D-064). D-065 (new, not
   retro) is an accepted guiding principle, and D-066 (five doc audiences) is accepted in purpose
   with its structure Proposed. All are honoured here but could still move.

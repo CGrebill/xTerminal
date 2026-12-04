@@ -30,7 +30,7 @@ discussed on its own. **Proposed** = suggestion awaiting the owner.
 
 **Typed forms** follow the one-word command style (D-070) and are default words that users can
 rename in the Vocabulary (D-072). The words are Accepted (AQ-48, AQ-96 to AQ-100, D-073); the rest
-of the language spec in `architecture/language.md` §4 is Proposed (D-070 spec). A `Show` kind that only opens a panel focuses it if it's already open.
+of the language spec in `architecture/language.md` §4 is Accepted (D-075). A `Show` kind that only opens a panel focuses it if it's already open.
 A `Show` kind that lists items makes a block, and `Watch #n` turns a read-only block into a live
 panel (AQ-100, D-073). `Open settings`, `Open chat`, `Open git` and the like are accepted as other
 spellings.

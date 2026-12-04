@@ -40,8 +40,8 @@ The docs serve five audiences. Each audience has its own folder.
 | Doc | Purpose | Status |
 | --- | --- | --- |
 | [architecture/README.md](architecture/README.md) | Index: how to read the architecture, the design rationale, §1 product summary, and a table of every page with its section numbers. | Proposed (draft for owner review) |
-| [architecture/language.md](architecture/language.md) and [§9.6 in extensibility.md](architecture/extensibility.md) | The one-word command language (D-070). The 58-word list in §9.6 is approved (D-073). | Proposed (D-070 spec); words Accepted |
-| [architecture/ai.md](architecture/ai.md) (§8) and [§10.1 in cross-cutting.md](architecture/cross-cutting.md) | The AI subsystem, including the AI changing settings (D-074). | Principle accepted; details Proposed |
+| [architecture/language.md](architecture/language.md) and [§9.6 in extensibility.md](architecture/extensibility.md) | The one-word command language (D-070). The 58-word list in §9.6 is approved (D-073). | Accepted (D-075); words Accepted |
+| [architecture/ai.md](architecture/ai.md) (§8) and [§10.1 in cross-cutting.md](architecture/cross-cutting.md) | The AI subsystem, including the AI changing settings (D-074). | Accepted (D-074, D-075) |
 | [architecture/open-questions.md](architecture/open-questions.md) | §13: the owner questions **AQ-01..AQ-69**, **AQ-77..AQ-95** (§13.9) and **AQ-96..AQ-100** (§13.10). All are answered; none is open. | Answered |
 
 The other pages cover modules (§2), the command model (§3), the engine (§5), results and UI (§6),
@@ -55,7 +55,7 @@ risks (§12) and opportunities (§14). The index lists them all.
 | [contributing/README.md](contributing/README.md) | Index of the contributor docs. | Index |
 | [contributing/building.md](contributing/building.md) | Prerequisites, build, test and publish. | Planned |
 | [contributing/code-layout.md](contributing/code-layout.md) | The planned assemblies and dependency rules, summarised from architecture §2. | Planned; assemblies Accepted (AQ-01, D-067) |
-| [contributing/conventions.md](contributing/conventions.md) | Naming rules, analyzers XT01xx, docs requirements, the decision log. | Rules Accepted; analyzer details Proposed (D-070 spec) |
+| [contributing/conventions.md](contributing/conventions.md) | Naming rules, analyzers XT01xx, docs requirements, the decision log. | Rules Accepted; analyzer details Accepted (D-075) |
 | [contributing/process.md](contributing/process.md) | Engineering process: CI, testing, releases, community files. | Accepted (D-041, D-042) |
 
 ## User (`user/`)

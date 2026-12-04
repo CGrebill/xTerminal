@@ -1110,3 +1110,14 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - **Settings that touch safety or trust are user-only** (3.4): permissions and approval policy,
     trusted plugins, repositories and MCP servers, the Vocabulary, the AI's own access, the data
     folder and plugin paths. The AI can explain them and point to them, but not change them.
+
+## D-075: The one-word language spec, the Vocabulary design and D-074's details are accepted
+- Date: 2026-12-04
+- Status: Accepted
+- Decision: The details marked "Accepted (D-075)" are accepted as written: grammar,
+  readings and kind words, resolution and the chooser, stored forms (IDs, not words), the
+  Vocabulary table design (`design/proposals/vocabulary.md`), analyzers XT0101-XT0109,
+  conflicts C1-C13 and their resolutions. D-074's details are accepted too: settings rows in
+  `search_commands`, the `Set` grammar, and the user-only settings list. With this, every
+  design question is closed and the design phase is complete. Implementation starts with
+  roadmap M0.

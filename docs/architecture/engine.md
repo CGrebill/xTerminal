@@ -138,8 +138,8 @@ Status: Decided (D-050: parallel commands); rules Accepted (AQ-15, D-067).
 
 | Rule | Status |
 | --- | --- |
-| One app-wide journal (the file system is global). Entry: `{ id, sessionId, blockId, command (bound id form, 4.10), time, actions: IUndoAction[], sealed }`. | Accepted (AQ-16, D-067); id form Proposed (D-070 spec, C3) |
-| `Undo` targets the **target Console's most recent sealed entry** that hasn't been undone. Entries are addressed by their block, so there is one numbering: `Undo #12`. `Show history Undoable` lists all sessions' entries marked undoable, with per-entry `Undo` actions. | Accepted (AQ-16, D-067); names Proposed (D-070 spec) |
+| One app-wide journal (the file system is global). Entry: `{ id, sessionId, blockId, command (bound id form, 4.10), time, actions: IUndoAction[], sealed }`. | Accepted (AQ-16, D-067); id form Accepted (D-075, C3) |
+| `Undo` targets the **target Console's most recent sealed entry** that hasn't been undone. Entries are addressed by their block, so there is one numbering: `Undo #12`. `Show history Undoable` lists all sessions' entries marked undoable, with per-entry `Undo` actions. | Accepted (AQ-16, D-067); names Accepted (D-075) |
 | The target is resolved at bind time and shown in the strip with what will be reversed, naming newer blocks that can't be undone. If the target isn't the Console's newest block, Enter asks for an inline confirm. | Accepted (AQ-83, D-069) |
 | `Undo` is a command: it runs `CanUndoAsync` on every action, previews what will be reversed, and lists failed preconditions as skipped with the reason instead of pretending. It goes through the normal runner, so safety, logging, AI approval and elevation are reused. | Accepted (AQ-16, D-067) |
 | Only sealed entries (completed or cancelled commands) can be undone. Entries left unsealed by a crash are sealed as Interrupted at the next start, so their completed effects can be undone through the normal preconditions (10.9). | Accepted (AQ-16, D-067) |
@@ -181,4 +181,4 @@ Status: Decided (D-050: parallel commands); rules Accepted (AQ-15, D-067).
 - An in-memory index serves Up/Down (this Console first), Ctrl+R, ghost text, the palette and the
   library's history source (D-018).
 
-Status: Accepted (AQ-43, AQ-50, D-067); id forms Proposed (D-070 spec, C3).
+Status: Accepted (AQ-43, AQ-50, D-067); id forms Accepted (D-075, C3).

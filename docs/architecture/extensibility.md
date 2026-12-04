@@ -70,7 +70,7 @@ public interface IModuleBuilder
 | Packages | No NuGet references in v1 (would need restore). Scripts needing packages become plugins. | Accepted (AQ-35, D-067) |
 | Errors | Compile errors, banned-API errors and missing doc metadata produce a notification and a `Show scripts` block (all script commands, errors first) with clickable `Diagnostic`s. Doc metadata stays mandatory (D-061); `Create command` pre-fills the summary and one example, so it is never an obstacle. | Accepted (AQ-35, D-067) |
 | Authoring | `Create command <Name>` creates the file (one word; on an existing word the scaffold asks for a required kind word) and opens it in the Editor, with compile diagnostics. For IntelliSense in an external IDE it also writes a `commands.csproj` referencing the `XTerminal.Extensibility` reference assembly by path (`app\ref\XTerminal.Extensibility.dll`) until the package is published, then the package at the running app's API version (rewritten after an update); either needs an installed .NET SDK. xTerminal compiles the sources itself; a script folder can become a plugin unchanged. | Accepted (AQ-35, D-067) |
-| Calling commands | `ctx.Commands.RunAsync(bound)` by typed class or id; root invoker inherited (section 3.8). A text line in a script (`ctx.Run("Delete bin")`) is parsed with **default words only**, which are a stable contract (C4, C8). | Accepted (AQ-06, D-067); text lines Proposed (D-070 spec, C8) |
+| Calling commands | `ctx.Commands.RunAsync(bound)` by typed class or id; root invoker inherited (section 3.8). A text line in a script (`ctx.Run("Delete bin")`) is parsed with **default words only**, which are a stable contract (C4, C8). | Accepted (AQ-06, D-067); text lines Accepted (D-075, C8) |
 | C# REPL (D-009, lower priority) | Not a script command (stateful submissions). Later, as an out-of-process REPL host so Roslyn scripting's leak ends with that process. | Accepted (AQ-52, D-067) |
 
 ```csharp
@@ -150,7 +150,7 @@ v1 has three levels:
 | --- | --- | --- | --- | --- |
 | `XTerminal.Extensibility` (+ `.UI`) | SemVer on its own line ("API 1.4"); *preview* until third-party loading ships | Minors only add; a major may break after one major of `[Obsolete]`; `[Experimental("XT0xxx")]` for unstable APIs | From the slice that enables third-party loading: PublicApiAnalyzers, SDK package validation against the last shipped API, a compat test loading a plugin built against the oldest supported minor | Decided (D-032: versioned API); details Accepted (AQ-34, D-067) |
 | `xtp` protocol | Integer major in `initialize` + capability flags | Additive within a major; unknown fields and notifications ignored; host supports current and previous major | JSON Schema; one contract suite against the in-process adapter and a real out-of-process sample extension | Decided (D-030: versioning and capability negotiation); support window Accepted (AQ-58, D-067) |
-| Command ids, item type ids, value type names; shipped default words | Stable strings | Never reused; command ids never change after the first release (one tidy-up before it, C1); a changed default word stays accepted as a fallback (C4) | Registry tests | Accepted (AQ-03, D-067); amended, Proposed (D-070 spec, C1, C4) |
+| Command ids, item type ids, value type names; shipped default words | Stable strings | Never reused; command ids never change after the first release (one tidy-up before it, C1); a changed default word stays accepted as a fallback (C4) | Registry tests | Accepted (AQ-03, D-067); amended, Accepted (D-075, C1, C4) |
 | Packs, settings, `programs.json`, vocabularies, layouts | `$schema` + version | Additive; breaking changes migrated on load | Schema and migration tests with old fixtures | Decided (D-019, D-030) |
 | Saved data (history, restore state, journal, library, policy, conversations) | Format version per file | Migrated forward after a backup; never silently dropped; a build that finds a newer version opens that store read-only and says so (10.2) | Fixture tests, including torn and corrupt files | Accepted (AQ-43, D-067) |
 | Helper IPC, MSBuild logger | Versioned with the app | Shipped together; logger tolerates older SDKs | Integration tests | Accepted (AQ-24, D-067) |
@@ -166,7 +166,7 @@ Commands are one word, normally a verb, followed by arguments (D-070); the words
 labels in the Vocabulary (D-072, 4.5). Words stay plain English, with no abbreviations or jargon
 (D-045). Status: Decided (D-070, D-072: principles); the word list below answers AQ-48's "approve
 a short verb list" and is **Accepted (AQ-48, D-073)**, with the five word choices AQ-96 to AQ-100
-accepted as recommended (D-073). The readings, kinds and analyzer rules stay Proposed (D-070 spec).
+accepted as recommended (D-073). The readings, kinds and analyzer rules stay Accepted (D-075).
 
 **Approved command words.** There are 58 (Accepted, D-073). **Word spellings** are runnable one-word synonyms in the
 built-in "synonyms" pack: each has exactly one target, none equals a command word, and none

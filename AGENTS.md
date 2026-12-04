@@ -65,7 +65,7 @@ exception: it is a guiding principle, not a hard rule, so weigh it and ask when 
    programs that need a real console is the "separate window".
 
 Status of these rules: the principles are Accepted. The analyzer rules XT0101-XT0109,
-`UserOnly` and the id shape are Proposed (D-070 spec). Until third-party loading ships (M5),
+`UserOnly` and the id shape are Accepted (D-075). Until third-party loading ships (M5),
 they are checked by the registry validation test, not by analyzers.
 
 ## Where things live
