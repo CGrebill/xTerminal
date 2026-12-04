@@ -224,30 +224,38 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, I
     internal static bool TakesSpecialWords(ParameterDescriptor parameter) => parameter.Values?.Shape is ValueShape.Path or ValueShape.Location;
 
     /// <summary>Offers a token to the parameter's value type after the binder's input translations (§3.3, §4.1, §4.10,
-    /// AQ-61, D-078). In unquoted path values: <c>%NAME%</c> expands from the session's environment, and <c>~</c> and
-    /// <c>~\src</c> are <c>Home</c> and <c>Home\src</c>. A token that a quote took part in is a literal value (§4.1):
-    /// nothing expands, and a special word, or a path that starts with one, is a relative path (<c>"Last"</c> →
-    /// <c>.\Last</c>), so the stored form round-trips.</summary>
+    /// AQ-61, D-078, D-079). In path values: <c>~</c>, <c>~\src</c> and <c>~/src</c> are <c>Home</c> and <c>Home\src</c>,
+    /// whether the <c>~</c> is quoted or not (<c>"~\My Docs"</c>, <c>~"\My Docs"</c>); the separator after <c>~</c> becomes
+    /// <c>\</c> and the rest is kept as typed. In unquoted path values <c>%NAME%</c> expands from the session's environment.
+    /// In a token that a quote took part in, nothing else is translated: <c>%NAME%</c> stays as written, and a special
+    /// word, or a path that starts with one, is a relative path (<c>"Last"</c> → <c>.\Last</c>), so the stored form
+    /// round-trips. The literal side of a collision reads a <c>~</c> as a folder of that name (<c>.\~\src</c>). A partly
+    /// quoted token whose special shape needs a quoted character is offered as quoted (<see cref="Token.Value"/>).</summary>
     internal object? Parse(ParameterDescriptor parameter, Token token)
     {
+        // Decided on the token as typed, before the text is rewritten: the mask is aligned with the typed text.
+        ValueToken value = token.Value;
         if (TakesSpecialWords(parameter))
         {
             string text = token.Text;
-            if (token.Literal)
+            if (token.IsHome)
             {
-                text = StartsWithSpecialWord(text) ? @".\" + text : text;
+                string rest = text.Length > 2 ? text[2..] : string.Empty;
+                text = text.Length == 1 ? "Home" : @"Home\" + (token.Literal ? rest : Expand(rest));
+            }
+            else if (token.Literal)
+            {
+                text = StartsWithSpecialWord(text) || Token.IsHomeText(text) ? @".\" + text : text;
             }
             else
             {
-                text = text == "~" ? "Home" : text.StartsWith(@"~\", StringComparison.Ordinal) || text.StartsWith("~/", StringComparison.Ordinal)
-                    ? @"Home\" + Expand(text[2..])
-                    : Expand(text);
+                text = Expand(text);
             }
 
-            token = token with { Text = text };
+            value = value with { Text = text };
         }
 
-        return parameter.Values!.Parse(token.Value);
+        return parameter.Values!.Parse(value);
     }
 
     /// <summary>What the caches probe for a path value: <c>Home\src</c> and <c>Here\src</c> resolve against those folders
@@ -312,7 +320,7 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, I
         : environment.TryGetValue(name, out string? value) ? value
         : environment.FirstOrDefault(pair => string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
 
-    private static bool Set(Binding binding, ParameterDescriptor parameter, object value, Token token, int tokenIndex)
+    private static bool Set(Binding binding, ParameterDescriptor parameter, object value, int tokenIndex)
     {
         if (binding.Values.ContainsKey(parameter))
         {
@@ -322,16 +330,17 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, I
 
         binding.Values[parameter] = parameter.IsList ? new List<object> { value } : value;
         binding.ValueTokens[parameter] = tokenIndex;
-        Record(binding, parameter, value, token, tokenIndex);
+        Record(binding, parameter, value, tokenIndex);
         return true;
     }
 
-    private static void Record(Binding binding, ParameterDescriptor parameter, object value, Token token, int tokenIndex)
+    private static void Record(Binding binding, ParameterDescriptor parameter, object value, int tokenIndex)
     {
         string text = parameter.Values!.Format(value);
         binding.TokenValues[tokenIndex] = (parameter, text);
-        // Home\src as well as Home: the literal reading .\Home\src may exist too (§4.3 collision, D-078).
-        if (!token.Literal && TakesSpecialWords(parameter) && StartsWithSpecialWord(text))
+        // Home\src as well as Home: the literal reading .\Home\src (or .\~\src for ~\src) may exist too (§4.3 collision,
+        // D-078). A quoted ~ path joins in like an unquoted one (D-079); a literal special word is stored as .\Home\src.
+        if (TakesSpecialWords(parameter) && StartsWithSpecialWord(text))
         {
             binding.SpecialTokens.Add(tokenIndex);
         }
@@ -412,7 +421,8 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, I
         for (int i = 0; i < tokens.Count; i++)
         {
             Token token = tokens[i];
-            if (token.Literal || i == forcedValue)
+            // A quoted "~" is still Home (D-079), so it reaches the Home keyword like an unquoted ~.
+            if ((token.Literal && !token.IsTilde) || i == forcedValue)
             {
                 values.Add((i == forcedValue ? token.AsLiteral() : token, i));
                 continue;
@@ -442,7 +452,7 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, I
                         return;
                     }
 
-                    if (!Set(binding, roleParameter, value, valueToken, index))
+                    if (!Set(binding, roleParameter, value, index))
                     {
                         return;
                     }
@@ -471,7 +481,7 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, I
                     return;
                 }
 
-                if (!Set(binding, option, optionValue, tokens[i + 1], ++i))
+                if (!Set(binding, option, optionValue, ++i))
                 {
                     return;
                 }
@@ -506,7 +516,7 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, I
                 }
 
                 items.Add(value);
-                Record(binding, parameter, value, values[k].Token, values[k].Index);
+                Record(binding, parameter, value, values[k].Index);
             }
 
             binding.Values[parameter] = parameter.IsList ? items : items[0];

@@ -7,7 +7,7 @@ public enum ValueShape
     /// <summary><c>#n</c>, <c>Name#n</c>, <c>#n-#m</c> only.</summary>
     BlockRef,
 
-    /// <summary>An unquoted <c>NAME=value</c>.</summary>
+    /// <summary><c>NAME=value</c> with the <c>=</c> unquoted (D-079).</summary>
     Assignment,
 
     /// <summary><c>path:line</c>.</summary>
@@ -31,8 +31,10 @@ public enum ValueShape
 
 /// <summary>One token offered to a value type's <c>Parse</c>.</summary>
 /// <param name="Text">The token's text with its quotes removed (<c>""</c> inside quotes is one quote).</param>
-/// <param name="Quoted">True when the whole token was one quoted value. A quoted token is always a literal
-/// value, never a keyword or kind word (architecture §4.1).</param>
+/// <param name="Quoted">True when the value is literal text: a quote covered the whole token, or covered a special
+/// character (<c>#</c>, <c>*</c>, <c>?</c>, <c>=</c>) that its special shape needs (<c>"#"12</c> is the text <c>#12</c>).
+/// A token that is only partly quoted, and whose special characters are unquoted (<c>Set A="b c"</c>), is offered with
+/// <c>Quoted</c> false. A quoted token is never a keyword or kind word (architecture §4.1, D-079).</param>
 public readonly record struct ValueToken(string Text, bool Quoted);
 
 /// <summary>A value type (architecture §3.3): decides which tokens it accepts and formats values back to

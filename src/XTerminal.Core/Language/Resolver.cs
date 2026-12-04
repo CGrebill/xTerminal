@@ -614,13 +614,14 @@ internal sealed partial class Resolver
                     return false;
                 }
 
-                captures.Add((name, new Token(token.Text[prefix.Length..], token.Start + prefix.Length, token.End, false)));
+                captures.Add((name, token.Skip(prefix.Length)));
                 continue;
             }
 
             // Words match in any casing; flags (-d, /s) match exactly, so -D never reaches a -d row, unless the row
             // says its flags ignore case (D-078).
-            if (token.Literal || !part.Literals.Any(literal => string.Equals(literal, token.Text,
+            // A quoted "~" matches a literal ~ like an unquoted one (D-079): cd "~" reads like cd ~.
+            if ((token.Literal && !token.IsTilde) || !part.Literals.Any(literal => string.Equals(literal, token.Text,
                 !row.IgnoreCase && (literal.StartsWith('-') || literal.StartsWith('/')) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)))
             {
                 return false;
@@ -640,7 +641,7 @@ internal sealed partial class Resolver
         foreach ((string name, Token token) in captures)
         {
             ParameterDescriptor? parameter = Parameter(target, name);
-            object? value = parameter?.Values is null ? null : _binder.Parse(parameter, token) ?? (token.Quoted ? null : _binder.Parse(parameter, token.AsLiteral()));
+            object? value = parameter?.Values is null ? null : _binder.Parse(parameter, token) ?? (token.Quoted ? null : _binder.Parse(parameter, token.AsQuoted()));
             if (value is null)
             {
                 return (null, leftover);

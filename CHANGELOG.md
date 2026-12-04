@@ -7,7 +7,7 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
 
 ### Added
 
-- Design phase complete: vision, decisions D-001 to D-078, architecture, roadmap (`docs/`).
+- Design phase complete: vision, decisions D-001 to D-079, architecture, roadmap (`docs/`).
 - Solution skeleton (D-076): `XTerminal.Extensibility`, `XTerminal.Core`, tests, architecture
   tests and CI on Windows and Linux.
 - The command language in Core: one-word commands, the Vocabulary, spellings with the `→` arrow,
@@ -18,6 +18,10 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   `RenderResult` from `ToCanonicalText`, `Undoable` / `Can't be undone` in the strip, flagged user
   words (`IVocabulary.Notices`), case-insensitive spelling rows, literal partly quoted tokens, and
   `Severity` in Extensibility.
+- D-079 in the command language: quotes turn special characters off (`Undo "#"12` and
+  `Find "*".cs` are text; `Set A="b c"` and `Set "A"=b` stay assignments), a quoted path under `~`
+  is still under Home (`Open "~/My Docs/Document.docx"`), and a Home path that `Home\…` can't render
+  renders as `~\…` (`Navigate "~\My Docs"`).
 - The walking-skeleton window (roadmap M0): `XTerminal.UI` with a minimal Console (input line,
   interpretation strip on every keystroke, a block per Enter showing what would run, the chooser's
   candidates or the diagnostic; nothing runs yet), the dark theme tokens, and a read-only demo

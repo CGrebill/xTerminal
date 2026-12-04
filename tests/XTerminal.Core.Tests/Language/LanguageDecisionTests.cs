@@ -207,13 +207,11 @@ public sealed partial class LanguageDecisionTests
         Assert.Equal("%USERPROFILE%", result.Top!.Form.Get("Message"));
     }
 
-    // §4.1: a token that a quote took part in is a literal value, so %NAME% and ~ never expand in it.
+    // §4.1: a token that a quote took part in is a literal value, so %NAME% never expands in it. D-079 item 2 flipped the
+    // rows "~", "~\src" and ~"\src": a leading ~ means Home, quoted or not (QuoteDecisionTests).
     [Theory]
     [InlineData("""Navigate "%USERPROFILE%\src" """, @"%USERPROFILE%\src")]
     [InlineData("""Navigate %USERPROFILE%"\src" """, @"%USERPROFILE%\src")]
-    [InlineData("""Navigate "~" """, "~")]
-    [InlineData("""Navigate "~\src" """, @"~\src")]
-    [InlineData("""Navigate ~"\src" """, @"~\src")]
     public void Quoted_path_is_literal_and_never_expands(string line, string target)
     {
         ParseContext context = Context(@"C:\Users\me\src\") with

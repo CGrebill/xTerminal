@@ -5,11 +5,11 @@ namespace XTerminal.Core.Language;
 /// <summary>Rendering: id forms to text (§4.10), candidates and the interpretation strip (§4.8).</summary>
 internal sealed partial class Resolver
 {
-    /// <summary>Renders a form and checks that the text parses back to it; otherwise adds the kind word, then
-    /// quotes values (§4.10). A literal special word is already stored as <c>.\Last</c>, so <c>.\</c> needs no strategy
-    /// of its own. When no text parses back exactly, the result fails and says so (D-078): nothing is stored as
-    /// text that reads differently. A candidate's shown text falls back to the plain render (see ToCandidate). Only
-    /// the top resolver checks, so checking never recurses.</summary>
+    /// <summary>Renders a form and checks that the text parses back to it; otherwise adds the kind word, writes a Home
+    /// path as <c>~\…</c> (quoted when needed, D-079), then quotes values (§4.10). A literal special word is already
+    /// stored as <c>.\Last</c>, so <c>.\</c> needs no strategy of its own. When no text parses back exactly, the result
+    /// fails and says so (D-078): nothing is stored as text that reads differently. A candidate's shown text falls back
+    /// to the plain render (see ToCandidate). Only the top resolver checks, so checking never recurses.</summary>
     public RenderResult RenderChecked(CommandForm form, bool userWords)
     {
         if (_context.Registry.Find(form.Id) is null)
@@ -18,16 +18,15 @@ internal sealed partial class Resolver
         }
 
         string json = form.ToJson();
-        string? tried = null;
-        for (int strategy = 0; strategy < 3; strategy++)
+        var tried = new HashSet<string>(StringComparer.Ordinal);
+        for (int strategy = 0; strategy < _strategies; strategy++)
         {
             string text = Render(form, userWords, strategy);
-            if (text == tried)
+            if (!tried.Add(text))
             {
                 continue;
             }
 
-            tried = text;
             Analysis again = new Resolver(_context, _depth + 1).Analyze(text);
             if (again.Enter != EnterAction.Chooser && again.Top is { Source: CandidateSource.Command } top && top.Form.ToJson() == json)
             {
@@ -38,8 +37,15 @@ internal sealed partial class Resolver
         return new RenderResult(null, $"No text reads back as this {form.Id} form; `{Render(form, userWords, 0)}` reads differently.");
     }
 
-    /// <summary>Renders a form as text. Strategy 0 is the plain form, 1 adds an optional kind word, 2 also quotes
-    /// every value that a quoted token still reaches.</summary>
+    /// <summary>The number of rendering strategies <see cref="RenderChecked"/> tries.</summary>
+    private const int _strategies = 5;
+
+    /// <summary>Renders a form as text. Strategy 0 is the plain form, 1 adds an optional kind word, and 2 is 0 with Home
+    /// paths written <c>~\…</c> (D-079: <c>Home\…</c> may collide with an existing <c>.\Home\…</c>). 3 adds the kind
+    /// word and quotes every value that a quoted token still reaches, and 4 is 3 with Home paths written <c>~\…</c>. A
+    /// Home path that needs quotes for a space is written <c>"~\…"</c> in every strategy, because <c>"Home\…"</c> is the
+    /// folder <c>.\Home\…</c>. No command yet needs both the kind word and <c>~\…</c> without quoting, so there is no
+    /// strategy for that alone (D-048).</summary>
     public string Render(CommandForm form, bool userWords, int strategy)
     {
         if (_context.Registry.Find(form.Id) is not { } command)
@@ -48,7 +54,7 @@ internal sealed partial class Resolver
         }
 
         var parts = new List<string> { _vocabulary.Word(command, userWords) };
-        if (command.Kind is not null && (!command.KindOptional || strategy >= 1))
+        if (command.Kind is not null && (!command.KindOptional || strategy is 1 or >= 3))
         {
             parts.Add(_vocabulary.Kind(command, userWords)!);
         }
@@ -120,14 +126,34 @@ internal sealed partial class Resolver
             return value;
         }
 
-        bool quote = value.Length == 0 || value.Any(c => char.IsWhiteSpace(c) || c == '"') || shape == ValueShape.Text
-            || (strategy >= 2 && SpecialWords.Find(value) is null);
+        bool needsQuotes = value.Length == 0 || value.Any(c => char.IsWhiteSpace(c) || c == '"');
+        // A quoted "Home\…" is the folder .\Home\…, so a Home path that needs quotes is always written "~\…" (D-079).
+        bool quoteAll = strategy >= 3;
+        if (Binder.TakesSpecialWords(parameter) && Tilde(value) is { } tilde && (needsQuotes || strategy is 2 or 4))
+        {
+            return needsQuotes || (quoteAll && value != "Home") ? Quote(tilde) : tilde;
+        }
+
+        bool quote = needsQuotes || shape == ValueShape.Text || (quoteAll && SpecialWords.Find(value) is null);
         if (quote && shape == ValueShape.Assignment && value.IndexOf('=', StringComparison.Ordinal) is int equals and > 0)
         {
             return value[..(equals + 1)] + Quote(value[(equals + 1)..]);
         }
 
         return quote && parameter.Values?.Parse(new ValueToken(value, Quoted: true)) is not null ? Quote(value) : value;
+    }
+
+    /// <summary>A Home path written with <c>~</c>: <c>Home</c> → <c>~</c>, <c>Home\My Docs</c> → <c>~\My Docs</c>. Null for
+    /// any other value. A quoted <c>~</c> still means Home (D-079), so the result may be quoted.</summary>
+    private static string? Tilde(string value)
+    {
+        // Only the forms ~ binds to: Home, and Home\ with the rest as typed.
+        if (string.Equals(value, "Home", StringComparison.Ordinal))
+        {
+            return "~";
+        }
+
+        return value.StartsWith(@"Home\", StringComparison.Ordinal) ? "~" + value[4..] : null;
     }
 
     // ---- Publishing --------------------------------------------------------------------------------------

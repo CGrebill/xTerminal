@@ -1228,3 +1228,6 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
        when needed: `Navigate "~\My Docs"`.
      - Unchanged: `%NAME%` inside quotes stays literal, and a quoted special word (`"Home\src"`)
        is a folder of that name (`.\Home\src`). The owner may revisit both.
+- Clarification (2026-12-04, M0 implementation): the separator right after `~` is stored as `\`, so
+  `~/src` and `Home\src` keep storing the same form (D-078 item 9). Later separators are kept as
+  typed (`Home\My Docs/Document.docx`).

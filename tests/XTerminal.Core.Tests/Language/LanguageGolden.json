@@ -112,6 +112,14 @@
         "app"
       ]
     },
+    "app-home-docs": {
+      "base": "app",
+      "entries": [
+        "C:\\Users\\me\\My Docs\\",
+        "C:\\Users\\me\\My Docs\\Document.docx",
+        "~\\"
+      ]
+    },
     "no-repository": {
       "here": "C:\\temp",
       "home": "C:\\Users\\me",
@@ -3402,6 +3410,149 @@
         "enter": "noRun"
       },
       "note": "`cd` is not a command word and not a program in the fixture, so nothing runs."
+    },
+    {
+      "name": "open-quoted-home-path-with-spaces",
+      "source": "4.1 quoting; D-079 item 2",
+      "basis": "spec",
+      "fixture": "app-home-docs",
+      "input": "Open \"~/My Docs/Document.docx\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.open",
+          "args": {
+            "Target": "Home\\My Docs/Document.docx"
+          }
+        },
+        "strip": {
+          "contains": [
+            "(C:\\Users\\me\\My Docs\\Document.docx)"
+          ]
+        }
+      },
+      "note": "The owner's line. A quoted ~ still means Home; the separators after ~\\ are kept as typed."
+    },
+    {
+      "name": "view-quoted-home-path-with-spaces",
+      "source": "4.1 quoting; D-079 item 2",
+      "basis": "derived",
+      "fixture": "app-home-docs",
+      "input": "View \"~\\My Docs\\Document.docx\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.view",
+          "args": {
+            "File": "Home\\My Docs\\Document.docx"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigate-quoted-home-path-with-spaces",
+      "source": "4.1 quoting; D-079 item 2",
+      "basis": "spec",
+      "fixture": "app-home-docs",
+      "input": "Navigate \"~\\My Docs\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": "Home\\My Docs"
+          }
+        }
+      },
+      "note": "Renders back as `Navigate \"~\\My Docs\"`: `\"Home\\My Docs\"` would be the folder .\\Home\\My Docs."
+    },
+    {
+      "name": "navigate-folder-named-tilde",
+      "source": "4.1 quoting; D-079 item 2",
+      "basis": "spec",
+      "fixture": "app-home-docs",
+      "input": "Navigate .\\~",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": ".\\~"
+          }
+        }
+      }
+    },
+    {
+      "name": "undo-quoted-hash-is-text",
+      "source": "4.1 quoting; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Undo \"#\"12",
+      "expect": {
+        "enter": "noRun"
+      },
+      "note": "The # is inside quotes, so the token is the text #12, which no Undo reading takes."
+    },
+    {
+      "name": "run-quoted-hash-is-not-a-block",
+      "source": "4.1 quoting; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run \"#\"14",
+      "expect": {
+        "enter": "noRun"
+      },
+      "note": "Not a block replay: the strip doesn't say \"stops #14\"."
+    },
+    {
+      "name": "find-partly-quoted-pattern-is-text",
+      "source": "4.2 no tie in Find; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Find \"*\".cs",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.find-text",
+          "args": {
+            "Text": "*.cs"
+          }
+        }
+      },
+      "note": "The same as `Find \"*.cs\"`: the * is inside quotes, so it is text, which means contents."
+    },
+    {
+      "name": "set-quoted-name-assignment",
+      "source": "4.4; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Set \"A\"=b",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "environment.set",
+          "args": {
+            "Assignment": "A=b"
+          }
+        }
+      },
+      "note": "The = is unquoted, so this is an assignment."
+    },
+    {
+      "name": "set-quoted-value-assignment",
+      "source": "4.4; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Set A=\"b c\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "environment.set",
+          "args": {
+            "Assignment": "A=b c"
+          }
+        }
+      }
     }
   ]
 }

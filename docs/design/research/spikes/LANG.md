@@ -124,17 +124,30 @@ Points that D-078 doesn't name are still open; they are marked **open** below.
    - `%NAME%` expands in unquoted path values from `ParseContext.Environment` (an injectable
      read-only map, empty by default). An unknown name stays as written. The stored form and the
      strip show the expanded value.
-   - A token that a quote took part in, even partly, is a literal value (§4.1, item 12): neither
-     `~` nor `%NAME%` expands in it (`"%TEMP%\x"` stays `%TEMP%\x`).
+   - A token that a quote took part in, even partly, is a literal value (§4.1, item 12):
+     `%NAME%` doesn't expand in it (`"%TEMP%\x"` stays `%TEMP%\x`). **D-079 item 2** changed this
+     for `~`: a leading `~` means Home whether it is quoted or not.
    - `Run` tails are unchanged (no argv chips yet).
-   - **Open:** a path under Home, or under a `%NAME%`, with a space. Items 8 and 12 together make
-     `~\"My Docs"`, `"~\My Docs"`, `Home\"My Docs"` and `%USERPROFILE%\"My Docs"` literal
-     (`~\My Docs`, `.\Home\My Docs`, `%USERPROFILE%\My Docs`), so there is no way to type it, and a
-     stored `Home\My Docs` form doesn't render (the result fails).
-   - **Open:** `Navigate ~\src` runs to `Home\src` when `.\Home\src` also exists, but that form
-     doesn't render: `Navigate Home\src` opens the collision chooser and the quoted form is
-     `.\Home\src`. The result fails, as item 9 asks; history recall of that block can't show text.
-     The line's candidate text still shows the plain render `Navigate Home\src`, with no diagnostic.
+   - A path under Home with a space. **Answered by D-079 item 2:** the whole path goes in quotes,
+     and a leading `~` still means Home: `"~\My Docs"`, `~"\My Docs"` and `~\"My Docs"` all bind to
+     `Home\My Docs`, with the same Enter action and collision handling as the unquoted form. A stored
+     `Home\My Docs` renders as `Navigate "~\My Docs"`. A folder named `~` is written `.\~`; the
+     literal side of a `~` collision is `.\~\src`. Still unchanged by D-079 (the owner may revisit):
+     `Home\"My Docs"` is `.\Home\My Docs` and `%USERPROFILE%\"My Docs"` stays literal, so a path with
+     a space under `Desktop`, `Downloads` or a `%NAME%` still can't be typed.
+   - A quoted `"~"` also matches a spelling row's literal `~`, so `cd "~"` reads like `cd ~` (D-079
+     item 2). `cd ~` is a spelling row mapped to `Home` and runs without the collision check, so it
+     runs even when a folder named `~` exists here, while `Navigate ~` opens the chooser. D-079
+     doesn't change unquoted `cd ~`; whether the row should check the collision is open.
+   - **Open:** the first separator after `~`. D-079 item 2 says separators after `~` are kept as
+     typed. The code stores the first one as `\` (`Navigate ~/src` stores `Home\src`, so it equals
+     `Navigate Home\src`, as the D-078 test `Tilde_path_and_Home_path_store_the_same_form` expects), and keeps the rest as typed:
+     `Open "~/My Docs/Document.docx"` stores `Home\My Docs/Document.docx` and renders as
+     `Open "~\My Docs/Document.docx"`. Keeping the first `/` would store `Home/src`, a second form
+     for the same folder. For the owner to confirm.
+   - `Navigate ~\src` while `.\Home\src` also exists. **Answered by D-079 item 2:** the form renders
+     as `Navigate ~\src` (rendering tries `~\…` when `Home\…` doesn't read back), so the result
+     succeeds.
 9. `ToCanonicalText` failure. **D-078 item 9:** it returns `RenderResult`, which fails with a
    reason when no text parses back; the JSON fallback is gone. `Navigate ~` stores the same form
    as `Navigate Home` (the keyword), so it renders back.
@@ -152,11 +165,24 @@ Points that D-078 doesn't name are still open; they are marked **open** below.
       `"ignoreCase": true` (the key name is the implementer's; §4.5 doesn't list it yet).
     - A partly quoted token (`Navigate "U"p`) is literal, never a keyword, kind, role, option or
       command word.
-    - **Open:** value types still see a partly quoted token as unquoted (`ValueToken.Quoted` is
-      "the whole token was quoted"), so `Undo "#"12`, `Run "#"14`, `Set "A"=b` and `Find "*".cs`
-      bind as a block reference, an assignment and a pattern, and run. Passing "a quote took part"
-      to value types would break `Set A="b c"`, the form assignments render to, so this is left
-      for the owner.
+    - Value types saw a partly quoted token as unquoted. **Answered by D-079 item 1:** a token's
+      special shape (`#n`, `*` or `?`, `=`) comes only from its unquoted characters. The tokenizer
+      records which special characters were inside quotes; when a partly quoted token's shape needs
+      one of them, it is offered to value types as quoted (literal text). So `Undo "#"12` and
+      `Run "#"14` are the text `#12` and `#14`, `Find "*".cs` is `Find "*.cs"`, and `Set A="b c"`
+      and `Set "A"=b` stay assignments. The shape is judged in the value types' order (block
+      reference, assignment, pattern), so `Set A="x?"` is an assignment. Only the special characters
+      count: `Undo #"12"` is still `#12`, a block reference, because its `#` is unquoted.
+    - **Open:** a token that mixes quoted and unquoted special characters. Value types see only the
+      text and one "quoted" flag (`ValueToken`), not which characters were quoted. When the whole
+      text and its unquoted characters give the same shape, the token is offered unquoted, so in
+      `Find "*"?.cs` the quoted `*` is still a wildcard (pattern `*?.cs`; Windows names can't
+      contain `*` or `?`, so no file name has a literal one). When they differ, it is offered as
+      quoted text, so a quoted character never turns live: `Set "a=b"*` and `Set A"="*` are no
+      assignments. But then `Find "a=b"*` is a contents search for `a=b*`, not the pattern its
+      unquoted `*` asks for: `PathPattern` declines assignment-shaped text (unquoted `Find a=b*`
+      runs the program `Find`). Fixing both needs value types to see which characters were quoted,
+      an Extensibility API change for the owner.
     - `Watch` can't watch another `Watch` (compared by default word).
     - Still **open**: `Force` on `Push` and `Delete branch` waits for the safety classifier;
       `build.cmd` opens with its default app; an unterminated quote closes at the end of the line.
@@ -179,6 +205,6 @@ Points that D-078 doesn't name are still open; they are marked **open** below.
    strip for help, label them, run them, and record the result here.
 4. **Parse time on your machine.** Run `--quiet` on the golden inputs and on the corpus, and
    record the numbers next to the container's.
-5. **Decide the open questions above.** Done in D-078, except the points marked open.
+5. **Decide the open questions above.** Done in D-078 and D-079, except the points marked open.
 
 The research index (`docs/design/research/README.md`) doesn't list this report yet.

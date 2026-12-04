@@ -10,17 +10,76 @@ namespace XTerminal.Core.Language;
 /// <param name="Quoted">True when the whole token was one quoted value.</param>
 internal sealed record Token(string Text, int Start, int End, bool Quoted)
 {
+    /// <summary>The special characters whose meaning a quote turns off (D-079).</summary>
+    internal const string SpecialCharacters = "#*?=";
+
     /// <summary>True when a quote took part in the token, also partly (<c>"U"p</c>): it is a literal value, never a
-    /// command word, kind, role, option, keyword, special word or operator (§4.1, D-078).</summary>
+    /// command word, kind, role, option, keyword or operator (§4.1, D-078). A special word in it is a folder of that
+    /// name. The one exception is a leading <c>~</c>, which still means Home in a path value (D-079), so a quoted
+    /// <c>"~"</c> reaches the <c>Home</c> keyword and a spelling row's literal <c>~</c> like an unquoted <c>~</c>
+    /// (<c>Navigate "~"</c>, <c>cd "~"</c>).</summary>
     public bool Literal { get => Quoted || field; init; }
 
-    public ValueToken Value => new(Text, Quoted);
+    /// <summary>The text with each special character (<c># * ? =</c>) that was inside quotes replaced by <c>\0</c>, or
+    /// null when no quote covered one. A token's special shape comes only from its unquoted characters (D-079).</summary>
+    public string? Masked { get; init; }
+
+    /// <summary>True for the literal side of a collision (<see cref="AsLiteral"/>): the token is read exactly as
+    /// written, so a leading <c>~</c> is a folder named <c>~</c> (<c>.\~</c>), not Home.</summary>
+    public bool Verbatim { get; init; }
+
+    /// <summary>True when the token, quoted or not, is <c>~</c> or starts with <c>~\</c> or <c>~/</c>: in a path value
+    /// it is under Home (D-079). Never for the literal side of a collision.</summary>
+    public bool IsHome => !Verbatim && IsHomeText(Text);
+
+    /// <summary>True when the token, quoted or not, is a bare <c>~</c> that means Home: it reaches the <c>Home</c>
+    /// keyword and a spelling row's literal <c>~</c> like an unquoted <c>~</c> (<c>Navigate "~"</c>, <c>cd "~"</c>, D-079).</summary>
+    public bool IsTilde => !Verbatim && Text == "~";
+
+    /// <summary>The token as a value type sees it. A partly quoted token is offered as quoted (literal text) when its
+    /// special shape needs a character that was inside quotes: <c>"#"12</c> is the text <c>#12</c>, <c>"*".cs</c> the
+    /// text <c>*.cs</c>, while <c>Set A="b c"</c> and <c>Set "A"=b</c> stay assignments (D-079).</summary>
+    public ValueToken Value => new(Text, OffersQuoted);
+
+    /// <summary>Whether <see cref="Value"/> is offered as quoted.</summary>
+    private bool OffersQuoted => Quoted || Verbatim || (Masked is not null && SpecialShape(Text) != SpecialShape(Masked));
 
     /// <summary>True for a token with no quotes equal to the word, case-insensitively.</summary>
     public bool Is(string word) => !Literal && string.Equals(Text, word, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A literal copy of this token (as if it had been quoted), for captured spelling values.</summary>
-    public Token AsLiteral() => this with { Quoted = true };
+    /// <summary>A literal copy of this token, read exactly as written (as if it had been quoted, and a leading <c>~</c>
+    /// is a folder named <c>~</c>), for the literal side of a collision.</summary>
+    public Token AsLiteral() => this with { Quoted = true, Verbatim = true };
+
+    /// <summary>A copy of this token as if it had been quoted, for a captured spelling value that only binds as literal
+    /// text. A leading <c>~</c> still means Home (D-079): <c>git add ~\*.cs</c> stages <c>Home\*.cs</c>.</summary>
+    public Token AsQuoted() => this with { Quoted = true };
+
+    /// <summary>The token without its first characters (a spelling capture after a literal prefix), keeping which
+    /// special characters were quoted.</summary>
+    public Token Skip(int count) => new(Text[count..], Start + count, End, false) { Masked = Masked?[count..] };
+
+    /// <summary><c>~</c>, or <c>~</c> followed by <c>\</c> or <c>/</c>.</summary>
+    internal static bool IsHomeText(string text) => text.StartsWith('~') && (text.Length == 1 || text[1] is '\\' or '/');
+
+    /// <summary>The special shape a value type would see, in the order the value types test it: block reference,
+    /// assignment, pattern, then a leading <c>#</c> (which plain text options decline).</summary>
+    private static Special SpecialShape(string text) =>
+        BlockRef.Parse(new ValueToken(text, false)) is not null ? Special.BlockRef
+        : EnvAssignment.Parse(new ValueToken(text, false)) is not null ? Special.Assignment
+        : text.AsSpan().IndexOfAny('*', '?') >= 0 ? Special.Pattern
+        : text.StartsWith('#') ? Special.LeadingHash
+        : Special.None;
+
+    /// <summary>The special shapes of D-079 item 1.</summary>
+    private enum Special
+    {
+        None,
+        BlockRef,
+        Assignment,
+        Pattern,
+        LeadingHash,
+    }
 }
 
 /// <summary>A line and its tokens.</summary>
@@ -41,6 +100,7 @@ internal static class Tokenizer
     {
         var tokens = new List<Token>();
         var builder = new StringBuilder();
+        var mask = new StringBuilder();
         int i = 0;
         while (i < text.Length)
         {
@@ -54,7 +114,9 @@ internal static class Tokenizer
             bool inQuotes = false;
             bool quoted = false;
             bool unquoted = false;
+            bool masked = false;
             builder.Clear();
+            mask.Clear();
             while (i < text.Length && (inQuotes || !char.IsWhiteSpace(text[i])))
             {
                 char c = text[i];
@@ -63,6 +125,7 @@ internal static class Tokenizer
                     if (inQuotes && i + 1 < text.Length && text[i + 1] == '"')
                     {
                         builder.Append('"');
+                        mask.Append('"');
                         i += 2;
                         continue;
                     }
@@ -79,10 +142,18 @@ internal static class Tokenizer
                 }
 
                 builder.Append(c);
+                bool special = inQuotes && Token.SpecialCharacters.Contains(c, StringComparison.Ordinal);
+                masked |= special;
+                mask.Append(special ? '\0' : c);
                 i++;
             }
 
-            tokens.Add(new Token(builder.ToString(), start, i, quoted && !unquoted) { Literal = quoted });
+            // Only a partly quoted token needs the mask: a wholly quoted one is literal text anyway.
+            tokens.Add(new Token(builder.ToString(), start, i, quoted && !unquoted)
+            {
+                Literal = quoted,
+                Masked = masked && unquoted ? mask.ToString() : null,
+            });
         }
 
         return new Line(text, tokens);
