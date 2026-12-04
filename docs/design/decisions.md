@@ -1197,3 +1197,34 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
       `project.run-project`, `core.run-program`, the `console.*` block commands and `docs.help`, are
       accepted. Ids aren't user-facing (D-072).
   14. §4.1's `Last = #12, 34 files` is aligned with §4.8's `Last (#12, 14 files)` form.
+
+## D-079: Quotes and special characters; quoted paths under Home
+- Date: 2026-12-04
+- Status: Item 2 Accepted (owner answer). Item 1 Accepted as a technical default (the owner asked
+  to keep `*` and `#` working without quotes; the owner may revisit the quoted cases).
+- Supersedes: the parts of D-078 items 8 and 12 named below. Answers the two LANG.md open items on
+  partly quoted value tokens and on paths under Home with a space.
+- Decision:
+  1. **Special characters need no quotes; quotes turn them off.** Unquoted `#14`, `*.cs`, `?` and
+     `NAME=value` keep their meaning, so `Run #14` and `Find *.cs` never need quotes. A token's
+     special shape (block reference `#n`, pattern `*` or `?`, assignment `=`) comes only from its
+     unquoted characters. A character inside quotes is plain text:
+     - `Undo "#"12` and `Run "#"14` are the text `#12` and `#14`, not block references.
+     - `Find "*".cs` is the same as `Find "*.cs"`: text, which means contents (§4.2).
+     - `Set A="b c"` and `Set "A"=b` are assignments, because the `=` is unquoted. Assignments
+       keep rendering as `NAME="a b"`.
+     - The rest of D-078 item 12 stands: a partly quoted token is never a command word, kind,
+       role, option, keyword or operator.
+  2. **A path with spaces goes in quotes as a whole, and `~` still means Home inside them.** In a
+     path value, a token whose first character is `~`, followed by `\`, `/` or nothing, is under
+     Home whether the `~` is quoted or not: `Open "~/My Docs/Document.docx"`, `"~\My Docs"`,
+     `"~"`, `~"\My Docs"` and `~\"My Docs"` all mean the same as the unquoted form would. This
+     supersedes the part of D-078 item 8 (as LANG.md applied it) that made a quoted `~` literal.
+     - A folder really named `~` is written `.\~`.
+     - Separators after `~` are kept as typed; Windows reads `/` and `\` alike. The strip shows
+       the full resolved path.
+     - Rendering a stored Home path uses `Home\…` when that reads back to the same form.
+       Otherwise (it needs quotes for a space, or `.\Home\…` also exists) it uses `~\…`, quoted
+       when needed: `Navigate "~\My Docs"`.
+     - Unchanged: `%NAME%` inside quotes stays literal, and a quoted special word (`"Home\src"`)
+       is a folder of that name (`.\Home\src`). The owner may revisit both.
