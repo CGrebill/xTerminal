@@ -1162,3 +1162,38 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   hardware.
 - Supersedes: the model catalogue and in-app download in architecture §8.1 (AQ-30's model
   manager details). D-010's recommended model stays.
+
+## D-078: Language implementation details settled in M0
+- Date: 2026-12-04
+- Status: Accepted (technical defaults chosen by the lead implementer; the owner may revisit)
+- Decision: The open points from the M0 language work (`design/research/spikes/LANG.md`):
+  1. Two plugin packs that define the same spelling open the **chooser**. Nothing depends on
+     load order (never guess, AQ-08).
+  2. An operator inside an escaped quote in a `Run` tail still opens the chooser with no parts.
+     Safe beats clever.
+  3. `1>` and `2>` join the operator list of AQ-78.
+  4. `BlockRef` values must exist: `Undo #999` is a diagnostic ("there is no block #999"), not a
+     run.
+  5. A pack-level `"arrow": "never"` is valid (it was a bug that it failed the Vocabulary).
+  6. When an app update adds a default word equal to a user's word, the Vocabulary flags that
+     row. The notice channel comes with the Settings panel in M1; until then the conflict is
+     reported by `Show diagnostics`.
+  7. A spelling pattern must start with a literal word. A capture-only head is a validation
+     error.
+  8. `~` and `~\path` bind to `Home` and `Home\path`. `%VAR%` expands from the session's
+     environment, which `ParseContext` carries. The strip shows the expanded value (AQ-61).
+  9. Rendering an id form to text returns a result that can fail. A form with no parsable text
+     is reported, not silently stored as JSON. `~` and `Home` store the same form.
+  10. The strip shows reversibility ("Undoable", "Can't be undone"). §4.8's example is amended to
+      match.
+  11. API names from M0 stand: `Severity` lives in Extensibility (used by `IResultWriter`),
+      `OptionAttribute.Safety` (an option that raises safety), `KeywordAttribute`,
+      `RawTailAttribute`, `Role.Format`, `ProgramRef`. `IValueType` gets a `BindContext` in M1,
+      and Core's type-based existence checks move behind value types then.
+  12. Flags in spelling rows match case-sensitively by default (`git branch -d` vs `-D`). A row
+      can mark itself case-insensitive (Windows tools such as `dir /S`). A partly quoted token
+      is literal, never a keyword. `Watch` can't watch another `Watch`.
+  13. Command ids follow `<module>.<word>[-<kind>]` (C1). The ids proposed in M0, including
+      `project.run`, `core.run-program`, the `console.*` block commands and `docs.help`, are
+      accepted. Ids aren't user-facing (D-072).
+  14. §4.1's `Last = #12, 34 files` is aligned with §4.8's `Last (#12, 14 files)` form.
