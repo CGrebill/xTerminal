@@ -9,9 +9,13 @@
 > - `?` is the only free-text trigger for the AI (D-063); free text without `?` opens the index
 >   chooser (architecture §4.3).
 > - The AI gets five flat tools and writes command lines, not one tool per command (§8.3, AQ-30).
-> - Names are task-centric (`Show Changes`, `Save Changes`, `Show Commit History`), not
->   `Git Status`/`Git Commit`/`Git Log` (D-049); git runs through its CLI, not LibGit2Sharp
->   (§7.8, AQ-28).
+> - **Naming is superseded by D-070 and D-072.** Commands are one word, normally a verb, followed
+>   by arguments (`Status`, `Commit "Fix login"`, `Copy src ToHere`, `Delete branch feature`), and
+>   their words are defaults in a renamable Vocabulary (`proposals/vocabulary.md`). The two-word
+>   names on this page (`Copy Folder ToHere`, `Help Copy Folder`, `Git Status`, `Git Commit`,
+>   `Git Log`, `Open Separate Window`, `Navigate Projects`) and the `Find Files *.cs | Count`
+>   example are historical; see architecture §4 and §9.6 for the current words. git runs through
+>   its CLI, not LibGit2Sharp (§7.8, AQ-28).
 > - dotnet runs out of process; never in-process MSBuild (§7.8).
 > - Commands write to a push `IResultWriter`, not `IAsyncEnumerable<Result>` (Design rationale).
 > - State is per Console, with no session variables (AQ-14); no "workspaces" (AQ-41).
@@ -79,7 +83,8 @@ All of this follows from the metadata:
 
 ## 4. Command syntax
 
-**Principle accepted (D-045): self-descriptive words.** Grammar details are still open.
+**Principle accepted (D-045): self-descriptive words.** Historical: the Verb-Noun word order
+below is superseded by D-070 (one word, followed by arguments); the grammar is in architecture §4.
 
 The owner's example is `Copy Folder ToHere`. The design questions:
 
@@ -163,13 +168,14 @@ wrapper.
 
 ## 7. Open questions (to discuss)
 
-All of N-01..N-08 are now resolved. Related questions that are still open: AQ-78, AQ-79 and
-AQ-87 (`architecture.md` §13.9).
+All of N-01..N-08 are now resolved. The related questions AQ-78, AQ-79 and AQ-87
+(`architecture.md` §13.9) are Accepted (D-069).
 
 - **N-01:** **Resolved (D-045):** self-descriptive syntax.
 - **N-02:** **Resolved (D-046):** native wrappers first.
 - **N-03:** **Resolved (D-047):** C# is the scripting language.
-- **N-08:** **Resolved (D-049):** task-centric names; familiar spellings are teaching aliases (`git status → Show Changes`).
+- **N-08:** **Resolved (D-049):** task-centric names; familiar spellings are teaching aliases
+  (then `git status → Show Changes`; now `git status → Status`, D-070, D-072).
 - **N-04:** Colour from captured external programs: render or strip?
   **Resolved (D-067, AQ-21, owner answer):** strip every escape sequence and set `NO_COLOR`.
   Captured programs show plain text; rich output comes from native wrappers.
@@ -177,7 +183,8 @@ AQ-87 (`architecture.md` §13.9).
   **Resolved (D-046):** yes, programs that need a real console open in a separate window.
   Its names are AQ-22, **accepted as recommended (D-067 default):** the "separate window" names
   (`Run <program> InSeparateWindow`, `Open Separate Window`), because "Console" now means the
-  panel (D-057). Related and **open:** AQ-87 (interactive CLIs on the captured route).
+  panel (D-057). Under D-070 the second is `Open window`. Related: AQ-87 (interactive CLIs on the
+  captured route), Accepted (D-069).
 - **N-06:** Which native wrappers come first (git, dotnet, file operations, ...)?
   **Resolved by AQ-27, accepted as recommended (D-067 default):** Files (built in), git, dotnet
   (build, test, run, project awareness), NuGet, then System, in that order. Everything else runs
@@ -185,12 +192,13 @@ AQ-87 (`architecture.md` §13.9).
 - **N-07:** Composition: pipes between commands, a `Last` reference, or neither?
   **Resolved by AQ-11, accepted as recommended (D-067 default):** no pipes. Commands combine
   through `Last`, `Selection`, collections, actions and script commands; `|` stays reserved.
-  Related and **open:** AQ-78 (shell operators typed in a line) and AQ-79 (multi-step library
-  entries).
+  Related: AQ-78 (shell operators typed in a line) and AQ-79 (multi-step library entries), both
+  Accepted (D-069).
 
 ## 8. Additions agreed after the first draft
 
 - D-050: actions on results, undo and preview, parallel commands, AI-written commands.
 - D-051: no remote/SSH for now.
 - D-052: elevation through a small elevated helper.
-- D-053: shortest self-descriptive form (e.g. `Navigate Projects`, `Navigate Up`).
+- D-053: shortest self-descriptive form (e.g. `Navigate Projects`, `Navigate Up`). Superseded in
+  part by D-070: one word is now the default, and `Navigate` stays.

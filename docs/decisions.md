@@ -926,7 +926,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-064: Aliases are modular, user-definable, and show the arrow the same way
 - Date: 2026-12-03
-- Status: Accepted (details Proposed in `proposals/aliases.md`)
+- Status: Accepted (details Proposed in `proposals/vocabulary.md`)
 - Decision: Aliases are data organized in packs: built-in teaching packs (git, .NET CLI, shell
   spellings), plugin packs, and the user's own **My Aliases**. Each pack can be switched on or
   off. User aliases take precedence. Any alias can show the `alias → Command` arrow when it runs,

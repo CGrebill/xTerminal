@@ -12,7 +12,7 @@
 | --- | --- |
 | Overall feel | Dark, modern, sleek, glassy (original notes) |
 | Platform | Windows 11 only, so Windows 11 visuals (Mica and acrylic backdrops) can be relied on with no Windows 10 fallbacks (D-068) |
-| Window | Performance mode by default: tint, no desktop blur. Glass mode is optional and blurs the desktop. Glass falls back Mica → Acrylic → tint → opaque (D-014); the order is open (AQ-94, below) |
+| Window | Performance mode by default: tint, no desktop blur. Glass mode is optional and blurs the desktop. Glass uses Acrylic → tint → opaque; Mica is offered as an optional "subtle" glass style (D-014, amended by D-069 through AQ-94). The command that switches them is `Switch effects Glass` / `Switch effects Performance`, its word still open (AQ-97) |
 | Floating surfaces | In-app blur ("glass") for floating panels, palette and popups, in both modes (D-014) |
 | UI font | Inter (D-025) |
 | Code/monospace font | JetBrains Mono (D-025) |
@@ -24,7 +24,7 @@
 | Motion | Expressive; never on the typing path; reduce motion turns it down (D-054) |
 | Icons | Fluent UI System Icons (D-054) |
 | Accessibility | High-contrast theme, honour "reduce motion" (D-038) |
-| Language | Self-descriptive, task-centric command names (D-045, D-049, D-053) |
+| Language | Self-descriptive, task-centric command words in plain English, no abbreviations or jargon (D-045, D-049). A command is **one word**, normally a verb, followed by its arguments: `Delete bin`, `Delete branch feature`, `Status` (D-070). The words are defaults in a Vocabulary the user can rename (D-072) |
 
 ## Proposed starting direction: "quiet dark glass"
 
@@ -53,6 +53,12 @@
 - **Icons:** Fluent UI System Icons (MIT) (D-054).
 - **Voice:** plain, short, specific. Messages say what happened and what to do next. No blame,
   no jokes in errors.
+- **Command text:** the command word is capitalised, kind words are lowercase, and options,
+  roles, special words and keywords are PascalCase: `Delete branch feature`, `Copy src ToHere`,
+  `List src Tree`. Kind words get their own highlighting class (the keyword look with an accent
+  tint). Messages and the interpretation strip show commands in the user's own words, and show
+  the default word beside it on approvals and confirmations when they differ (D-072,
+  `architecture.md` §4.8). Proposed (D-070 spec).
 
 ## Owner answers (D-054, D-067)
 
@@ -71,10 +77,16 @@
   for "AI is working" (D-067, AQ-38). This moves "needs approval" away from D-017's blue, which
   was too close to the cyan accent, and reassigns the old "bell" purple.
 
+## Settled since (D-069)
+
+- **AQ-94 Glass fallback order:** Accepted (D-069). D-014's chain started with Mica, which isn't
+  see-through, and on Windows 11 Mica always succeeds, so Glass mode would never have reached
+  Acrylic. Glass mode now uses Acrylic → tint → opaque, with Mica offered as a "subtle" glass
+  style. This amends D-014. Spike S-08 tests in-app blur over both.
+
 ## Still open
 
-- **AQ-94 Glass fallback order** (architecture §13.9, open). D-014's chain starts with Mica, which
-  isn't see-through, and on Windows 11 Mica always succeeds, so Glass mode would never reach
-  Acrylic. D-054 asks for strong, see-through glass. Recommendation: Glass mode uses Acrylic →
-  tint → opaque, with Mica offered as a "subtle" glass style. This would amend D-014. Spike S-08
-  tests in-app blur over both.
+- **AQ-97** (architecture §13.10): the command word for switching Glass and Performance,
+  `Switch effects Glass` (recommended) or one `Switch mode` covering Tiled, HUD, Glass and
+  Performance; and whether `HUD` stays as the mode's name, given that it's an abbreviation
+  (recommended: keep it, with help text spelling out "heads-up display").

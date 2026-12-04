@@ -5,16 +5,17 @@
 >
 > | Where | IDs | State |
 > | --- | --- | --- |
-> | `architecture.md` §13.1-13.8 | AQ-01 to AQ-69 | Resolved: D-067 (explicit answers and "accepted as recommended" for the rest) and D-068 (AQ-67: Windows 11 only, not the recommendation) |
-> | `architecture.md` §13.9 | AQ-77 to AQ-95 | **Open** |
+> | `architecture.md` §13.1-13.8 | AQ-01 to AQ-69 | Resolved: D-067 (explicit answers and "accepted as recommended" for the rest) and D-068 (AQ-67: Windows 11 only, not the recommendation). AQ-48 (the verb list) comes back to the owner with the one-word command words (D-070); the Proposed D-070/D-072 language spec (architecture §4) would amend AQ-08 and AQ-10 |
+> | `architecture.md` §13.9 | AQ-77 to AQ-95 | Resolved: D-069 accepts the recommendations; AQ-81 is replaced by D-070 (one-word commands); AQ-93 is answered no by D-071 (feedback via GitHub issues) |
+> | `architecture.md` §13.10 | AQ-96 to AQ-100 (word choices in the D-070/D-072 language spec) | **Open** |
 > | `roadmap.md` | AQ-70 to AQ-76 | Resolved by D-067 (AQ-70 explicitly, the rest as recommended) |
-> | `architecture.md` §14 | OP-01 to OP-14; OP-15 to OP-19 | OP-01 to OP-14 adopted (D-067, AQ-69). OP-15 to OP-19 are not named in that answer and are still Proposed. |
+> | `architecture.md` §14 | OP-01 to OP-14; OP-15 to OP-19 | OP-01 to OP-14 adopted (D-067, AQ-69). OP-15 to OP-19 adopted (D-069). |
 > | `design-language.md` | DL-04 (shape), DL-05 (density) | Resolved by D-067 via AQ-39 (accepted as recommended: 6-8 px radius, compact density); can be revisited |
 > | `design-language.md` | DL-09 (status colours vs. cyan) | Resolved by D-067 via AQ-38 |
-> | `design-language.md` "Still open" | AQ-94 (Glass fallback order) | **Open** (architecture §13.9) |
+> | `design-language.md` "Still open" | AQ-94 (Glass fallback order) | Resolved (D-069): Acrylic first, then tint, then opaque; Mica optional |
 > | `panels.md` | P-01 to P-03 | Resolved (D-058, D-059, P-03 in place) |
 > | `proposals/native-command-environment.md` §7 | N-01 to N-03, N-08 | Resolved (D-045, D-046, D-047, D-049) |
-> | `proposals/native-command-environment.md` §7 | N-04 colour → AQ-21; N-05 escape hatch → AQ-22 (and D-046); N-06 first wrappers → AQ-27; N-07 composition → AQ-11 | Resolved by D-067 (AQ-21 explicitly, the others as recommended). Related open items: AQ-78, AQ-79, AQ-87. |
+> | `proposals/native-command-environment.md` §7 | N-04 colour → AQ-21; N-05 escape hatch → AQ-22 (and D-046); N-06 first wrappers → AQ-27; N-07 composition → AQ-11 | Resolved by D-067 (AQ-21 explicitly, the others as recommended). Related items AQ-78, AQ-79 and AQ-87 are accepted (D-069). |
 >
 > **D-044 changed the model:** xTerminal is a native command environment, not a terminal
 > emulator. Questions about shells, PTYs and VT emulation below are Superseded (D-044).
@@ -65,7 +66,8 @@ which notes are "later"?
 
 ### Q-006: Extension model (decides R2R vs. NativeAOT)
 **Resolved (D-005, D-030, D-032):** ReadyToRun, with layered extensions. "Custom commands" are
-native commands, C# script commands (D-044, D-047) and aliases (D-064).
+native commands, C# script commands (D-044, D-047) and aliases (D-064), which are now the
+"other spellings" column of the Vocabulary table (D-072).
 NativeAOT generally can't load .NET plugin assemblies at runtime (to be verified). Options:
 - In-process .NET plugins → points to R2R/JIT.
 - Out-of-process extensions (separate executables over JSON-RPC/stdio) → NativeAOT-compatible,
@@ -137,8 +139,8 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
 ## Round 3: feature details
 
 - Q-020: **Resolved (D-018).** Command library: what goes in it (user snippets, curated library, tldr-style docs,
-  history, AI-generated)? Local or synced? Shown as the My Library tab (D-057). How cheat-sheet
-  lines are imported is open (AQ-95).
+  history, AI-generated)? Local or synced? Shown as the My Library tab (D-057). Cheat-sheet
+  lines that don't resolve to a command are reference-only (AQ-95, accepted, D-069).
 - Q-021: **Dropped (D-021).** Inline video: what triggers it (built-in command, custom escape sequence, file preview)?
 - Q-022: **Resolved (D-015, D-055, D-057, D-059).** What are the "extras" in the layout (AI chat, command library, git panel, file tree,
   ...)? Every surface is now a panel; the list is in `panels.md`.
@@ -151,7 +153,7 @@ benchmark spike on real hardware (time to first token, tokens/s, RAM).
   Captured program text is plain; structured results bring their own views.
 - Q-026: **Resolved (D-020; D-067 via AQ-28).** Git integration scope: status bar, prompt info, a panel, diff viewer, staging UI?
   libgit2 (LibGit2Sharp) vs. the git CLI: the git CLI, no libgit2 in v1. Conflicts and
-  in-progress operations are open (AQ-88).
+  in-progress operations: accepted (AQ-88, D-069).
 - Q-027: **Resolved (D-017; D-067 via AQ-38).** Edge-pulse semantics: which events (command success/failure, long command finished,
   bell, AI attention), colors, and per-pane or whole-window? The bell is gone (D-044); purple now
   means "AI is working" and violet means "needs approval".

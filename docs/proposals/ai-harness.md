@@ -9,14 +9,38 @@
 > recommended, D-067):
 > five flat tools in which the AI writes command lines (§8.3) instead of one tool per command;
 > a shortlist of at most 8 descriptors; approval cards with Approve / Edit / Deny; `?` exchanges
-> recorded as history entries; no `ReadFile` tool (a read-only `Show File` through `run_command`
-> if needed); `Create Command ... With Assistant` instead of `New Command` (AQ-48). "Fix" and
-> "Summarise" inline actions are AQ-91. `SearchDocs` stays the concept name for `search_docs`.
+> recorded as history entries; no `ReadFile` tool (a read-only `View` through `run_command`
+> if needed); `Create command ... With Assistant` instead of `New Command` (AQ-48). "Fix" is a
+> label over `Explain` with the diagnostic and its source span, and "Summarise" moves to the
+> backlog (AQ-91, accepted under D-069). `SearchDocs` stays the concept name for `search_docs`.
+>
+> **Commands are one word (D-070) and their words live in the Vocabulary (D-072).** For the AI
+> this means (Proposed (D-070 spec), architecture §8.3):
+> - **Grammar per shortlisted id.** Each shortlisted command id becomes one alternative: its
+>   command word, its kind word if it has one (then **required**), and its role, option and
+>   keyword words. A line that binds to an id outside the shortlist (`Delete feature` binding
+>   `files.delete` when only `git.delete-branch` was shortlisted) is a tool error, never an
+>   approval card.
+> - **The model works in default words.** The shortlist, help, docs, learned examples and the
+>   grammar use default words only, and no spellings are sent. A one-line glossary of the user's
+>   renames (`line = branch`, `Changes = Status`) is added to the prompt, so requests in the
+>   user's words are understood. The evaluation suite runs once, in default words.
+> - **The user sees their own words.** Every proposal is stored as an id form and re-rendered in
+>   the user's words, with explicit kind words, before it fills the input (`?`) or reaches an
+>   approval card. Code spans in chat prose that parse as command lines are re-rendered the same
+>   way.
+> - **Ties and hints.** The harness waits (with a timeout) for unknown existence checks before
+>   classifying a result. A remaining tie comes back as a tool error listing the explicit forms
+>   (`Run project app`, `Run program app`), and so do habit hints (`Add file.cs` → `Stage file.cs`;
+>   `Run` on a test project → `Test`). Both count toward the 2 retries.
+> - **User-only commands** (`Approve`, `Deny`, `Rename command`, `Create alias`, `Delete alias`,
+>   `Import vocabulary`, `Trust ...`, `Install plugin`, `Uninstall plugin`, `Share`) are never in
+>   the shortlist or grammar, and are refused if called anyway.
 
 ## 1. Deterministic first
 
 Many "smart" features need no model at all:
-- completion, aliases, help and docs lookup,
+- completion, the Vocabulary's spellings (aliases), help and docs lookup,
 - clickable errors,
 - result actions,
 - "did you mean" for typos (edit distance over the command index).
@@ -79,7 +103,7 @@ The model writes C# against the command API. Then:
 ## 6. Quality: an evaluation harness
 
 - A versioned suite of prompts with expected commands or outcomes ("delete the bin folders" →
-  `Delete Folder` ×N with Preview).
+  `Delete **\bin Preview`). The suite runs once, in default words.
 - It runs nightly and whenever prompts, retrieval or the model change, and reports accuracy,
   invalid-call rate and latency.
 - This is how model upgrades (E2B → E4B → newer) and prompt changes are judged, by evidence.
@@ -102,8 +126,8 @@ settings:
 | --- | --- | --- | --- | --- |
 | **Fuzzy command** (Console) | Start the line with **`?`**, e.g. `? delete all the bin folders` (D-063) | The proposed command goes into the **input line**, as if you'd typed it, with a one-line explanation. You press Enter to run it. | One | None |
 | **AI Chat** panel (D-058) | Typing in the chat | The conversation. Proposed commands appear as cards with Run / Edit / Preview; results stream back in | Several, with a step limit | Per conversation |
-| **Inline actions** | "Explain this error", "Summarise", "Fix" on a block or Problems item | A small popover next to the item, with "Continue in chat" | One | None |
-| **Write a command** (D-050) | `New Command` / from chat | Editor, with a compile-and-fix loop (§5) | Several | Per task |
+| **Inline actions** | `Explain #12`, "Explain this error", and "Fix" (Explain with the diagnostic and its source span, AQ-91) on a block or Problems item. "Summarise" is in the backlog. | A small popover next to the item, with "Continue in chat". A Fix answer may propose a command line through the normal approval card or the input line. | One | None |
+| **Write a command** (D-050) | `Create command Tidy With Assistant "clean bin and obj"` / from chat | Editor, with a compile-and-fix loop (§5) | Several | Per task |
 
 Why one harness:
 - **Same rules everywhere.** Retrieval, constrained calls, validation, redaction, approval and
@@ -115,7 +139,8 @@ Why one harness:
   new chat conversation seeded with that exchange. Fuzzy commands are recorded in the Console's
   history and become blocks, so the chat can see them as context.
 - **Fuzzy commands teach.** The fuzzy command never runs anything directly. It writes the real,
-  self-descriptive command into your input line (the same idea as the teaching aliases, D-049).
+  self-descriptive command into your input line, in your own words (the same idea as the teaching
+  spellings, D-049, D-072).
   You learn the syntax and keep full control. Over time you need the AI less.
 - **One evaluation suite** covers every surface, because they all go through the same pipeline.
 - **Plugins** get the same harness through the plugin API (D-032), rather than talking to the

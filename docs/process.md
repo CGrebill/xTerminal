@@ -30,7 +30,8 @@
 - Unit tests (xUnit or similar) per project.
 - The test layers of `architecture.md` §10.7 (Accepted, AQ-46, D-067): language golden tests,
   registry validation, commands through a test host, process host, wrappers, protocol, UI
-  (Avalonia.Headless), AI and the rest. They replace the old VT-conformance, golden-screen and
+  (Avalonia.Headless), AI and the rest. Registry validation includes the command-word and
+  Vocabulary checks (analyzers XT0101-XT0109, `proposals/vocabulary.md` §8). They replace the old VT-conformance, golden-screen and
   shell-integration lines: there is no terminal engine and no hosted shell (D-044).
 - Benchmarks (BenchmarkDotNet) for parser, completion and result rendering, plus the startup and
   keystroke-latency harness (D-022).
@@ -50,7 +51,10 @@
 - `CONTRIBUTING.md`: build steps, code style, PR process, DCO sign-off optional (D-028).
 - `CODE_OF_CONDUCT.md` (Contributor Covenant).
 - `SECURITY.md`: how to report vulnerabilities privately.
-- Issue and PR templates.
+- Issue and PR templates. Besides bug and feature templates, two newcomer templates: "I couldn't
+  find how to…" and "this name confused me". Help's **Report a problem** link opens a pre-filled
+  issue in the browser; nothing is sent automatically. This is the newcomer feedback channel;
+  there is no arranged usability test (D-071, AQ-93).
 
 ## Documentation
 - `docs/` stays the design record. Decisions keep being logged in `decisions.md` during

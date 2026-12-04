@@ -21,6 +21,10 @@ runs on **Windows 11** (D-068).
 - **Everything is a panel** (D-055): the Console, AI Chat, files, git and the rest. Panels are
   arranged in one of two modes: **Tiled** (tiles inside one window) or **HUD** (each panel is its
   own floating, glassy window over the desktop).
+- **Short commands** (D-070): one plain English word, normally a verb, then the arguments:
+  `Delete bin`, `Find "TODO"`, `Commit "Fix login"`, `Switch main`. The typed arguments say what
+  kind of thing is meant. People can rename any command word in the **Vocabulary** (D-072), and
+  the default words keep working everywhere.
 - **Documentation is built in** (D-061): it ships with the app, matches the installed version,
   works offline, and is read by both the user and the AI.
 
@@ -50,7 +54,7 @@ owner is the first user. Broader audience to be defined.
 | Not a goal | Why | Decision |
 | --- | --- | --- |
 | Terminal emulation | No PTY/ConPTY, no VT/ANSI emulation, no character grid, no hosted shells. | D-044 |
-| Compatibility modes | Familiarity comes through translation (aliases, `?`, help), never through layers that recreate old behaviour. | D-065 |
+| Compatibility modes | Familiarity comes through translation (aliases as other spellings in the Vocabulary, `?`, help), never through layers that recreate old behaviour. | D-065, D-072 |
 | Remote machines and SSH, for now | `ssh` can still run in the separate console window. May be revisited later. | D-051 |
 | A light theme | Dark only. The high-contrast theme stays for accessibility. | D-054 |
 | Video | No inline or background video. Images and GIFs stay. | D-021 |

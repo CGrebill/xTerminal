@@ -1,34 +1,43 @@
 # Roadmap
 
-> **Reflects decisions D-001..D-068.** Replaces the terminal-emulator roadmap (obsolete since
+> **Reflects decisions D-001..D-072.** Replaces the terminal-emulator roadmap (obsolete since
 > D-044).
 
 **Status: Accepted (AQ-70, D-067).** The owner adopted milestones M0 to M5 and the slice map in
 place of D-033's milestone order; D-033's release rule stays. This plan follows `architecture.md`
 and its suggested slices (architecture §12.3, AQ-46). Where it departs from those slices, the
-departure is stated. AQ-01 to AQ-76 are decided (D-067, D-068); AQ-77 to AQ-95 are still open, and
-scope items that depend on them say so.
+departure is stated. AQ-01 to AQ-76 are decided (D-067, D-068), except AQ-48's word list, which D-070 reopens. AQ-77 to AQ-95 are decided by D-069,
+except AQ-81, which D-070 replaces, and AQ-93, which D-071 answers. The one-word command language
+(D-070) and the Vocabulary (D-072) are Accepted as principles; their design is Proposed - needs owner
+decision (architecture §4 and §9.6, `proposals/vocabulary.md`), with the verb list back with the
+owner (AQ-48) and its open word choices AQ-96 to AQ-100 (architecture §13.10). Scope items that depend on
+them say so.
 
 **How to read it**
 
 - Every milestone has a goal, a scope (with architecture sections as `§n.n` and decisions as
   `D-xxx`), exit criteria and key risks. Scope items settled by an owner answer carry
-  **Accepted (AQ-nn, D-067)**; items that wait on an open AQ (AQ-77 to AQ-95) carry
-  **Proposed - needs owner decision (AQ-nn)**.
+  **Accepted (AQ-nn, D-067)** or **Accepted (AQ-nn, D-069)**; items that wait on an open question
+  (the language spec, AQ-48, AQ-96 to AQ-100) carry **Proposed - needs owner decision (AQ-nn)**. A
+  command word that is itself an open choice is marked **(word: AQ-nn)**.
 - **AQ numbering continues the architecture's series** (AQ-01 to AQ-69 live in architecture §13).
   Questions that exist only because of this plan are **AQ-70 to AQ-76** (section "Open questions
-  for the owner"). **AQ-77 onwards** (the daily-use and first-week review) live in architecture
-  §13.9, so every AQ id in the docs means one thing.
+  for the owner"). **AQ-77 to AQ-95** (the daily-use and first-week review) live in architecture
+  §13.9, and **AQ-96 to AQ-100** (word choices for the one-word commands) in architecture §13.10, so every
+  AQ id in the docs means one thing.
 - Spikes S-01 to S-18 are the architecture's (§12.2). This plan added two of them, now in §12.2
   (AQ-72, D-067): **Spike LANG** is S-17 (the command language) and **Spike LIST** is S-18 (the
   Console's block list). This plan keeps their names.
 - Opportunities OP-01 to OP-19 (architecture §14) appear only in the milestone their "Fits slice"
   column points to, through the slice map below. **OP-01 to OP-14 are adopted (AQ-69, D-067)** and
-  planned in that milestone. **OP-15 to OP-19 are still Proposed - needs owner decision** (D-067
-  doesn't cover them). No exit criterion depends on any of them.
+  planned in that milestone. **OP-15 to OP-19 are adopted (D-069)**. No exit criterion depends on
+  any of them.
 - There are **no dates or effort estimates**: none have been decided.
-- Command names (`Show Changes`, `Save Changes`, ...) are illustrative until the verb list and
-  names are approved, before the first module (AQ-48, accepted, D-067).
+- Command names are **default words** in the one-word style of D-070 (`Status`, `Commit`,
+  `Delete branch`). They follow the rename map of the language spec (architecture §4 and §9.6),
+  which is Proposed - needs owner decision, and stay illustrative until the verb list is approved
+  again before the first module (AQ-48, reopened by D-070). Users can rename every word in the
+  Vocabulary (D-072); saved things store command ids, so renames never break them.
 - **No milestone contains a PTY, ConPTY, VT/ANSI emulation, a character grid or a hosted shell,
   not even as a hidden fallback (D-044).** Programs without a wrapper run captured (text only,
   every escape sequence dropped) or in a separate window outside xTerminal (D-046).
@@ -43,7 +52,7 @@ scope items that depend on them say so.
 | **Prove the risky parts first** | M0 runs spikes on the owner's machine before the code they gate is written. Each spike has a fallback (§12.2), so a failed spike changes the design, not the plan's existence. | D-022 (benchmark harness from the start), D-041 |
 | **Every milestone is releasable** | From M1 on, each milestone ends with an installable, usable build with docs and release notes. The owner declares 1.0 (D-033). M0's release is limited (AQ-71). | D-033, D-031, D-041 |
 | **Small, modular, swappable** | Each milestone adds modules behind the interfaces of architecture §1.4 and §2. Nothing is built "for later" unless a later milestone needs it and the interface is cheap now (the public API is used by built-ins from M0, D-032). | D-048 |
-| **New, not retro** | Familiar spellings arrive as teaching aliases (`cd`, `ls`, `git status`), never as emulation. | D-049, D-064, D-065 |
+| **New, not retro** | Familiar spellings arrive as teaching aliases, the Vocabulary's other spellings (`cd`, `ls`, `git status`), never as emulation. | D-049, D-064, D-065, D-072 |
 | **The assistant is optional at run time** | Every milestone works with no model installed; AI surfaces appear in M3 and degrade to "Set up the assistant". | D-004 |
 
 ---
@@ -122,7 +131,7 @@ the architecture's (§12.2).
 | **S-11** Recycle Bin undo | Programmatic restore from the Recycle Bin; does `CanRecycle` predict the shell on UNC, USB, oversized and long paths (§3.6) | Restore works; prediction matches on every tested case | Undo opens the Recycle Bin with the item selected ("assisted"); unknown volumes treated as Destructive | M1 |
 | **S-12** git status cost | `git --no-optional-locks status --porcelain=v2 -z` on a large repository (§7.8) | First items < 300 ms on a 10k-file repo (§10.6) | git's built-in fsmonitor; `--untracked-files=no` for the status-bar count | M2 |
 | **S-16** Install paths | Install to a path with spaces and non-ASCII characters: git commit (editor), git fetch (askpass), `dotnet build` (logger argument), `.cmd` shims; are unsigned NativeAOT helpers blocked by Smart App Control or antivirus (§10.8) | All four work; helpers run | Quote and escape per route; helper self-test routes affected operations to the separate window | M1 |
-| **Spike LANG** Command language | A prototype of the tokenizer, candidate generation, binder, alias matcher and strip text (§4.1-§4.5, §4.8) against (a) every worked example of §4.4, (b) a corpus of real command lines from the owner's own history, redacted and kept out of the public repo, and (c) the public common-spellings list (AQ-80), including pasted lines with shell operators (AQ-78). Then the owner writes 20 everyday tasks with only completion and the strip to help (the "easy to read, hard to write" check, prior-art.md §4) | Every §4.4 example resolves as documented; no ambiguous line auto-runs; parse + classify < 2 ms; for at least 90% of corpus lines the intended command is the top candidate or in the chooser's top three; the owner completes at least 18 of 20 tasks unaided; ideally the same 20 tasks with 3-5 developers who haven't seen the docs (AQ-93) | Change the grammar rules (AQ-07, AQ-08) before M1, not after | M1 |
+| **Spike LANG** Command language | A prototype of the tokenizer, the Vocabulary snapshot, one-word dispatch (kind words, shapes, the existence caches and the collision rule), binder, spelling matcher and strip text (§4.1-§4.5, §4.8; D-070, D-072) against (a) every worked example of §4.4, (b) a corpus of real command lines from the owner's own history, redacted and kept out of the public repo, and (c) the public common-spellings list (AQ-80), including pasted lines with shell operators (AQ-78). Then the owner writes 20 everyday tasks with only completion and the strip to help (the "easy to read, hard to write" check, prior-art.md §4) | Every §4.4 example resolves as documented; no ambiguous line auto-runs; parse + classify < 2 ms; for at least 90% of corpus lines the intended command is the top candidate or in the chooser's top three; the owner completes at least 18 of 20 tasks unaided; no arranged newcomer test (AQ-93, D-071) | Change the grammar rules (AQ-07, AQ-08) or the rename map (AQ-48) before M1, not after | M1 |
 | **Spike LIST** Block list | The Console's block list in Avalonia 12: 500 mixed blocks (text, table, file list) with collapsed and off-screen blocks holding data, not controls; one block ingesting captured text at 50 MB/s while the user types; frame-batched appends (§6.3) | Keystroke < 16 ms median and < 33 ms p99 during the flood; scrolling at 60 fps; idle < 150 MB with 500 blocks (§10.6) | Collapse finished blocks to summaries by default; per-block scroll regions; a custom virtualizing panel | M1 |
 
 S-09, S-13, S-14 and S-15 run at the start of the milestone that needs them (M1, M2, M4, M1).
@@ -183,39 +192,49 @@ folders longer than `MAX_PATH`).
 - Registry, descriptors from attributes, value types, item types and actions (§3.1-§3.4, §3.10;
   D-016, D-050).
 - The language: grammar, binding, resolution and the Enter rule, completion, syntax highlighting,
-  the interpretation strip and the chooser (§4.1-§4.4, §4.6-§4.8; D-045, D-053; R-011, R-019).
+  the interpretation strip and the chooser (§4.1-§4.4, §4.6-§4.8; D-045, D-053, D-070; R-011,
+  R-019). Commands are one word with kind words and typed arguments (D-070): Proposed - needs
+  owner decision (language spec, AQ-48).
   A line that doesn't parse opens the index chooser, with no model involved (§4.3, AQ-13).
-- Aliases: built-in teaching packs for shell spellings (`cd`, `ls`, `dir`, `cls`, ...) and
-  My Aliases, with the arrow (§4.5; D-049, D-064). The git and .NET CLI packs come with their
-  wrappers in M2; until then `git status` resolves as a program and runs captured
-  (`git status → Run git status`), which is the normal precedence rule (§4.3). The shell pack
-  covers the public common-spellings list with teaching-only entries for habits that have no
-  single command (`sudo`, `export`), `rm -r` → `Delete Folder`, viewer spellings → `Show File`,
-  and bundled flags (§4.5): Proposed - needs owner decision (AQ-80).
+- The **Vocabulary** (D-072; `proposals/vocabulary.md`, §4.5): one table of command ids, default
+  words, the user's words and other spellings, the user layer `data\vocabulary.json` (replacing
+  `aliases.json`), validation on save and import, Settings → Vocabulary, and `Rename command`,
+  `Create alias`, `Delete alias`, `Show aliases`, `Export vocabulary`, `Import vocabulary`.
+  Design Proposed - needs owner decision.
+- Aliases as other spellings: built-in teaching packs for shell spellings (`cd`, `ls`, `dir`,
+  `cls`, ...) and the user's own, with the arrow (§4.5; D-049, D-064, D-072). The git and .NET CLI
+  packs come with their wrappers in M2; until then `git status` resolves as a program and runs
+  captured (`git status → Run git status`), which is the normal precedence rule (§4.3). The shell
+  pack covers the public common-spellings list (AQ-80, accepted, D-069): teaching-only entries for
+  habits that have no single command (`sudo`, `source`, `touch`), one `rm` family → `Delete`
+  (Recycle Bin, never `Permanently`), viewer spellings → `View`, `export NAME=value` → `Set`, and
+  bundled flags. The row list follows the language spec (Proposed).
 - Shell operators in a typed line or `Run` tail (`&&`, `|`, `>`) are flagged and translated, never
-  passed to the program as arguments (§4.1): Proposed - needs owner decision (AQ-78). A multi-line
-  paste becomes a visible queue, one command per Enter (§4.9): Proposed - needs owner decision
-  (AQ-79).
+  passed to the program as arguments (§4.1): Accepted (AQ-78, D-069). A multi-line paste becomes a
+  visible queue, one command per Enter (§4.9): Accepted (AQ-79, D-069).
 - Runner, safety policy for user invokers, preview (effects service, three fidelity levels),
   undo journal, parallel commands with bind-time snapshots and concurrency keys (§3.5-§3.9,
   §5.2-§5.6; D-050). AI rows of the approval table arrive in M3.
 - History (§5.7), cancellation and Ctrl+C rules (§5.5, AQ-18), including Ctrl+C with the caret in
   the input line, with the target named in the strip (AQ-77). The `Undo` target shown before Enter
-  (§5.4, AQ-83); Re-run replays the frozen binding and `Clear Console` is a view operation (§5.3,
-  AQ-84). One generated input-editor key table (AQ-82).
+  (§5.4, AQ-83); `Run #n` replays the frozen binding (word: AQ-99) and `Clear` is a view operation
+  (§5.3, AQ-84). One generated input-editor key table (AQ-82). AQ-77, AQ-82, AQ-83 and AQ-84 are
+  accepted (D-069). History keeps
+  the typed text with unbound and bound command-id forms (§5.7, D-072).
 
-**Commands** (names per AQ-48)
+**Commands** (default words per the language spec, architecture §4 and §9.6: Proposed - needs
+owner decision, AQ-48. One word plus arguments, D-070; AQ-81 is replaced by D-070.)
 
 | Area | Commands | Source |
 | --- | --- | --- |
 | Navigation | `Navigate <folder>`, `Navigate Up`, `Navigate Back`, `Navigate Home`; the Here chip | D-053, §4.9 |
-| Files | `Show Files` (name per AQ-81), `Find Files`, `Find Text` (content search, AQ-85), `Copy File`, `Copy Folder`, `Move`, `Rename`, `Delete File`, `Delete Folder` (Recycle Bin; `Permanently` is Destructive), `Create Folder`, `Open`, `Show File` (text and images, R-013), `Edit File`, `Compare Files`, `Find Program`, `Clear Console` | §7.8 Files; D-044, D-050 |
-| Undo and preview | `Undo`, `Undo Block #n`, `Show Undo History`; `Preview` on every modifying command | §3.5, §5.4; D-050 |
-| Programs | `Run <program> ...` (captured), `Run <program> ... InSeparateWindow`, `Open Separate Window`, "Re-run in separate window" | §7.1-§7.7; D-046, D-051 (`ssh` routed to the separate window by its profile) |
-| Environment | `Set Environment`, `Refresh Environment`; `Show Environment`, `Import Environment`, `Use Developer Environment` (AQ-61, D-067) | §7.3, AQ-61 |
-| Blocks | `Rerun Block`, `Copy Block` (text, JSON, CSV), `Save Block To Library` (enabled in M2), `Make Alias`, `Stop All` | §3.10, §6.1; AQ-17 |
-| Aliases and settings | `New Alias`, `Remove Alias`, `Show Aliases`, `Set Setting` | §4.5, §10.1 |
-| App | `Help`, `Show Commands`, `New Console`, `Close Console`, `Open Panel`, `Focus Panel`, `Show Welcome`, `Show Hints`, `Show Keys`, `Show Log`, `Show Diagnostics`, `Export Diagnostics`, `Open Data Folder`, `Check For Updates`, `Show What's New` | §6.4, §6.8, §10.2, §10.3, §10.8 |
+| Files | `List` (`Tree`, `IncludeHidden`), `Find` (a bare word or pattern searches names; a quoted token searches contents, AQ-85), `Find program`, `Copy` (files and folders; destination required), `Move`, `Rename`, `Delete` (files and folders; Recycle Bin; `Permanently` is Destructive), `Create folder`, `Open`, `View` (text and images, R-013), `Edit`, `Compare` (two files), `Clear`, `Show cleared` | §7.8 Files; D-044, D-050, D-070 |
+| Undo, preview and history | `Undo`, `Undo #n`, `Show history Undoable`; `Create checkpoint`, `Undo checkpoint` (OP-07); `Show history`, `Delete history`; `Preview` on every modifying command | §3.5, §5.4, §5.7; D-050 |
+| Programs | `Run <program> ...` (captured; also `Run .\build.cmd`), `Run <program> ... InSeparateWindow`, `Open window`, `Run #n InSeparateWindow`; `Run program` and `Run project` force a reading | §7.1-§7.7; D-046, D-051 (`ssh` routed to the separate window by its profile) |
+| Environment | `Set NAME=value`, `Refresh environment`; `Show environment`, `Import environment`, `Import environment VisualStudio` (AQ-61, D-067) | §7.3, AQ-61 |
+| Blocks | `Run #n` (replays the frozen binding; stops a running block first, AQ-99), `Copy #n` (`As Json`, `As Csv`, `As Markdown`, `As Command`), `Save #n` (to My Library, enabled in M2), the "Make alias…" action (fills `Create alias`), `Stop #n`, `Stop All`, `Stop process`, `Collapse #n`, `Expand #n`, `Watch #n` (live panel for a read-only block, AQ-100) | §3.10, §6.1; AQ-17 |
+| Vocabulary and settings | `Rename command`, `Create alias`, `Delete alias`, `Show aliases`, `Export vocabulary`, `Import vocabulary` (D-072); `Set <key> <value>`, `Show settings` | §4.5, §10.1; D-072 |
+| App | `Help` (with no argument: the welcome page and hints; a **Report a problem** link, D-071), `Show commands`, `Create console`, `Close`, `Focus`, `Show <panel>` (`Show files`, `Show activity`, `Show notifications` ...; `Open <panel>` spellings), `Show shortcuts`, `Show diagnostics` (with the app log and an "Open data folder" action), `Export diagnostics`, `Show updates` | §6.4, §6.8, §10.2, §10.3, §10.8 |
 
 **External programs**
 
@@ -227,8 +246,8 @@ folders longer than `MAX_PATH`).
   the child channel with per-block tokens (§7.7, §10.4; AQ-24). Moved here from slice 3 (see the
   slice map): with them, `Run git commit` opens the Editor and `Run git fetch` prompts in the block.
 - Shipped profile entries from the S-01/S-02 CLI matrix, refusal detectors with "Always for this",
-  and a warning before "Re-run in separate window" repeats a modifying run (§7.3, §7.7):
-  Proposed - needs owner decision (AQ-87). `destructive` patterns for `rm`, so `Run rm -rf` asks
+  and a warning before `Run #n InSeparateWindow` repeats a modifying run (§7.3, §7.7):
+  Accepted (AQ-87, D-069). `destructive` patterns for `rm`, so `Run rm -rf` asks
   first (§7.4, AQ-23).
 
 **Results and UI**
@@ -237,7 +256,7 @@ folders longer than `MAX_PATH`).
   editor, strip, running tray, inline prompts, focus arbitration, copy/drag/drop through
   `IItemTransfer` (§6.1, §6.3, §4.9; D-023, D-057).
 - Views: text, message, error, table, file list, tree, code, plan, progress, link, properties,
-  a plain unified diff for `Compare Files` and previews, image (static; GIF frames animate only
+  a plain unified diff for `Compare a.txt b.txt` and previews, image (static; GIF frames animate only
   from M4) (§6.2). Syntax-highlighted and side-by-side diffs come with git in M2.
 - Tiled panel host with one default layout: a Console and a side panel, split, resize, stack
   (§6.5; D-015, D-055). Floating tiles and named layouts are M4.
@@ -246,9 +265,10 @@ folders longer than `MAX_PATH`).
   without live preview of looks), the **Docs** panel with F1 and `Help` (D-061), and a basic
   **Editor** panel (open, save, find, go to line, encoding and line endings kept; D-059, §7.7).
   `IEditorService.OpenAsync` takes a line and column, so items with a location open at the line
-  (§3.10, §7.7; AQ-86).
+  (§3.10, §7.7; AQ-86, D-069).
 - Follow mode for streaming blocks and a Markdown copy format (§6.1, §6.3; AQ-45, AQ-17).
-- Command palette, keybindings as canonical command text, menu button (§6.4; D-016; R-018).
+- Command palette, keybindings stored as command ids with their arguments (unbound forms, so a
+  rename never breaks them; D-072), menu button (§6.4; D-016; R-018).
 - Status stream, the attention model and the edge pulse with the D-017 events and settings, in
   the AQ-38 hues: violet for approval and needs-input, purple for AI is working (§6.6; D-067). The
   breathing animation and other expressive motion come in M4. The Tiled taskbar
@@ -262,20 +282,21 @@ folders longer than `MAX_PATH`).
   row, and the unparsed-line hint doesn't mention `?` (D-004, D-063, §8.1): Accepted (AQ-70,
   D-067). The welcome text follows what this milestone can do (no "`git status` teaches" before
   M2), the default side panel is Files, and the first chooser, Destructive
-  confirm, needs-input chip and Ctrl+C in the input get one-time hints (§6.8): Proposed - needs
-  owner decision (AQ-92).
+  confirm, needs-input chip and Ctrl+C in the input get one-time hints (§6.8): Accepted (AQ-92,
+  D-069).
 
 **Platform and data**
 
 - Data folder next to the app, settings JSON with comments and hot reload, the settings registry,
   the comment-preserving patcher (§10.1, §10.2; D-019, D-040, D-056).
-- Declarative packs (D-030 layer 1, "first version"): the loader serves the built-in theme, alias
-  and profile packs and user packs in `data\packs\` (§9.1).
+- Declarative packs (D-030 layer 1, "first version"): the loader serves the built-in theme,
+  vocabulary (spelling) and profile packs and user packs in `data\packs\` (§9.1; D-072).
 - Session restore of the default layout and each Console's name, Here, navigation and
   environment overlay; results off by default; names-only variables come back unset with a "Set"
   action (§10.2; D-024; AQ-42).
 - The docs pipeline (§10.10; D-061, D-066): generated reference, shipped `docs/user` Markdown,
-  load-time indexing, F1 targets, Markdown examples tested in CI. Pack-format docs (JSON alias,
+  load-time indexing, F1 targets, Markdown examples tested in CI (written in default words, each
+  declaring its command id; shown in the user's words, D-072). Pack-format docs (JSON vocabulary,
   theme and profile packs) ship here, since packs do (D-066 audience 4). Hand-written pages
   "Coming from bash or PowerShell" and "What xTerminal keeps".
 - Single instance, instance channel, durability rules, crash recovery with phase sentinels and
@@ -288,22 +309,21 @@ folders longer than `MAX_PATH`).
   "Open xTerminal here", safe-mode entry, unsigned with the SmartScreen note (§10.8; D-031, D-040,
   D-042; AQ-49). Manual updates only (D-031).
 
-**Opportunities** (§14; OP-01 to OP-14 adopted, AQ-69, D-067; OP-15 to OP-19 Proposed - needs
-owner decision, not covered by D-067)
+**Opportunities** (§14; OP-01 to OP-14 adopted, AQ-69, D-067; OP-15 to OP-19 adopted, D-069)
 
 | OP | Part placed here | Status |
 | --- | --- | --- |
-| OP-01 | `ItemQuery` and the Table view's sort and filter (slice 2); the filter and sort commands (slices 2-3), starting here | Accepted (AQ-69, D-067) |
+| OP-01 | `ItemQuery` and the Table view's sort and filter (slice 2); `Filter` (filter and sort, slices 2-3), starting here | Accepted (AQ-69, D-067) |
 | OP-03 | `#n` binds collection parameters (slice 2; a grammar change, with AQ-07) | Accepted (AQ-69, D-067) |
-| OP-04 | The generic `ResultDiff` engine: "Re-run and compare", `Compare Blocks` (slice 2) | Accepted (AQ-69, D-067) |
+| OP-04 | The generic `ResultDiff` engine: a "Run again and compare" action, `Compare #n #m` (slice 2) | Accepted (AQ-69, D-067) |
 | OP-05 | Script object model, if not settled in M0 (slices 1-2) | Accepted (AQ-69, D-067) |
 | OP-06 | The `BlockRecord` format, used by restore (slice 2) | Accepted (AQ-69, D-067) |
-| OP-07 | Undo groups and checkpoints (slice 2); the script-run group kind is used once scripts exist (M3) | Accepted (AQ-69, D-067) |
+| OP-07 | Undo groups and checkpoints (`Create checkpoint`, `Undo checkpoint`; slice 2); the script-run group kind is used once scripts exist (M3) | Accepted (AQ-69, D-067) |
 | OP-14 | `--data <path>` for dev builds (slice 2) | Accepted (AQ-69, D-067) |
-| OP-15 | "View As Json" on captured output, the `exitCodes` map with labels, the `NN%` progress detector (slices 2-3), starting here | Proposed - needs owner decision |
-| OP-16 | `--input "<line>"` on the instance channel's `open` message (slice 2) | Proposed - needs owner decision |
-| OP-18 | A Restart block action (slice 2) | Proposed - needs owner decision |
-| OP-19 | An opt-in Tiled "bring forward and focus input" hotkey (slice 2) | Proposed - needs owner decision |
+| OP-15 | `View #n As Json` on captured output, the `exitCodes` map with labels, the `NN%` progress detector (slices 2-3), starting here | Accepted (D-069) |
+| OP-16 | `--input "<line>"` on the instance channel's `open` message (slice 2) | Accepted (D-069) |
+| OP-18 | A Restart block action (slice 2), now `Run #n` on a running block: it stops the block, then runs it again (word: AQ-99) | Accepted (D-069) |
+| OP-19 | An opt-in Tiled "bring forward and focus input" hotkey (slice 2) | Accepted (D-069) |
 
 ### Exit criteria
 
@@ -311,17 +331,19 @@ owner decision, not covered by D-067)
    and all program runs in xTerminal: navigate projects; list and find files; copy, move, rename
    and delete, then undo; open and edit files; `Run git commit` (Editor opens), `Run git fetch`
    (askpass or GCM), `Run dotnet build`, `Run dotnet test`, `Run npm install`, a Python script;
-   search text in files (`Find Text`, if AQ-85 is accepted); stop `npm run dev` with Ctrl+C from
+   search text in files (`Find "TODO"`, AQ-85); stop `npm run dev` with Ctrl+C from
    the input line (AQ-77); open vim and ssh in a separate window. Every time the owner has
    to leave xTerminal, an issue is filed and triaged before the release.
 2. **No hangs:** no captured program blocks forever; Stop always ends the tree (§7.6).
-3. **Language:** all in-scope §4.4 examples pass as golden tests; `Parse(ToCanonicalText(b)) == b`
-   holds for every built-in example; no ambiguous line runs on Enter (§10.7).
+3. **Language:** all in-scope §4.4 examples pass as golden tests; rendering round-trips
+   (`Parse(ToCanonicalText(form, vocabulary)) == form`) for every built-in example, in default words
+   and under a renamed test vocabulary; default-word lines resolve to the same ids whatever the user
+   has renamed; no ambiguous line runs on Enter (§10.7, D-072).
 4. **Performance** (§10.6, Accepted: AQ-44, D-067): warm start < 500 ms;
    keystroke < 16 ms median, < 33 ms p99; parse + classify < 2 ms; Enter to block < 50 ms;
-   captured ingest 50 MB/s without a UI freeze; Stop visible < 300 ms; `Show Files` on 10k entries
+   captured ingest 50 MB/s without a UI freeze; Stop visible < 300 ms; `List` on 10k entries
    first items < 100 ms; idle < 150 MB with one Console and 500 blocks.
-5. **Tests:** the §10.7 layers for language, registry validation (XT0101-XT0107, XT0201),
+5. **Tests:** the §10.7 layers for language, registry and Vocabulary validation (XT0101-XT0109, XT0201),
    commands, engine, process host (Windows runners), UI (Avalonia.Headless), data durability,
    security and architecture run on every PR.
 6. **Accessibility:** a screen reader reads blocks, tables and captured text (S-09 result or its
@@ -334,12 +356,14 @@ owner decision, not covered by D-067)
 
 | Risk | Mitigation |
 | --- | --- |
-| Captured programs hang on invisible prompts | Spiked in M0 (S-01 to S-03); profile hooks; askpass and editor bridge; "Waiting for input?"; Stop always works; "Re-run in separate window" (§12.1) |
+| Captured programs hang on invisible prompts | Spiked in M0 (S-01 to S-03); profile hooks; askpass and editor bridge; "Waiting for input?"; Stop always works; `Run #n InSeparateWindow` (§12.1) |
 | Tools behave differently without a TTY (`npx` assumes `--yes`) | Profile notes; approval cards repeat them once the AI arrives (§7.3) |
 | Effects-based preview diverges from the real run | Authoring rule (Exact only without self-dependent queries), digest check, effect-recorder tests (§3.5, §10.7) |
 | M1 is the largest milestone | It ships only what the daily checklist needs; panels are live views of commands, so most cost nothing beyond their command (§6.5) |
-| The grammar still surprises in daily use | Runner-up always visible; the chooser instead of guessing; "Remember this choice" writes an alias (§4.3) |
-| Shell habits reach programs as typed (`a && b`, `> out.txt`, `rm -rf` with rm.exe on PATH) | Operator diagnostics (AQ-78); `rm` profile patterns and the `rm -r` → `Delete Folder` row (§7.4, AQ-80) |
+| The grammar still surprises in daily use | Runner-up always visible; the chooser instead of guessing; kind hints (`Delete feature` → `Delete branch feature`); "Remember this choice" writes a spelling, only for heads that aren't command words (§4.3) |
+| One-word commands collide with folder names (`build`, `test`) or kind words with values | The command word wins and the strip shows `Navigate build` as the runner-up; a kind word that matches something that exists, or might, opens the chooser (§4.3, language spec) |
+| Renamed words drift from docs and shared lines | Default words are always accepted and are a stable contract; docs, scripts and RPC use default words; saved things store ids (D-072) |
+| Shell habits reach programs as typed (`a && b`, `> out.txt`, `rm -rf` with rm.exe on PATH) | Operator diagnostics (AQ-78); `rm` profile patterns and the `rm` → `Delete` rows (§7.4, AQ-80) |
 | Interactive CLIs refuse or wait without a console | CLI matrix in S-01/S-02; routing entries and refusal detectors (AQ-87) |
 
 ---
@@ -357,70 +381,75 @@ M0.
 
 - **git wrapper** (§7.8 Git; D-020, D-046; AQ-26, AQ-28): git CLI only, porcelain v2 `-z`,
   `--no-optional-locks` for queries, installed Git for Windows required and explained in
-  `Show Diagnostics`.
+  `Show diagnostics`.
 
-  | D-020 item | Commands (illustrative, AQ-48) | Panel and status |
+  | D-020 item | Commands (default words, Proposed - needs owner decision, AQ-48) | Panel and status |
   | --- | --- | --- |
-  | Branch and status in the status bar | Status item fed by `Show Changes` | Status bar |
-  | Changed-files panel | `Show Changes` | Git panel, Changes tab |
-  | Stage, unstage and commit | `Stage File`, `Unstage File`, `Save Changes "msg"` (Editor without a message), `Stage Hunk` | Changes tab |
-  | Syntax-highlighted diffs | `Show Diff [File]` | Diff panel |
-  | History/log graph | `Show Commit History` | History tab, commit graph view |
-  | Branch switching | `Switch Branch`, `Create Branch`, `Show Branches` | Branches tab |
-  | Stash | `Stash Changes`, `Restore Stash`, `Show Stashes` | Stash tab |
+  | Branch and status in the status bar | Status item fed by `Status` | Status bar |
+  | Changed-files panel | `Status`; `Show repository` | Git panel, Changes tab |
+  | Stage, unstage and commit | `Stage src\a.cs`, `Unstage src\a.cs`, `Commit "msg"` (Editor without a message), `Stage src\a.cs:3` (the change containing that line), `Discard` | Changes tab |
+  | Syntax-highlighted diffs | `Compare` (working changes), `Compare src\a.cs` (against the last commit) | Diff panel |
+  | History/log graph | `Show commits` | History tab, commit graph view |
+  | Branch switching | `Switch main`, `Create branch`, `Delete branch`, `Rename branch`, `Show branches` | Branches tab |
+  | Stash | `Stash`, `Unstash`, `Show stashes` | Stash tab |
 
-  Also `Trust Repository` for "dubious ownership" (§7.3). Undo per §3.6 (AQ-28).
-  `Pull Changes`, `Push Changes` and `Fetch Changes` go beyond D-020's list: Accepted (AQ-74,
-  D-067). Before they land, `Run git pull/push/fetch` works captured with askpass (M1).
-  `Save Changes` commits staged changes only and never makes an empty commit (§7.8). Conflicts:
-  an Unmerged change kind with "Mark Resolved", and a merge or rebase in progress shown with
-  Continue and Abort; `Create Branch` switches only with a `Switch` option: Proposed - needs owner
-  decision (AQ-88).
+  Also `Trust repository` for "dubious ownership" (§7.3). Undo per §3.6 (AQ-28); undoing
+  `Delete branch` recreates the branch at the recorded commit if the name is free.
+  `Pull`, `Push` and `Fetch` go beyond D-020's list: Accepted (AQ-74, D-067); `Push Force` is
+  Destructive. Before they land, `Run git pull/push/fetch` works captured with askpass (M1).
+  `Commit` commits staged changes only and never makes an empty commit (§7.8). Conflicts: an
+  Unmerged change kind with a "Mark resolved" action (it runs `Stage <file>`), and a merge or
+  rebase in progress shown with `Continue` and `Cancel` (word: AQ-96); `Create branch` switches only
+  with a `Switch` option: Accepted (AQ-88, D-069).
 - **.NET wrapper** (§7.8 .NET; D-009; AQ-29): project awareness and the .NET status item;
-  `Show Project`, `Build Project` (out-of-process logger, console-logger fallback, SARIF),
-  `Run Tests` (MTP server mode, VSTest TRX, text fallback), `Run Project`, `Watch Project`,
-  `Clean`, `Publish`, `Restore Packages`, `Create Project`, `Show SDKs`; raw `dotnet` completion
+  `Show project`, `Build` (out-of-process logger, console-logger fallback, SARIF),
+  `Test` (MTP server mode, VSTest TRX, text fallback), `Run` (Here's project), `Watch`,
+  `Clean`, `Publish`, `Restore`, `Create project`; the .NET runtimes and SDKs part of
+  `Show system` (the rest of `Show system` and its panel come in M4); raw `dotnet` completion
   from `--cli-schema` and `dotnet complete`. Task commands dispatch through providers (§3.1;
-  D-049). Never in-process MSBuild. `Run Project` takes `Profile` and a one-run `Environment`
-  (AQ-29). `Run Tests Filter <TestFilter>` and the `TestResult → TestFilter` conversion, so
-  "Run this test" and the Agreed "re-run failed" have a mechanism: Proposed - needs owner decision
-  (AQ-89).
-- **NuGet module** (§7.8 NuGet; AQ-27): `Find Package`, `Add Package`, `Remove Package`,
-  `Show Packages` (`Outdated`, `Vulnerable`), `Update Package`; completion from the local cache
-  first; online search per AQ-63.
-- **Teaching alias packs** for git and the .NET CLI spellings (`git status → Show Changes`,
-  `dotnet build → Build Project`), with the leftover-token rule (§4.5; D-049, D-064; AQ-10). The
-  .NET CLI pack maps `--filter`, `-c`, `-f`, `--no-build` and `--no-restore` (AQ-89).
+  D-049). Never in-process MSBuild. `Run` takes `Profile` and a one-run `Environment`
+  (AQ-29). `Test Matching <TestFilter>`, `Test Failed` and the `TestResult → TestFilter`
+  conversion, so the "Run this test" action and the Agreed "re-run failed" have a mechanism:
+  Accepted (AQ-89, D-069).
+- **NuGet module** (§7.8 NuGet; AQ-27): `Find package`, `Add`, `Remove`,
+  `Show packages` (`Outdated`, `Vulnerable`), `Update`, dispatched through providers like the
+  project tasks (§3.1); completion from the local cache first; online search per AQ-63.
+- **Teaching alias packs** (other spellings in the Vocabulary, D-072) for git and the .NET CLI
+  (`git status → Status`, `dotnet build → Build`, `git restore a.cs → Discard a.cs`), with the
+  leftover-token rule (§4.5; D-049, D-064; AQ-10). No row maps to an option that raises safety to
+  Destructive (`git branch -D` and `git clean` fall through to `Run git`). The .NET CLI pack maps
+  `--filter`, `-c`, `-f`, `--no-build` and `--no-restore` (AQ-89, D-069).
 - **Panels** (live views, §6.5): Git (one per repository, four tabs), .NET Project (one per
   solution), Problems, Test Results, Diff; the Command Index with **All Commands** and
-  **My Library** (§6.4; D-057).
+  **My Library** (§6.4; D-057). Typed forms: `Show repository`, `Show project`, `Show problems`,
+  `Show tests`, `Show commands`, `Show library` (`panels.md`).
 - **Command library** (D-018): user snippets with typed placeholders, the built-in curated library
   in descriptive syntax, history, community cheat sheets after a per-source licence check (D-011),
-  one search index with source labels, import/export as packs, `Save Block To Library` (§10.2).
-  AI-saved entries arrive with M3. Cheat-sheet lines that don't resolve to a canonical template
-  are reference-only (AQ-95). **Steps** entries ("Save blocks #12-#15 as steps"): Proposed - needs
-  owner decision (AQ-79).
+  one search index with source labels, import/export as packs, `Save #n` (§10.2). Entries are
+  stored as command ids with their arguments, so renames don't break them (D-072).
+  AI-saved entries arrive with M3. Cheat-sheet lines that don't resolve to a command are
+  reference-only (AQ-95, D-069). **Steps** entries (`Save #12-#15`): Accepted (AQ-79, D-069).
 - **Editor**: syntax highlighting (TextMate grammars, candidate TextMateSharp after S-08 and a
-  licence check), used by `Show File`, the Code and Diff views and git's editor (§6.2, §7.7;
+  licence check), used by `View`, the Code and Diff views and git's editor (§6.2, §7.7;
   AQ-51); standalone launch `xTerminal.exe edit <file> [--wait]` through the instance channel
   (D-059; AQ-59).
 - **Clickable locations:** D-026 detectors on captured text only (paths, `file(line,col)`, URLs,
   stack frames, canonical MSBuild diagnostics) (§6.2, §7.3). Every location opens at the line; the
   "Open code locations with" setting (built-in Editor or an external command template) is
-  Proposed - needs owner decision (AQ-86).
-- **`Find Text`** gains `.gitignore` awareness inside a repository (AQ-85).
+  Accepted (AQ-86, D-069).
+- **Content search** (`Find "TODO"`) gains `.gitignore` awareness inside a repository (AQ-85,
+  D-069).
 
-**Opportunities** (§14; OP-01 to OP-14 adopted, AQ-69, D-067; OP-15 to OP-19 Proposed - needs
-owner decision, not covered by D-067)
+**Opportunities** (§14; OP-01 to OP-14 adopted, AQ-69, D-067; OP-15 to OP-19 adopted, D-069)
 
 | OP | Part placed here | Status |
 | --- | --- | --- |
-| OP-01 | Filter and sort commands, finished (slices 2-3) | Accepted (AQ-69, D-067) |
+| OP-01 | `Filter`, finished (slices 2-3) | Accepted (AQ-69, D-067) |
 | OP-04 | Test and diagnostic deltas: "3 newly failing, 2 fixed" (slice 3) | Accepted (AQ-69, D-067) |
-| OP-08 | `Watch <command line>` for read-only commands, `Build Project` and `Run Tests` (slice 3) | Accepted (AQ-69, D-067) |
-| OP-09 | The .NET workspace model and the `FilePath → ProjectPath` conversion (slice 3); `TestResult → TestFilter` moves to core if AQ-89 is accepted | Accepted (AQ-69, D-067) |
-| OP-15 | JSON view on captured output, finished (slices 2-3) | Proposed - needs owner decision |
-| OP-17 | "Copy as tool command" on commit, test filter and build blocks (slice 3) | Proposed - needs owner decision |
+| OP-08 | `Watch <command line>` for read-only commands, `Watch Build` and `Watch Test` (slice 3) | Accepted (AQ-69, D-067) |
+| OP-09 | The .NET workspace model and the `FilePath → ProjectPath` conversion (slice 3); `TestResult → TestFilter` moves to core (AQ-89, D-069) | Accepted (AQ-69, D-067) |
+| OP-15 | JSON view on captured output, finished (slices 2-3) | Accepted (D-069) |
+| OP-17 | `Copy #n As ToolCommand` on commit, test filter and build blocks (slice 3) | Accepted (D-069) |
 | OP-10 | "Chart this column" on any Table header (slice 3). This brings the chart view (§6.2) forward from M4 into M2. | Accepted (AQ-69, D-067) |
 
 ### Exit criteria
@@ -430,12 +459,12 @@ owner decision, not covered by D-067)
    through `Run git` or `Run dotnet`; any fallback is an issue triaged before the release.
 2. git works with hooks, conflicts, renames, non-ASCII paths, `safe.directory`, GCM and SSH
    (askpass), and with status refreshes running during a commit (§10.7 wrapper tests).
-3. `Build Project` yields clickable `Diagnostic`s in the Problems panel, through the logger or its
+3. `Build` yields clickable `Diagnostic`s in the Problems panel, through the logger or its
    fallback, on the SDKs installed on the owner's machine and on the latest SDK (nightly),
    including a de-DE MSBuild fixture.
-4. `Run Tests` reports live results for MTP and VSTest projects (or the flagged text fallback per
+4. `Test` reports live results for MTP and VSTest projects (or the flagged text fallback per
    S-13).
-5. `Show Changes` first items < 300 ms on a 10k-file repository; status-bar refresh never blocks
+5. `Status` first items < 300 ms on a 10k-file repository; status-bar refresh never blocks
    input (§10.6, AQ-44).
 6. Nightly tests run the wrappers against the latest SDK and git (§10.7).
 
@@ -448,6 +477,7 @@ owner decision, not covered by D-067)
 | git process cost and `index.lock` collisions | One debounced query feeds the status bar and the panel; `--no-optional-locks`; fsmonitor (S-12) |
 | MTP orchestration across a solution is unproven | S-13 first; the text summary plus exit code is the fallback (§12.2) |
 | Teaching aliases mislead (`git status -sb`) | Exact patterns; leftover tokens run the real program with an explanation (§4.5); pack regression tests (§10.7, AQ-80) |
+| git and dotnet both use `Restore` and `Clean` | They're the project tasks; `git restore {Path}` maps to `Discard`, `git clean` isn't mapped, and `Restore a.cs` gets a hint (language spec) |
 
 ---
 
@@ -469,30 +499,42 @@ S-06 was run in M0.
 - **Backend:** LLamaSharp with Gemma 4 E2B-it GGUF behind `IChatClient`, CPU and Vulkan natives
   only, loaded lazily and never when AI is off (§8.1, §10.8; D-010, D-062).
 - **Model manager:** catalogue as a data pack, free-space check, resumable download with hash
-  check through the system proxy, `Import Model`, load on first use and unload when idle, offload
-  chosen from detected VRAM; never bundled (§8.1; D-010, D-040). `Set Up Assistant` as a normal
-  block; the first-run card (§6.8).
+  check through the system proxy, `Install assistant gemma.gguf` for a local file, load on first
+  use and unload when idle, offload chosen from detected VRAM; never bundled (§8.1; D-010, D-040).
+  `Install assistant` as a normal block, `Uninstall assistant`, `Show assistant` (model state and
+  learned examples); the first-run card (§6.8).
 - **Surfaces** (§8.5): `?` fuzzy commands that fill the input and never run (D-063); the shared
   **AI Chat** panel with several conversations and the conversation store (D-058; AQ-54); inline
   Explain on blocks, `ErrorItem`, `Diagnostic` and `TestResult` (D-008, D-009); AI-saved library
   entries (D-018). No AI ghost text (AQ-68, D-067). A `?` proposal that modifies gets
-  `Preview` from the harness, names its safety and shows what it used (AQ-90). "Ask AI to fix" on
-  Problems per AQ-91. The Docs page "What the assistant can see" (§10.10).
+  `Preview` from the harness, names its safety and shows what it used (AQ-90, D-069). "Ask AI to
+  fix" on Problems is an action label over `Explain` with the diagnostic (AQ-91, D-069). Typed forms:
+  `Explain #n`, and `Share #n`, which only the user can run. The Docs page "What the assistant can see" (§10.10).
+- **Words** (§8.3; D-072): the model works in default words, with a one-line glossary of the user's
+  renames; every proposal is shown in the user's words, with explicit kind words, before it fills
+  the input or reaches an approval card. The grammar is built per shortlisted command id.
+  Proposed - needs owner decision (language spec).
 - **Safety:** AI rows of the approval table, preview before approval, the policy store, the
-  provenance floor, `Show Approval Rules`, "Always allow" for read-only `Run` patterns only
+  provenance floor, `Show permissions`, "Always allow" for read-only `Run` patterns only
   (§3.8, §8.4; D-012, D-038, D-050; AQ-31, AQ-32). Destructive and elevated commands always ask.
+  Approval cards answer with `Approve #n`, `Edit #n` and `Deny #n`; approval, trust, plugin and
+  vocabulary commands are user-only, never offered to the AI (XT0109). The policy store is keyed
+  by command id, so renaming never changes what runs without asking (D-072).
 - **Context and privacy:** blocks of the target Console and Consoles named in the conversation;
   redaction middleware; the chat shows what the AI saw (§8.2; D-038, D-058; AQ-50).
 - **Scripting module** (§9.3; D-047): Roslyn compilation into assemblies (not `CSharpScript`),
-  the banned-API check, collectible load contexts, the compile cache, `Show Script Errors`.
-  - AI-written commands: `Create Command <Name> With Assistant "..."`, reviewed in the Editor,
+  the banned-API check, collectible load contexts, the compile cache, `Show scripts` (errors
+  first).
+  - AI-written commands: `Create command <Name> With Assistant "..."`, reviewed in the Editor,
     saved with provenance AiScript and untrusted until the user marks them trusted (§8.6; D-050).
-  - Hand-written script commands (`Create Command <Name>`, files in `data\commands\`) use the same
-    machinery. D-030 places layer 4 "later"; opening it here, after the first release, is
+  - Hand-written script commands (`Create command <Name>`, files in `data\commands\`) use the same
+    machinery. A script command is one word; on an existing word it needs a kind word
+    (`Clean outputs`, §9.3; D-070). D-030 places layer 4 "later"; opening it here, after the first release, is
     Accepted (AQ-34, D-067).
   - Pasted command lines also get "Create script command from these lines", as the second
-    choice after the queue and Steps (§4.9; AQ-12, AQ-79).
-  - `Create Command` pre-fills the mandatory summary and example (D-061); `commands.csproj`
+    choice after the queue and Steps (§4.9; AQ-12, AQ-79, D-069). For blocks that already ran,
+    the typed form is `Create command <Name> From #12-#15`.
+  - `Create command` pre-fills the mandatory summary and example (D-061); `commands.csproj`
     references `app\ref\XTerminal.Extensibility.dll` until the package is published (§9.3,
     AQ-35).
   - Script-command docs ship here (D-066 audience 4).
@@ -512,7 +554,7 @@ S-06 was run in M0.
 2. The policy matrix tests (invoker × provenance × safety) pass, including: the AI never runs a
    Modifies, Destructive or Elevated command without approval; prompts during an AI run reach the
    user; nested commands inherit the root invoker (§3.8, §10.7).
-3. The offline eval set (request → expected canonical command) runs nightly across every surface
+3. The offline eval set (request → expected command id and arguments, in default words) runs nightly across every surface
    and its accuracy, invalid-call rate and latency are reported; it is not a gate, but the owner
    reviews the numbers before the release (§10.7, `proposals/ai-harness.md` §6).
 4. Model download survives an interrupted connection and rejects a wrong hash; the model unloads
@@ -521,8 +563,9 @@ S-06 was run in M0.
    at least one example that parses (D-061), and asks before every AI run until trusted.
 6. Daily-use checklist (AQ-76): a week in which the owner uses `?`, Explain on build failures and
    the AI Chat for real work; accepted and edited proposals are recorded for the eval set.
-7. Newcomer test (AQ-93): before this first announced preview, 3-5 developers who know bash or
-   PowerShell do the scripted first hour; the misses are triaged before the release.
+7. Newcomer feedback (AQ-93, D-071): no arranged test. Before this first announced preview, the
+   issue templates ("I couldn't find how to…", "this name confused me") and the **Report a
+   problem** link in Help are live, and the issues they bring are triaged before each release.
 
 ### Key risks
 
@@ -531,7 +574,7 @@ S-06 was run in M0.
 | A ~2B model is weak at choosing commands | Five tools, shortlist, grammar constraint, retries on bind errors, the eval set (§8.3, §12.1) |
 | VRAM pressure with Glass and HUD later | S-10 measured headroom; re-measure in M4; CPU fallback |
 | Self-declared safety of scripts and AI-written code | Provenance floor; banned-API check limits accidents; classifiers only raise safety (§8.4, §9.3) |
-| Roslyn memory and unload leaks | Lazy load, compile cache, scripts limited to commands and aliases, restart hint (S-06) |
+| Roslyn memory and unload leaks | Lazy load, compile cache, scripts limited to commands and spellings (Vocabulary rows), restart hint (S-06) |
 | LLamaSharp lags llama.cpp | The backend is one lazily loaded assembly behind `IChatClient` (D-010) |
 
 ---
@@ -547,9 +590,10 @@ S-08's rendering answers decide HUD rendering (AQ-37) before HUD work starts.
 
 ### Scope
 
-- **Glass mode** with the Mica → Acrylic → tint → opaque fallback, or Acrylic first per AQ-94;
+- **Glass mode** with the Acrylic → tint → opaque fallback, Mica optional (AQ-94, D-069);
   in-app backdrop blur for floating surfaces with the legibility tint (§6.7; D-014, D-054;
-  AQ-37, AQ-94). Rendering per AQ-37.
+  AQ-37). Rendering per AQ-37. Switched with `Switch effects Glass` and
+  `Switch effects Performance` (word: AQ-97).
 - **Themes:** theme packs, every visual value a token, settings live preview of looks, Windows
   Terminal and iTerm2 scheme import, Nerd Font fallback (§6.7, §10.1; D-025, D-030 layer 1,
   D-056).
@@ -557,22 +601,22 @@ S-08's rendering answers decide HUD rendering (AQ-37) before HUD work starts.
   reduced by reduce motion (D-017, D-054, D-038).
 - **Images:** animated GIF results (visible-only, paused under reduce motion) and background
   images and GIFs as a theme layer (§6.2, §6.7; R-013, R-014, D-021; AQ-44).
-- **Layouts:** floating tiles, saved and named layouts, `Switch Layout` keeping running commands
+- **Layouts:** floating tiles, saved and named layouts, `Switch layout` keeping running commands
   (§6.5; D-015, D-055).
 - **HUD mode:** one borderless top-level window per panel, always on top, snapping, per-monitor
   placement, ``Ctrl+` `` registered only in HUD mode, tray icon with no taskbar button, the panel
-  switcher and `Gather Panels` (§6.5; D-055, D-057; AQ-37, AQ-65). Showing the HUD puts the caret
+  switcher and `Gather panels` (§6.5; D-055, D-057; AQ-37, AQ-65). Showing the HUD puts the caret
   in the last-focused Console's input and hiding it returns focus to the previous window (AQ-65).
-  `Switch Mode HUD` / `Switch Mode Tiled`, and the first switch says where the window went
-  (AQ-92).
+  `Switch mode HUD` / `Switch mode Tiled`, and the first switch says where the window went
+  (AQ-92, D-069).
 - **Attention when no window is visible:** tray state and optional Windows toasts (§6.6; AQ-66);
   the Tiled taskbar flash and badge already shipped in M1.
-- **System panels** (D-059): `Show System Info` over `ISystemInfoSource`, `Show Resource Usage`
-  over `IResourceSampler` (PDH, DXGI, WMI), the chart view (already built in M2 for OP-10), and
+- **System panels** (D-059): `Show system` over `ISystemInfoSource` (its .NET part already
+  shipped in M2), `Show usage` (word: AQ-98) over `IResourceSampler` (PDH, DXGI, WMI), the chart view (already built in M2 for OP-10), and
   the System Monitor ("pop out this graph") and System Info panels (§6.2, §7.8 System; AQ-27).
 - **Elevation** (D-052): `xterminal-elevated.exe` with the fixed catalog, the elevated pipe,
-  `Traits.Elevated` and `ctx.Effects.Elevated`, "Run elevated" on access-denied file errors for
-  commands with an elevated path, the shield badge, `elevated.log` (§3.7, §3.9, §7.7; AQ-25). At
+  `Traits.Elevated` and `ctx.Effects.Elevated`, `Run #n Elevated` (the "Run elevated" action) on
+  access-denied file errors for commands with an elevated path, the shield badge, `elevated.log` (§3.7, §3.9, §7.7; AQ-25). At
   the first elevation the helper is installed into an admin-only folder, and it exits after a
   short idle timeout (AQ-56, accepted as recommended, D-067).
 
@@ -610,7 +654,9 @@ in-process plugins on a public API that leaves its preview label.
 
 - **`xtp/1` v1** (§9.4; D-007, D-030 layer 2; AQ-58): JSON-RPC with the v1 method set,
   capability flags, the three permission levels with grants in the policy store, extension
-  manifests, the control pipe off by default with a token, `Show Extensions`, `Show Connections`.
+  manifests, the control pipe off by default with a token, `Show plugins` (in-process and
+  out-of-process), `Show connections`. Out-of-process commands on an existing command word declare
+  a kind word (D-070).
   `XTerminal.Protocol` published as its own package. D-030 calls layer 2 "first version"; that
   means the first feature-complete release, so `xtp/1` v1 stays in M5 (AQ-46, D-067).
 - **MCP** (§8.7; D-030; AQ-33): MCP client (tools as non-typable descriptors, offered to the
@@ -618,9 +664,10 @@ in-process plugins on a public API that leaves its preview label.
   passes a D-011 licence check first.
 - **Third-party in-process plugins** (§9.2; D-032; AQ-34, AQ-35): `data\plugins\<id>`, one load
   context each, full-trust consent, compatibility checks, placeholders for missing contributors,
-  `Install Plugin`.
+  `Install plugin`, `Uninstall plugin`, `Trust plugin` (user-only). Plugins ship their own
+  vocabulary file for their own command ids (D-072).
 - **API stability** (§9.5, §9.6): PublicApiAnalyzers, package validation, the oldest-minor plugin
-  load test, naming analyzers XT0101-XT0107 for plugin authors; `XTerminal.Extensibility` and
+  load test, naming and Vocabulary analyzers XT0101-XT0109 for plugin authors; `XTerminal.Extensibility` and
   `.UI` published and leave *preview*.
 - **Extension docs** (D-066 audience 4): plugin SDK, the control API and MCP, shipped in the Docs
   panel. Pack-format docs shipped in M1 and script-command docs in M3, with the features.
@@ -629,7 +676,7 @@ in-process plugins on a public API that leaves its preview label.
 
 | OP | Part placed here | Status |
 | --- | --- | --- |
-| OP-06 | `Export Block #n To file.xtblocks`, opening such files as read-only blocks, and the CSV, JSON, Markdown and HTML exporters (slice 5) | Accepted (AQ-69, D-067) |
+| OP-06 | `Save #n To file.xtblocks`, opening such files as read-only blocks, and the CSV, JSON, Markdown and HTML exporters (slice 5) | Accepted (AQ-69, D-067) |
 | OP-11 | Repository packs in `.xterminal\`, behind a trust prompt (slice 5) | Accepted (AQ-69, D-067) |
 | OP-12 | `xtp/1` capabilities `editor.openLocation`, `actions/*` and restricted `ui.approve` (slice 5) | Accepted (AQ-69, D-067) |
 | OP-14 | `--plugin <build output>` and the `XTerminal.Extensibility.Testing` package (slice 5) | Accepted (AQ-69, D-067) |
@@ -660,18 +707,19 @@ in-process plugins on a public API that leaves its preview label.
 ## Decisions needed before each milestone
 
 Architecture AQs that a milestone builds on. Those under "Builds on" are decided: AQ-01 to AQ-76
-were answered by D-067 (AQ-67 by D-068). Those under "Still to decide" are open and should be
-decided before the milestone starts; starting without them means building on a guess.
+were answered by D-067 (AQ-67 by D-068), and AQ-77 to AQ-95 by D-069 (AQ-81 replaced by D-070,
+AQ-93 answered by D-071). Those under "Still to decide" are open and should be decided before the
+milestone starts; starting without them means building on a guess.
 
-| Before | Builds on (decided, D-067/D-068) | Still to decide (open) |
+| Before | Builds on (decided, D-067 to D-071) | Still to decide (open) |
 | --- | --- | --- |
-| **M0 skeleton** | AQ-01 (assemblies), AQ-02 (public API names), AQ-03 (command model), AQ-04 (output model), AQ-46 (testing strategy and plan), AQ-70, AQ-71, AQ-72, AQ-73 | none |
-| **M1** | AQ-05 (effects and preview), AQ-06, AQ-07 and AQ-08 (grammar and resolution, after Spike LANG), AQ-09, AQ-10, AQ-11, AQ-12, AQ-13, AQ-14, AQ-15, AQ-16, AQ-17, AQ-18, AQ-19, AQ-20 to AQ-24 (process host, after S-01 to S-05), AQ-36, AQ-39, AQ-40, AQ-41, AQ-42, AQ-43, AQ-44, AQ-45, AQ-47, AQ-48 (verb list and M1 names), AQ-49, AQ-50, AQ-51, AQ-53, AQ-54 (Console names), AQ-55, AQ-60, AQ-61, AQ-62, AQ-63, AQ-64, AQ-67, AQ-76; AQ-37 (focus tracker and target Console only), AQ-66 (taskbar flash) | AQ-77 (Ctrl+C in the input, gates exit criterion 1), AQ-78, AQ-79 (paste queue), AQ-80, AQ-81, AQ-82, AQ-83, AQ-84, AQ-85, AQ-86 (open at line), AQ-87, AQ-92 |
-| **M2** | AQ-26, AQ-27, AQ-28, AQ-29, AQ-48 (git and .NET names), AQ-59, AQ-74 | AQ-79 (Steps), AQ-86 (external editor setting), AQ-88, AQ-89, AQ-95 |
-| **M3** | AQ-30, AQ-31, AQ-32, AQ-34 (script timing), AQ-35, AQ-52, AQ-54 (conversations), AQ-57, AQ-68, AQ-75 | AQ-90, AQ-91, AQ-93 |
-| **M4** | AQ-25, AQ-37 (HUD parts), AQ-38 (status hues for motion and HUD), AQ-56, AQ-65, AQ-66 (tray and toasts) | AQ-94 |
+| **M0 skeleton** | AQ-01 (assemblies), AQ-02 (public API names), AQ-03 (command model), AQ-04 (output model), AQ-46 (testing strategy and plan), AQ-70, AQ-71, AQ-72, AQ-73 | The descriptor and id shape of the language spec (`Word`, `Kind`, `UserOnly`, ids as `<module>.<word>[-<kind>]`), since the skeleton builds the §3.2 contracts; Spike LANG prototypes the rest of the spec (D-070, D-072) |
+| **M1** | AQ-05 (effects and preview), AQ-06, AQ-07 and AQ-08 (grammar and resolution, after Spike LANG), AQ-09, AQ-10, AQ-11, AQ-12, AQ-13, AQ-14, AQ-15, AQ-16, AQ-17, AQ-18, AQ-19, AQ-20 to AQ-24 (process host, after S-01 to S-05), AQ-36, AQ-39, AQ-40, AQ-41, AQ-42, AQ-43, AQ-44, AQ-45, AQ-47, AQ-49, AQ-50, AQ-51, AQ-53, AQ-54 (Console names), AQ-55, AQ-60, AQ-61, AQ-62, AQ-63, AQ-64, AQ-67, AQ-76; AQ-37 (focus tracker and target Console only), AQ-66 (taskbar flash); AQ-77 (Ctrl+C in the input, gates exit criterion 1), AQ-78, AQ-79 (paste queue), AQ-80, AQ-82 to AQ-85, AQ-86 (open at line), AQ-87, AQ-92 (D-069); AQ-81 replaced by D-070 | The language spec for D-070 and D-072 (grammar, rename map, Vocabulary; it would amend AQ-08, AQ-09 and AQ-10), AQ-48 (verb list and M1 words, reopened by D-070), AQ-99 (`Run #n`), AQ-100 (`Watch #n`) |
+| **M2** | AQ-26, AQ-27, AQ-28, AQ-29, AQ-59, AQ-74; AQ-79 (Steps), AQ-86 (external editor setting), AQ-88, AQ-89, AQ-95 (D-069) | AQ-48 (git, .NET and package words), AQ-96 (`Cancel` or `Abort`) |
+| **M3** | AQ-30, AQ-31, AQ-32, AQ-34 (script timing), AQ-35, AQ-52, AQ-54 (conversations), AQ-57, AQ-68, AQ-75; AQ-90, AQ-91 (D-069); AQ-93 (D-071) | The AI part of the language spec (default-word prompting, per-id grammar; §8.3) |
+| **M4** | AQ-25, AQ-37 (HUD parts), AQ-38 (status hues for motion and HUD), AQ-56, AQ-65, AQ-66 (tray and toasts); AQ-94 (D-069) | AQ-97 (`Switch effects`), AQ-98 (`Show usage`) |
 | **M5** | AQ-33, AQ-34 (plugins), AQ-58 | none |
-| **Any time** | AQ-69 (OP-01 to OP-14) | OP-15 to OP-19 (not covered by D-067) |
+| **Any time** | AQ-69 (OP-01 to OP-14); OP-15 to OP-19 (D-069) | none |
 
 AQ-38 also sets the M1 pulse colours: violet for "needs approval" and "needs input", purple for "AI
 is working" (D-067). They replace D-017's blue, which D-054 flags as too close to the cyan accent,
@@ -700,8 +748,10 @@ DL-05) that M1's token packs need.
 New questions raised by this plan. They continue the architecture's numbering (§13.1-§13.8 end at
 AQ-69). Questions the plan merely depends on are listed under "Decisions needed before each
 milestone". **AQ-70 to AQ-76 are decided (D-067)**; the Status column records how. The daily-use
-and first-week review added **AQ-77 to AQ-95** in architecture §13.9; they are still **Open**, and
-the milestones above cite them where they apply.
+and first-week review added **AQ-77 to AQ-95** in architecture §13.9; D-069 decides them (AQ-81 is
+replaced by D-070, AQ-93 is answered by D-071). The word choices of the one-word command language
+are **AQ-96 to AQ-100** in architecture §13.10 and are **Open**. The milestones above cite them where
+they apply. Command names in the questions below use today's default words (D-070).
 
 | ID | Question | Recommendation | Status |
 | --- | --- | --- | --- |
@@ -709,7 +759,7 @@ the milestones above cite them where they apply.
 | **AQ-71** | What "releasable" means for M0. M0 delivers spikes and a walking skeleton, not a product anyone would use. | M0 ends with an installable skeleton build from the release pipeline, kept as a CI artifact and not announced. D-033's "usable" applies from M1. | Accepted as recommended (D-067) |
 | **AQ-72** | The M0 spike set: architecture slice 1 (S-01 to S-05, S-08, S-16) plus S-06, S-07, S-10, S-11, S-12, Spike LANG and Spike LIST, with the go bars in the M0 table; S-09 and S-15 at the start of M1, S-13 at the start of M2, S-14 at the start of M4. Should Spike LANG and Spike LIST be added to architecture §12.2? | Yes to the set and bars. Add both spikes to §12.2 as S-17 (language) and S-18 (block list) once accepted. The language corpus comes from the owner's own history, redacted, and stays out of the public repository. | Accepted as recommended (D-067) |
 | **AQ-73** | Go/no-go bar for S-10 (Gemma 4 E2B on the RX 6500 XT). The architecture sets none. | Measure full Vulkan, partial offload and CPU. Go for GPU: time to first token under 2 s for a typical `?` request with a cached preamble, at least 15 tokens/s, and keystroke latency still within §10.6 while generating. Go for CPU-only (with a message): at least 5 tokens/s. Below that, the owner decides before M3 starts (D-010 is accepted "to be validated by a benchmark spike"); the §12.2 fallbacks (CPU, smaller shortlist, plain-text command lines) answer other failures, not low speed. | Accepted as recommended (D-067) |
-| **AQ-74** | Add `Pull Changes`, `Push Changes` and `Fetch Changes` wrappers in M2, beyond D-020's list (branch and status, changed files, stage/unstage and commit, diffs, log graph, branch switching, stash). `Push Changes Force` would be Destructive (§3.4). | Yes. They are daily tasks; until decided, `Run git pull/push/fetch` works captured with askpass. | Accepted as recommended (D-067) |
+| **AQ-74** | Add `Pull`, `Push` and `Fetch` wrappers in M2, beyond D-020's list (branch and status, changed files, stage/unstage and commit, diffs, log graph, branch switching, stash). `Push Force` would be Destructive (§3.4). | Yes. They are daily tasks; until decided, `Run git pull/push/fetch` works captured with askpass. | Accepted as recommended (D-067) |
 | **AQ-75** | Which milestone gets the first announced public release? (Pre-releases can be cut at every boundary from M1, D-033.) | Publish GitHub pre-releases from M1; announce the first public preview at the end of M3, when the core, developer wrappers and the assistant from the original pitch are all present. | Accepted as recommended (D-067) |
 | **AQ-76** | A daily-use exit gate: for M1, M2 and M3 the owner uses xTerminal for one working week for the milestone's checklist, and every time they have to leave it is filed as an issue and triaged before the release. | Yes. It measures command coverage, the main risk, better than a feature list. | Accepted as recommended (D-067) |
 
