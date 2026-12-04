@@ -1,7 +1,7 @@
 # .NET integration ideas (brainstorm)
 
 > **Historical brainstorm (pre-D-044).** Written when xTerminal was a terminal emulator. Wording
-> like "inside the terminal" or "next to the shells" is outdated: see `architecture.md` §7.8 and
+> like "inside the terminal" or "next to the shells" is outdated: see `architecture/external-programs.md` §7.8 and
 > roadmap M2 for the current .NET plan. Q-041 is resolved.
 
 > Brainstorm list for D-007. Nothing here is committed scope yet. The owner will rank these (Q-041).

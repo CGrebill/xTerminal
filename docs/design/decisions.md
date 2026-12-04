@@ -548,7 +548,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-041: Run it as a real application
 - Date: 2026-12-03
-- Status: Accepted; the practices in `process.md` were accepted by the owner
+- Status: Accepted; the practices in `contributing/process.md` were accepted by the owner
 - Decision: xTerminal is developed as a real, publicly released application, not a hobby
   project. Engineering process, quality gates and release practices are set up from the start.
 
@@ -783,7 +783,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-055: Everything is a panel; two layout modes: Tiled and HUD
 - Date: 2026-12-03
-- Status: Accepted (concept); details in `architecture.md` once integrated
+- Status: Accepted (concept); details in `architecture/` once integrated
 - Extends: D-015 (panels dock or float) and R-016.
 - Decision:
   - **Every surface is a panel:** the command session (blocks and input line), AI chat, command
@@ -956,7 +956,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 
 ## D-066: The docs serve five audiences
 - Date: 2026-12-03
-- Status: Accepted (purpose); target structure Proposed in `README.md`
+- Status: Accepted (purpose); target structure Proposed in [`README.md`](../README.md)
 - Decision: The documentation is all of the following, in one repository:
   1. **Design outline and specification:** vision, requirements, decisions, proposals, the
      panel list, the design language, open questions. Every spec page carries a status

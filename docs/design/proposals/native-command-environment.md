@@ -4,7 +4,7 @@
 > (§7). Research in progress: `research/process-hosting.md`, `research/prior-art.md`,
 > `research/structured-tools.md`.
 
-> **Direction accepted (D-044); superseded in detail by `architecture.md`, kept as rationale.**
+> **Direction accepted (D-044); superseded in detail by `architecture/`, kept as rationale.**
 > Do not implement from this page. Where it differs, the architecture and later decisions win:
 > - `?` is the only free-text trigger for the AI (D-063); free text without `?` opens the index
 >   chooser (architecture §4.3).
@@ -169,7 +169,7 @@ wrapper.
 ## 7. Open questions (to discuss)
 
 All of N-01..N-08 are now resolved. The related questions AQ-78, AQ-79 and AQ-87
-(`architecture.md` §13.9) are Accepted (D-069).
+(`architecture/open-questions.md` §13.9) are Accepted (D-069).
 
 - **N-01:** **Resolved (D-045):** self-descriptive syntax.
 - **N-02:** **Resolved (D-046):** native wrappers first.

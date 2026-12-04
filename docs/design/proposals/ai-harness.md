@@ -5,7 +5,7 @@
 > Deterministic code does everything it can; the model fills the fuzzy gaps; every model output
 > is validated by the same machinery that validates the user's typing.
 >
-> **Note:** `architecture.md` §8 refines this design and wins where they differ (AQ-30, accepted as
+> **Note:** `architecture/ai.md` §8 refines this design and wins where they differ (AQ-30, accepted as
 > recommended, D-067):
 > five flat tools in which the AI writes command lines (§8.3) instead of one tool per command;
 > a shortlist of at most 8 descriptors; approval cards with Approve / Edit / Deny; `?` exchanges
@@ -36,6 +36,10 @@
 > - **User-only commands** (`Approve`, `Deny`, `Rename command`, `Create alias`, `Delete alias`,
 >   `Import vocabulary`, `Trust ...`, `Install plugin`, `Uninstall plugin`, `Share`) are never in
 >   the shortlist or grammar, and are refused if called anyway.
+>
+> **The AI can change settings (D-074).** It proposes `Set` lines, found through
+> `search_commands` (still five tools), with a preview of old → new, approval and undo. Safety and
+> trust settings are user-only. See §9 and architecture §8.3, §8.4 and §10.1.
 
 ## 1. Deterministic first
 
@@ -151,3 +155,18 @@ Why one harness:
 - Every command, as a tool with its schema and safety level, chosen per request by retrieval.
 - `SearchDocs`, `GetBlockResult`, `ReadFile` (within limits), `ListCommands`.
 - MCP servers (D-030), surfaced as more tools under the same approval policy.
+- **Settings metadata** (D-074, D-056). The AI can change settings when asked ("make the glass
+  less transparent", "use a bigger font"). It finds the setting by what it does, reads its type,
+  range and description, and proposes a `Set` line.
+
+In the architecture (§8.3) these become the five flat tools, and settings need no sixth one:
+`search_commands` also returns settings (key, type, range or choices, current value,
+description), and `get_help` takes a setting key. How a settings change works:
+
+| Step | What happens | Status |
+| --- | --- | --- |
+| Find | `search_commands` matches the request against each setting's name, description and category. A hit is a `Set` row with the template `Set <key> <value>`. | Decided (D-074); details Proposed |
+| Write | The grammar allows only the shortlisted keys, and only the allowed choices for enum and boolean values. Out-of-range numbers fail at binding and come back as a tool error with the range. | Proposed |
+| Approve | `Set` is Modifies, so the AI always asks. The card shows **old value → new value**; looks preview live while the card is open and revert on Deny. | Decided (D-074, D-012) |
+| Undo | The old value is journaled; `Undo` puts it back. | Decided (D-074) |
+| User-only | Safety and trust settings can't be changed by the AI: permissions and approval rules; trusted plugins, repositories and MCP servers; the Vocabulary; the AI's own access; the data folder and plugin paths. The control API settings stay user-only too (carried over from the earlier `Security` tag). The AI can explain them and open Settings at the key. | Decided (D-074); control API carried over; exact key list Proposed |

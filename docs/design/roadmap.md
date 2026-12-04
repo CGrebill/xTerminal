@@ -1,25 +1,29 @@
 # Roadmap
 
-> **Reflects decisions D-001..D-072.** Replaces the terminal-emulator roadmap (obsolete since
+> **Reflects decisions D-001..D-074.** Replaces the terminal-emulator roadmap (obsolete since
 > D-044).
 
 **Status: Accepted (AQ-70, D-067).** The owner adopted milestones M0 to M5 and the slice map in
-place of D-033's milestone order; D-033's release rule stays. This plan follows `architecture.md`
-and its suggested slices (architecture §12.3, AQ-46). Where it departs from those slices, the
-departure is stated. AQ-01 to AQ-76 are decided (D-067, D-068), except AQ-48's word list, which D-070 reopens. AQ-77 to AQ-95 are decided by D-069,
-except AQ-81, which D-070 replaces, and AQ-93, which D-071 answers. The one-word command language
-(D-070) and the Vocabulary (D-072) are Accepted as principles; their design is Proposed - needs owner
-decision (architecture §4 and §9.6, `proposals/vocabulary.md`), with the verb list back with the
-owner (AQ-48) and its open word choices AQ-96 to AQ-100 (architecture §13.10). Scope items that depend on
-them say so.
+place of D-033's milestone order; D-033's release rule stays. This plan follows `architecture/`
+and its suggested slices (architecture §12.3, AQ-46); a bare § number here is an architecture
+section. Where it departs from those slices, the
+departure is stated. AQ-01 to AQ-76 are decided (D-067, D-068); AQ-48's word list, which D-070
+reopened, is approved by D-073. AQ-77 to AQ-95 are decided by D-069, except AQ-81, which D-070
+replaces, and AQ-93, which D-071 answers. AQ-96 to AQ-100 are decided by D-073. **No AQ is open.**
+The one-word command language (D-070) and the Vocabulary (D-072) are Accepted as principles, and
+their words are Accepted (D-073); the rest of their design is Proposed (D-070 spec) (architecture
+§4, `proposals/vocabulary.md`). D-074 (the assistant changes settings through `Set`, with
+approval) is Accepted in principle, with details Proposed (architecture §8.3, §8.4, §10.1). Scope
+items that depend on them say so.
 
 **How to read it**
 
 - Every milestone has a goal, a scope (with architecture sections as `§n.n` and decisions as
   `D-xxx`), exit criteria and key risks. Scope items settled by an owner answer carry
-  **Accepted (AQ-nn, D-067)** or **Accepted (AQ-nn, D-069)**; items that wait on an open question
-  (the language spec, AQ-48, AQ-96 to AQ-100) carry **Proposed - needs owner decision (AQ-nn)**. A
-  command word that is itself an open choice is marked **(word: AQ-nn)**.
+  **Accepted (AQ-nn, D-067)**, **Accepted (AQ-nn, D-069)** or **Accepted (AQ-nn, D-073)**; items
+  that follow details of the language spec carry **Proposed (D-070 spec)**. No item waits on an
+  open question any more. Words that were open choices cite their answer, for example
+  **(AQ-99, D-073)**.
 - **AQ numbering continues the architecture's series** (AQ-01 to AQ-69 live in architecture §13).
   Questions that exist only because of this plan are **AQ-70 to AQ-76** (section "Open questions
   for the owner"). **AQ-77 to AQ-95** (the daily-use and first-week review) live in architecture
@@ -34,9 +38,8 @@ them say so.
   any of them.
 - There are **no dates or effort estimates**: none have been decided.
 - Command names are **default words** in the one-word style of D-070 (`Status`, `Commit`,
-  `Delete branch`). They follow the rename map of the language spec (architecture §4 and §9.6),
-  which is Proposed - needs owner decision, and stay illustrative until the verb list is approved
-  again before the first module (AQ-48, reopened by D-070). Users can rename every word in the
+  `Delete branch`). They follow the 58-word list of architecture §9.6, approved by D-073 (AQ-48,
+  which D-070 had reopened). Users can rename every word in the
   Vocabulary (D-072); saved things store command ids, so renames never break them.
 - **No milestone contains a PTY, ConPTY, VT/ANSI emulation, a character grid or a hosted shell,
   not even as a hidden fallback (D-044).** Programs without a wrapper run captured (text only,
@@ -109,8 +112,8 @@ core running headless golden tests, CI, the benchmark harness and the release pi
 
 **The machine.** Windows, a Ryzen-class CPU, an AMD Radeon RX 6500 XT with 4 GB VRAM, 16 GB RAM
 (D-022). Spikes run on a self-contained ReadyToRun build (D-005, D-029), not under the debugger.
-Every spike writes a short report with its numbers (in `docs/research/`, or its successor under
-D-066) and, where it settles an AQ, a proposed decision entry.
+Every spike writes a short report with its numbers (in `research/`) and, where it settles an AQ,
+a proposed decision entry.
 
 ### Scope
 
@@ -145,12 +148,13 @@ S-09, S-13, S-14 and S-15 run at the start of the milestone that needs them (M1,
   from day one and the language golden tests (§10.7) run without UI.
 - Architecture tests for the dependency rules of §2.3; the core built and tested on Windows and
   Linux (D-003, §2.5).
-- CI per `process.md`, which runs the test layers of §10.7 (AQ-46, D-067).
+- CI per `contributing/process.md`, which runs the test layers of §10.7 (AQ-46, D-067).
 - The benchmark harness (D-022 consequence; §10.3 `EventSource` counters, §10.7 performance row),
   nightly, with trends kept.
 - Release pipeline: self-contained ReadyToRun publish, NativeAOT helper projects, and a per-user
   installer build (D-029, D-031, D-040, D-042; tool per AQ-49), first used by S-16.
-- `AGENTS.md` and the contributor docs skeleton (D-066).
+- `AGENTS.md` and the contributor docs skeleton (D-066). Both exist in outline; M0 fills in the
+  build commands and the code layout once the solution exists.
 
 **Opportunities.** OP-05 (script object model) is adopted (AQ-69, D-067). Its shape is best
 settled while the API skeleton is built, since built-ins compile against it (§14, slices 1-2).
@@ -193,14 +197,14 @@ folders longer than `MAX_PATH`).
   D-016, D-050).
 - The language: grammar, binding, resolution and the Enter rule, completion, syntax highlighting,
   the interpretation strip and the chooser (§4.1-§4.4, §4.6-§4.8; D-045, D-053, D-070; R-011,
-  R-019). Commands are one word with kind words and typed arguments (D-070): Proposed - needs
-  owner decision (language spec, AQ-48).
+  R-019). Commands are one word with kind words and typed arguments (D-070): words Accepted
+  (AQ-48, D-073); grammar and binding Proposed (D-070 spec).
   A line that doesn't parse opens the index chooser, with no model involved (§4.3, AQ-13).
 - The **Vocabulary** (D-072; `proposals/vocabulary.md`, §4.5): one table of command ids, default
   words, the user's words and other spellings, the user layer `data\vocabulary.json` (replacing
   `aliases.json`), validation on save and import, Settings → Vocabulary, and `Rename command`,
   `Create alias`, `Delete alias`, `Show aliases`, `Export vocabulary`, `Import vocabulary`.
-  Design Proposed - needs owner decision.
+  Design Proposed (D-070 spec).
 - Aliases as other spellings: built-in teaching packs for shell spellings (`cd`, `ls`, `dir`,
   `cls`, ...) and the user's own, with the arrow (§4.5; D-049, D-064, D-072). The git and .NET CLI
   packs come with their wrappers in M2; until then `git status` resolves as a program and runs
@@ -217,13 +221,13 @@ folders longer than `MAX_PATH`).
   §5.2-§5.6; D-050). AI rows of the approval table arrive in M3.
 - History (§5.7), cancellation and Ctrl+C rules (§5.5, AQ-18), including Ctrl+C with the caret in
   the input line, with the target named in the strip (AQ-77). The `Undo` target shown before Enter
-  (§5.4, AQ-83); `Run #n` replays the frozen binding (word: AQ-99) and `Clear` is a view operation
+  (§5.4, AQ-83); `Run #n` replays the frozen binding (AQ-99, D-073) and `Clear` is a view operation
   (§5.3, AQ-84). One generated input-editor key table (AQ-82). AQ-77, AQ-82, AQ-83 and AQ-84 are
   accepted (D-069). History keeps
   the typed text with unbound and bound command-id forms (§5.7, D-072).
 
-**Commands** (default words per the language spec, architecture §4 and §9.6: Proposed - needs
-owner decision, AQ-48. One word plus arguments, D-070; AQ-81 is replaced by D-070.)
+**Commands** (default words from the approved list, architecture §9.6: Accepted, AQ-48, D-073.
+One word plus arguments, D-070; AQ-81 is replaced by D-070.)
 
 | Area | Commands | Source |
 | --- | --- | --- |
@@ -322,7 +326,7 @@ owner decision, AQ-48. One word plus arguments, D-070; AQ-81 is replaced by D-07
 | OP-14 | `--data <path>` for dev builds (slice 2) | Accepted (AQ-69, D-067) |
 | OP-15 | `View #n As Json` on captured output, the `exitCodes` map with labels, the `NN%` progress detector (slices 2-3), starting here | Accepted (D-069) |
 | OP-16 | `--input "<line>"` on the instance channel's `open` message (slice 2) | Accepted (D-069) |
-| OP-18 | A Restart block action (slice 2), now `Run #n` on a running block: it stops the block, then runs it again (word: AQ-99) | Accepted (D-069) |
+| OP-18 | A Restart block action (slice 2), now `Run #n` on a running block: it stops the block, then runs it again (AQ-99, D-073) | Accepted (D-069) |
 | OP-19 | An opt-in Tiled "bring forward and focus input" hotkey (slice 2) | Accepted (D-069) |
 
 ### Exit criteria
@@ -383,7 +387,7 @@ M0.
   `--no-optional-locks` for queries, installed Git for Windows required and explained in
   `Show diagnostics`.
 
-  | D-020 item | Commands (default words, Proposed - needs owner decision, AQ-48) | Panel and status |
+  | D-020 item | Commands (default words, Accepted, AQ-48, D-073) | Panel and status |
   | --- | --- | --- |
   | Branch and status in the status bar | Status item fed by `Status` | Status bar |
   | Changed-files panel | `Status`; `Show repository` | Git panel, Changes tab |
@@ -399,7 +403,7 @@ M0.
   Destructive. Before they land, `Run git pull/push/fetch` works captured with askpass (M1).
   `Commit` commits staged changes only and never makes an empty commit (§7.8). Conflicts: an
   Unmerged change kind with a "Mark resolved" action (it runs `Stage <file>`), and a merge or
-  rebase in progress shown with `Continue` and `Cancel` (word: AQ-96); `Create branch` switches only
+  rebase in progress shown with `Continue` and `Cancel` (AQ-96, D-073); `Create branch` switches only
   with a `Switch` option: Accepted (AQ-88, D-069).
 - **.NET wrapper** (§7.8 .NET; D-009; AQ-29): project awareness and the .NET status item;
   `Show project`, `Build` (out-of-process logger, console-logger fallback, SARIF),
@@ -513,7 +517,15 @@ S-06 was run in M0.
 - **Words** (§8.3; D-072): the model works in default words, with a one-line glossary of the user's
   renames; every proposal is shown in the user's words, with explicit kind words, before it fills
   the input or reaches an approval card. The grammar is built per shortlisted command id.
-  Proposed - needs owner decision (language spec).
+  Proposed (D-070 spec).
+- **Settings by request** (§8.3, §8.4, §10.1; D-074): the assistant finds settings through
+  `search_commands` (setting rows with type, range, current value and description; still five
+  tools) and proposes `Set` lines. Each change shows old value → new value, needs approval,
+  previews live for looks, and is undoable. User-only settings (permissions and approval rules,
+  trusted plugins, repositories and MCP servers, the Vocabulary, the AI's own access, data folder
+  and plugin paths; D-074's list) are refused for the AI, and so are the control API settings
+  (carried over from the earlier `Security` tag). Principle Accepted (D-074); details and the
+  exact key list Proposed. The M1 settings registry carries the `UserOnly` mark from the start.
 - **Safety:** AI rows of the approval table, preview before approval, the policy store, the
   provenance floor, `Show permissions`, "Always allow" for read-only `Run` patterns only
   (§3.8, §8.4; D-012, D-038, D-050; AQ-31, AQ-32). Destructive and elevated commands always ask.
@@ -593,7 +605,7 @@ S-08's rendering answers decide HUD rendering (AQ-37) before HUD work starts.
 - **Glass mode** with the Acrylic → tint → opaque fallback, Mica optional (AQ-94, D-069);
   in-app backdrop blur for floating surfaces with the legibility tint (§6.7; D-014, D-054;
   AQ-37). Rendering per AQ-37. Switched with `Switch effects Glass` and
-  `Switch effects Performance` (word: AQ-97).
+  `Switch effects Performance` (AQ-97, D-073).
 - **Themes:** theme packs, every visual value a token, settings live preview of looks, Windows
   Terminal and iTerm2 scheme import, Nerd Font fallback (§6.7, §10.1; D-025, D-030 layer 1,
   D-056).
@@ -612,7 +624,7 @@ S-08's rendering answers decide HUD rendering (AQ-37) before HUD work starts.
 - **Attention when no window is visible:** tray state and optional Windows toasts (§6.6; AQ-66);
   the Tiled taskbar flash and badge already shipped in M1.
 - **System panels** (D-059): `Show system` over `ISystemInfoSource` (its .NET part already
-  shipped in M2), `Show usage` (word: AQ-98) over `IResourceSampler` (PDH, DXGI, WMI), the chart view (already built in M2 for OP-10), and
+  shipped in M2), `Show usage` (AQ-98, D-073) over `IResourceSampler` (PDH, DXGI, WMI), the chart view (already built in M2 for OP-10), and
   the System Monitor ("pop out this graph") and System Info panels (§6.2, §7.8 System; AQ-27).
 - **Elevation** (D-052): `xterminal-elevated.exe` with the fixed catalog, the elevated pipe,
   `Traits.Elevated` and `ctx.Effects.Elevated`, `Run #n Elevated` (the "Run elevated" action) on
@@ -707,17 +719,19 @@ in-process plugins on a public API that leaves its preview label.
 ## Decisions needed before each milestone
 
 Architecture AQs that a milestone builds on. Those under "Builds on" are decided: AQ-01 to AQ-76
-were answered by D-067 (AQ-67 by D-068), and AQ-77 to AQ-95 by D-069 (AQ-81 replaced by D-070,
-AQ-93 answered by D-071). Those under "Still to decide" are open and should be decided before the
-milestone starts; starting without them means building on a guess.
+were answered by D-067 (AQ-67 by D-068), AQ-77 to AQ-95 by D-069 (AQ-81 replaced by D-070,
+AQ-93 answered by D-071), and AQ-96 to AQ-100 and AQ-48's word list by D-073. **No AQ is open.**
+"Still to approve" lists design that is Proposed rather than an open question: the details of the
+D-070 language spec, which the owner approves as one spec, and D-074's details. They should be
+approved before the milestone starts; starting without them means building on a guess.
 
-| Before | Builds on (decided, D-067 to D-071) | Still to decide (open) |
+| Before | Builds on (decided, D-067 to D-073) | Still to approve (Proposed design, no open AQ) |
 | --- | --- | --- |
 | **M0 skeleton** | AQ-01 (assemblies), AQ-02 (public API names), AQ-03 (command model), AQ-04 (output model), AQ-46 (testing strategy and plan), AQ-70, AQ-71, AQ-72, AQ-73 | The descriptor and id shape of the language spec (`Word`, `Kind`, `UserOnly`, ids as `<module>.<word>[-<kind>]`), since the skeleton builds the §3.2 contracts; Spike LANG prototypes the rest of the spec (D-070, D-072) |
-| **M1** | AQ-05 (effects and preview), AQ-06, AQ-07 and AQ-08 (grammar and resolution, after Spike LANG), AQ-09, AQ-10, AQ-11, AQ-12, AQ-13, AQ-14, AQ-15, AQ-16, AQ-17, AQ-18, AQ-19, AQ-20 to AQ-24 (process host, after S-01 to S-05), AQ-36, AQ-39, AQ-40, AQ-41, AQ-42, AQ-43, AQ-44, AQ-45, AQ-47, AQ-49, AQ-50, AQ-51, AQ-53, AQ-54 (Console names), AQ-55, AQ-60, AQ-61, AQ-62, AQ-63, AQ-64, AQ-67, AQ-76; AQ-37 (focus tracker and target Console only), AQ-66 (taskbar flash); AQ-77 (Ctrl+C in the input, gates exit criterion 1), AQ-78, AQ-79 (paste queue), AQ-80, AQ-82 to AQ-85, AQ-86 (open at line), AQ-87, AQ-92 (D-069); AQ-81 replaced by D-070 | The language spec for D-070 and D-072 (grammar, rename map, Vocabulary; it would amend AQ-08, AQ-09 and AQ-10), AQ-48 (verb list and M1 words, reopened by D-070), AQ-99 (`Run #n`), AQ-100 (`Watch #n`) |
-| **M2** | AQ-26, AQ-27, AQ-28, AQ-29, AQ-59, AQ-74; AQ-79 (Steps), AQ-86 (external editor setting), AQ-88, AQ-89, AQ-95 (D-069) | AQ-48 (git, .NET and package words), AQ-96 (`Cancel` or `Abort`) |
-| **M3** | AQ-30, AQ-31, AQ-32, AQ-34 (script timing), AQ-35, AQ-52, AQ-54 (conversations), AQ-57, AQ-68, AQ-75; AQ-90, AQ-91 (D-069); AQ-93 (D-071) | The AI part of the language spec (default-word prompting, per-id grammar; §8.3) |
-| **M4** | AQ-25, AQ-37 (HUD parts), AQ-38 (status hues for motion and HUD), AQ-56, AQ-65, AQ-66 (tray and toasts); AQ-94 (D-069) | AQ-97 (`Switch effects`), AQ-98 (`Show usage`) |
+| **M1** | AQ-05 (effects and preview), AQ-06, AQ-07 and AQ-08 (grammar and resolution, after Spike LANG), AQ-09, AQ-10, AQ-11, AQ-12, AQ-13, AQ-14, AQ-15, AQ-16, AQ-17, AQ-18, AQ-19, AQ-20 to AQ-24 (process host, after S-01 to S-05), AQ-36, AQ-39, AQ-40, AQ-41, AQ-42, AQ-43, AQ-44, AQ-45, AQ-47, AQ-49, AQ-50, AQ-51, AQ-53, AQ-54 (Console names), AQ-55, AQ-60, AQ-61, AQ-62, AQ-63, AQ-64, AQ-67, AQ-76; AQ-37 (focus tracker and target Console only), AQ-66 (taskbar flash); AQ-77 (Ctrl+C in the input, gates exit criterion 1), AQ-78, AQ-79 (paste queue), AQ-80, AQ-82 to AQ-85, AQ-86 (open at line), AQ-87, AQ-92 (D-069); AQ-81 replaced by D-070; AQ-48 (word list), AQ-99 (`Run #n`), AQ-100 (`Watch #n`) (D-073) | The language spec for D-070 and D-072 (grammar, rename map, Vocabulary; it would amend AQ-08, AQ-09 and AQ-10); the settings registry's `UserOnly` mark (D-074 details) |
+| **M2** | AQ-26, AQ-27, AQ-28, AQ-29, AQ-59, AQ-74; AQ-79 (Steps), AQ-86 (external editor setting), AQ-88, AQ-89, AQ-95 (D-069); AQ-48 (git, .NET and package words), AQ-96 (`Cancel`) (D-073) | none |
+| **M3** | AQ-30, AQ-31, AQ-32, AQ-34 (script timing), AQ-35, AQ-52, AQ-54 (conversations), AQ-57, AQ-68, AQ-75; AQ-90, AQ-91 (D-069); AQ-93 (D-071) | The AI part of the language spec (default-word prompting, per-id grammar; §8.3); D-074's details (setting rows in `search_commands`, the `Set` grammar, the user-only key list) |
+| **M4** | AQ-25, AQ-37 (HUD parts), AQ-38 (status hues for motion and HUD), AQ-56, AQ-65, AQ-66 (tray and toasts); AQ-94 (D-069); AQ-97 (`Switch effects`), AQ-98 (`Show usage`) (D-073) | none |
 | **M5** | AQ-33, AQ-34 (plugins), AQ-58 | none |
 | **Any time** | AQ-69 (OP-01 to OP-14); OP-15 to OP-19 (D-069) | none |
 
@@ -736,7 +750,7 @@ DL-05) that M1's token packs need.
 - Benchmarks nightly with trends kept (D-022 consequence).
 - Licence check for every new dependency, recorded in `THIRD-PARTY-NOTICES.md` (D-011).
 - User docs for the milestone's commands, generated reference plus hand-written guides, shipped
-  in the Docs panel (D-061, D-066); `CHANGELOG.md` per `process.md`.
+  in the Docs panel (D-061, D-066); `CHANGELOG.md` per `contributing/process.md`.
 - Decisions taken during the milestone are logged in `decisions.md` (D-041).
 - The review question of D-065 for every proposal: "is this here because it's good, or because
   terminals always did it?"
@@ -750,8 +764,8 @@ AQ-69). Questions the plan merely depends on are listed under "Decisions needed 
 milestone". **AQ-70 to AQ-76 are decided (D-067)**; the Status column records how. The daily-use
 and first-week review added **AQ-77 to AQ-95** in architecture §13.9; D-069 decides them (AQ-81 is
 replaced by D-070, AQ-93 is answered by D-071). The word choices of the one-word command language
-are **AQ-96 to AQ-100** in architecture §13.10 and are **Open**. The milestones above cite them where
-they apply. Command names in the questions below use today's default words (D-070).
+are **AQ-96 to AQ-100** in architecture §13.10; D-073 decides them, and approves AQ-48's word list.
+**No AQ is open.** The milestones above cite them where they apply. Command names in the questions below use today's default words (D-070).
 
 | ID | Question | Recommendation | Status |
 | --- | --- | --- | --- |

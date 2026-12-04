@@ -5,17 +5,22 @@
 >
 > | Where | IDs | State |
 > | --- | --- | --- |
-> | `architecture.md` §13.1-13.8 | AQ-01 to AQ-69 | Resolved: D-067 (explicit answers and "accepted as recommended" for the rest) and D-068 (AQ-67: Windows 11 only, not the recommendation). AQ-48 (the verb list) comes back to the owner with the one-word command words (D-070); the Proposed D-070/D-072 language spec (architecture §4) would amend AQ-08 and AQ-10 |
-> | `architecture.md` §13.9 | AQ-77 to AQ-95 | Resolved: D-069 accepts the recommendations; AQ-81 is replaced by D-070 (one-word commands); AQ-93 is answered no by D-071 (feedback via GitHub issues) |
-> | `architecture.md` §13.10 | AQ-96 to AQ-100 (word choices in the D-070/D-072 language spec) | **Open** |
+> | `architecture/open-questions.md` §13.1-13.8 | AQ-01 to AQ-69 | Resolved: D-067 (explicit answers and "accepted as recommended" for the rest) and D-068 (AQ-67: Windows 11 only, not the recommendation). AQ-48 (the verb list) was reopened by D-070 and is resolved again by D-073 (the 58-word list in §9.6); the Proposed D-070/D-072 language spec (architecture §4) would amend AQ-08 and AQ-10 |
+> | `architecture/open-questions.md` §13.9 | AQ-77 to AQ-95 | Resolved: D-069 accepts the recommendations; AQ-81 is replaced by D-070 (one-word commands); AQ-93 is answered no by D-071 (feedback via GitHub issues) |
+> | `architecture/open-questions.md` §13.10 | AQ-96 to AQ-100 (word choices in the D-070/D-072 language spec) | Resolved: D-073 accepts the recommendations (`Cancel`, `Switch effects`, `Show usage`, `Run #n`, `Watch #n`) |
 > | `roadmap.md` | AQ-70 to AQ-76 | Resolved by D-067 (AQ-70 explicitly, the rest as recommended) |
-> | `architecture.md` §14 | OP-01 to OP-14; OP-15 to OP-19 | OP-01 to OP-14 adopted (D-067, AQ-69). OP-15 to OP-19 adopted (D-069). |
+> | `architecture/opportunities.md` §14 | OP-01 to OP-14; OP-15 to OP-19 | OP-01 to OP-14 adopted (D-067, AQ-69). OP-15 to OP-19 adopted (D-069). |
 > | `design-language.md` | DL-04 (shape), DL-05 (density) | Resolved by D-067 via AQ-39 (accepted as recommended: 6-8 px radius, compact density); can be revisited |
 > | `design-language.md` | DL-09 (status colours vs. cyan) | Resolved by D-067 via AQ-38 |
 > | `design-language.md` "Still open" | AQ-94 (Glass fallback order) | Resolved (D-069): Acrylic first, then tint, then opaque; Mica optional |
+> | `design-language.md` "Settled since (D-073)" | AQ-97 (`Switch effects`) | Resolved (D-073): `Switch effects Glass` / `Switch effects Performance`, separate from `Switch mode`; `HUD` kept |
 > | `panels.md` | P-01 to P-03 | Resolved (D-058, D-059, P-03 in place) |
 > | `proposals/native-command-environment.md` §7 | N-01 to N-03, N-08 | Resolved (D-045, D-046, D-047, D-049) |
 > | `proposals/native-command-environment.md` §7 | N-04 colour → AQ-21; N-05 escape hatch → AQ-22 (and D-046); N-06 first wrappers → AQ-27; N-07 composition → AQ-11 | Resolved by D-067 (AQ-21 explicitly, the others as recommended). Related items AQ-78, AQ-79 and AQ-87 are accepted (D-069). |
+>
+> **No question is open.** Every Q-item, AQ, OP, DL, P and N question above is resolved,
+> superseded or dropped (the last ones by D-073). What remains Proposed is design detail, not an
+> open question: the D-070 language spec and the details of D-074 (the AI changing settings).
 >
 > **D-044 changed the model:** xTerminal is a native command environment, not a terminal
 > emulator. Questions about shells, PTYs and VT emulation below are Superseded (D-044).

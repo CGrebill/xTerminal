@@ -1,7 +1,7 @@
 # Engineering process
 
 > **Accepted** (D-041, D-042). Practices may be refined during implementation; record changes in
-> `decisions.md`.
+> `design/decisions.md`.
 
 ## Repository and branching
 - `master` is always releasable. Work happens on short-lived branches merged through pull
@@ -20,7 +20,7 @@
   `THIRD-PARTY-NOTICES.md` lists them.
 
 ## Continuous integration (GitHub Actions, Windows runners)
-- On every push and PR: restore, build, the test layers of `architecture.md` §10.7, and a
+- On every push and PR: restore, build, the test layers of `architecture/cross-cutting.md` §10.7, and a
   format check.
 - Nightly or on demand: the benchmark harness (D-022), with results kept for trend comparison.
 - On a release tag: self-contained R2R publish (D-029), build the installer (D-031), and attach
@@ -28,10 +28,10 @@
 
 ## Testing
 - Unit tests (xUnit or similar) per project.
-- The test layers of `architecture.md` §10.7 (Accepted, AQ-46, D-067): language golden tests,
+- The test layers of `architecture/cross-cutting.md` §10.7 (Accepted, AQ-46, D-067): language golden tests,
   registry validation, commands through a test host, process host, wrappers, protocol, UI
   (Avalonia.Headless), AI and the rest. Registry validation includes the command-word and
-  Vocabulary checks (analyzers XT0101-XT0109, `proposals/vocabulary.md` §8). They replace the old VT-conformance, golden-screen and
+  Vocabulary checks (analyzers XT0101-XT0109, `design/proposals/vocabulary.md` §8). They replace the old VT-conformance, golden-screen and
   shell-integration lines: there is no terminal engine and no hosted shell (D-044).
 - Benchmarks (BenchmarkDotNet) for parser, completion and result rendering, plus the startup and
   keystroke-latency harness (D-022).
@@ -57,7 +57,7 @@
   there is no arranged usability test (D-071, AQ-93).
 
 ## Documentation
-- `docs/` stays the design record. Decisions keep being logged in `decisions.md` during
+- `docs/design/` stays the design record. Decisions keep being logged in `design/decisions.md` during
   implementation.
 - User documentation (settings reference, keybindings, plugin API guide) is generated or written
   alongside the features.

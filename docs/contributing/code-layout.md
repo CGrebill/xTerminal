@@ -1,0 +1,63 @@
+# Code layout
+
+> **Planned.** No code exists yet. This page summarises the assemblies and dependency rules of
+> [architecture §2](../architecture/modules.md), which is the source. Where they differ, §2 wins.
+> The assembly split is Accepted (AQ-01, D-067).
+
+## When something gets its own assembly
+
+Every part is a module behind a small interface (D-048). A module gets its own assembly only when
+the compiler or loader must enforce a boundary:
+
+| Code | Boundary |
+| --- | --- |
+| P | Public contract with its own version |
+| U | Must stay UI-free (the embeddable core, D-007) |
+| T | Different target framework, OS-specific target or NativeAOT |
+| L | Heavy or native dependency that loads lazily (Roslyn, LLamaSharp) |
+| X | Separate process |
+| D | Third-party dependency kept out of the core (StreamJsonRpc, the MCP SDK) |
+
+Anything else is a namespace inside an existing assembly. The built-in modules (Core commands,
+Files, Git, DotNet, NuGet, Editor, System, Assistant, Docs) are namespaces, each with its own
+`IModule`, in two assemblies.
+
+## The assemblies
+
+| Assembly | Role | Boundary |
+| --- | --- | --- |
+| `XTerminal.Extensibility` | Public plugin API, UI-free | P, U |
+| `XTerminal.Extensibility.UI` | Public plugin API for panels and views (Avalonia) | P |
+| `XTerminal.Protocol` | Public `xtp/1` wire contract (DTOs, JSON Schema) | P, U |
+| `XTerminal.Core` | The embeddable, OS-neutral core: language, registry, runner, sessions, settings, process layer | U |
+| `XTerminal.Platform.Windows` | Windows implementations of the platform seams; the only Win32 P/Invoke | U, T |
+| `XTerminal.Scripting` | Roslyn compilation of script commands, loaded lazily | L |
+| `XTerminal.Ai` | The one AI harness and the MCP client | U, D |
+| `XTerminal.Ai.LlamaSharp` | The local model backend; never loaded when AI is off | L |
+| `XTerminal.Rpc` | `xtp/1` server and client, MCP server adapter, permissions | U, D |
+| `XTerminal.Modules` | Built-in modules (commands) | U |
+| `XTerminal.Modules.UI` | Panels and views of the built-in modules | n/a |
+| `XTerminal.UI` | Host infrastructure: panel hosts (Tiled, HUD), Console, palette, Settings host, themes | n/a |
+| `XTerminal.App` (`xTerminal.exe`) | Composition root | n/a |
+| `XTerminal.MSBuild.Logger.dll` | Loaded by the user's MSBuild; forwards build events | T |
+| `xterminal-askpass.exe`, `xterminal-bridge.exe`, `xterminal-elevated.exe` | NativeAOT helper exes | X, T |
+
+## Dependency rules
+
+Checked by architecture tests (architecture §10.7).
+
+1. Built-in modules, plugins and scripts reference only `Extensibility` and `Extensibility.UI`.
+   If a built-in needs an internal hook, the hook becomes public API or the feature moves into
+   Core. The only exceptions are the host parts of `XTerminal.UI`.
+2. `Core` never references Avalonia, LLamaSharp, Roslyn, StreamJsonRpc, the MCP SDK or any
+   OS-specific API. UI and modules reach the AI only through the `IAssistant` facade.
+3. `App` is the only composition root.
+4. Only the helpers are NativeAOT. Everything else ships ReadyToRun, untrimmed.
+5. The public API exposes no third-party types except Avalonia (in `Extensibility.UI` only) and
+   `Microsoft.Extensions.*.Abstractions`.
+
+## Folders
+
+Each assembly will be its own project. The folder and solution layout (for example where
+projects and test projects live) is **not decided yet**. Record it in `design/decisions.md` when
+the solution is created in M0.

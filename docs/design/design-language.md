@@ -12,7 +12,7 @@
 | --- | --- |
 | Overall feel | Dark, modern, sleek, glassy (original notes) |
 | Platform | Windows 11 only, so Windows 11 visuals (Mica and acrylic backdrops) can be relied on with no Windows 10 fallbacks (D-068) |
-| Window | Performance mode by default: tint, no desktop blur. Glass mode is optional and blurs the desktop. Glass uses Acrylic → tint → opaque; Mica is offered as an optional "subtle" glass style (D-014, amended by D-069 through AQ-94). The command that switches them is `Switch effects Glass` / `Switch effects Performance`, its word still open (AQ-97) |
+| Window | Performance mode by default: tint, no desktop blur. Glass mode is optional and blurs the desktop. Glass uses Acrylic → tint → opaque; Mica is offered as an optional "subtle" glass style (D-014, amended by D-069 through AQ-94). The command that switches them is `Switch effects Glass` / `Switch effects Performance` (AQ-97, D-073) |
 | Floating surfaces | In-app blur ("glass") for floating panels, palette and popups, in both modes (D-014) |
 | UI font | Inter (D-025) |
 | Code/monospace font | JetBrains Mono (D-025) |
@@ -38,9 +38,9 @@
 - **Blocks:** a quiet card with a thin left "status rail" coloured by state (running, success,
   failed). The edge pulse uses the same colours, so meaning is consistent from block to window.
   One table maps each block state to its rail colour, pulse, announcement and RPC event
-  (`architecture.md` §6.6).
+  (`architecture/results-and-ui.md` §6.6).
 - **Running:** the rail uses a `status.running` token. It defaults to the cyan accent (animated),
-  and a theme can set it apart so "running" and "focused" look different (`architecture.md` §6.6,
+  and a theme can set it apart so "running" and "focused" look different (`architecture/results-and-ui.md` §6.6,
   AQ-38).
 - **Warnings:** a warning rail colour of its own, distinct from the amber background-finished
   pulse (AQ-38). The hue is not chosen yet.
@@ -58,7 +58,7 @@
   `List src Tree`. Kind words get their own highlighting class (the keyword look with an accent
   tint). Messages and the interpretation strip show commands in the user's own words, and show
   the default word beside it on approvals and confirmations when they differ (D-072,
-  `architecture.md` §4.8). Proposed (D-070 spec).
+  `architecture/language.md` §4.8). Proposed (D-070 spec).
 
 ## Owner answers (D-054, D-067)
 
@@ -84,9 +84,11 @@
   Acrylic. Glass mode now uses Acrylic → tint → opaque, with Mica offered as a "subtle" glass
   style. This amends D-014. Spike S-08 tests in-app blur over both.
 
-## Still open
+## Settled since (D-073)
 
-- **AQ-97** (architecture §13.10): the command word for switching Glass and Performance,
-  `Switch effects Glass` (recommended) or one `Switch mode` covering Tiled, HUD, Glass and
-  Performance; and whether `HUD` stays as the mode's name, given that it's an abbreviation
-  (recommended: keep it, with help text spelling out "heads-up display").
+- **AQ-97** (architecture §13.10): Accepted as recommended (D-073). Glass and Performance are
+  switched with `Switch effects Glass` and `Switch effects Performance`, separate from
+  `Switch mode Tiled|HUD`. `HUD` stays as the mode's name, with help text spelling out
+  "heads-up display".
+
+No question in this document is open.

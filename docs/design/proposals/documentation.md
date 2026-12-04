@@ -3,7 +3,7 @@
 > **Principle accepted (D-061); design Proposed.** First-class documentation inside xTerminal, for
 > both the user and the AI. The pipeline (generation at build time for built-ins, indexing at load
 > time for plugins, scripts, extensions, MCP tools and Vocabulary spellings,
-> `IModuleBuilder.AddDocs`) is in `architecture.md` §10.10. The build check for missing doc metadata is registry validation for
+> `IModuleBuilder.AddDocs`) is in `architecture/cross-cutting.md` §10.10. The build check for missing doc metadata is registry validation for
 > built-ins now, analyzers when third-party loading ships (§9.6).
 
 ## One source, many views
@@ -54,7 +54,7 @@ Users can rename commands, kind words, options and roles in the Vocabulary
 - Command schemas are the AI's primary reference. Docs are its secondary reference, retrieved
   on demand (`SearchDocs` tool) instead of stuffed into every prompt.
 - The AI reads docs and examples in **default words**; its proposals are shown to the user in
-  the user's words (`architecture.md` §8.3).
+  the user's words (`architecture/ai.md` §8.3).
 - Retrieval starts with fast local keyword search (BM25-style). Embedding search can be added
   later if needed.
 - The AI cites doc pages in its answers, and the citations are clickable.

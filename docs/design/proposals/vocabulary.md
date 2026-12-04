@@ -6,9 +6,10 @@
 > alias is an entry in a row's **other spellings** column. Teaching packs, pack switches and the
 > `→` arrow are kept (D-049, D-064). This page replaces `proposals/aliases.md`.
 >
-> `architecture.md` §4.5 is the summary and wins where they differ. "Proposed (D-070 spec)" means
+> `architecture/language.md` §4.5 is the summary and wins where they differ. "Proposed (D-070 spec)" means
 > the details of the one-word language (D-070) and the Vocabulary (D-072): the owner approves them
-> as one spec. The open word choices are AQ-96 to AQ-100 (architecture §13.10).
+> as one spec. The word choices AQ-96 to AQ-100 and the word list (AQ-48) are Accepted (D-073,
+> architecture §13.10 and §9.6).
 
 ## 1. What the Vocabulary is
 
@@ -344,5 +345,6 @@ Run on save, import, plugin load and upgrade (analyzer XT0108 at registry valida
 | `Rename command` | `Rename command Status Changes`, `Rename command Delete branch Prune` | `vocabulary.rename-command` |
 | `Export vocabulary`, `Import vocabulary` | `Export vocabulary my-words.json` | `vocabulary.export`, `vocabulary.import` |
 
-Status: Accepted principle (D-072); everything on this page apart from the rows marked Decided
-in 1 is Proposed (D-070 spec).
+Status: Accepted principle (D-072); the default command words (architecture §9.6) and the word
+choices AQ-96 to AQ-100 are Accepted (D-073); everything else on this page apart from the rows
+marked Decided in 1 is Proposed (D-070 spec).
