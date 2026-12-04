@@ -69,7 +69,7 @@ xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-
 | Logging | `Microsoft.Extensions.Logging` abstractions with a small rolling file sink in `data\logs`; one logger scope per module and plugin | Accepted (AQ-43, D-067) |
 | Metrics | `EventSource` counters: keystroke-to-paint, parse time, command start latency, items/s, queue lengths, frame times, process-host throughput, so standard .NET tools work on xTerminal itself | Accepted (AQ-44, D-067) |
 | Commands | `Show diagnostics` (the app log, versions, startup phases, modules, plugins and extensions with load times, registry conflicts, helper and model state, missing tools such as git), `Export diagnostics` (redacted zip) | Accepted (AQ-48, D-067) |
-| Network touch points | Model downloads, NuGet search, MCP servers, the manual check in `Show updates`. Each has a timeout and an offline state shown in the status bar; nothing on the input path waits for the network. All are listed in the docs and in `Show diagnostics`; per-item switches and an "Offline mode" master switch are part of AQ-63. | Accepted (AQ-63, D-067) |
+| Network touch points | NuGet search, MCP servers, the manual check in `Show updates`. Each has a timeout and an offline state shown in the status bar; nothing on the input path waits for the network. All are listed in the docs and in `Show diagnostics`; per-item switches and an "Offline mode" master switch are part of AQ-63. | Accepted (AQ-63, D-067) |
 
 ### 10.4 Security
 

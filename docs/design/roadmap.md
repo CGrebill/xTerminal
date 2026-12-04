@@ -502,9 +502,10 @@ S-06 was run in M0.
   the five flat tools and the grammar-constrained JSON action loop (§8.1-§8.3; D-062; AQ-30).
 - **Backend:** LLamaSharp with Gemma 4 E2B-it GGUF behind `IChatClient`, CPU and Vulkan natives
   only, loaded lazily and never when AI is off (§8.1, §10.8; D-010, D-062).
-- **Model manager:** catalogue as a data pack, free-space check, resumable download with hash
-  check through the system proxy, `Install assistant gemma.gguf` for a local file, load on first
-  use and unload when idle, offload chosen from detected VRAM; never bundled (§8.1; D-010, D-040).
+- **Model manager (D-077):** user-supplied GGUF files added on first run, in Settings or with
+  `Install assistant model.gguf`; several models, one active; used in place or copied; fit
+  estimate, per-model offload and context settings, Missing/Locate, `Test assistant`; load on
+  first use and unload when idle; no in-app download, never bundled (§8.1; D-010, D-040, D-077).
   `Install assistant` as a normal block, `Uninstall assistant`, `Show assistant` (model state and
   learned examples); the first-run card (§6.8).
 - **Surfaces** (§8.5): `?` fuzzy commands that fill the input and never run (D-063); the shared
@@ -569,8 +570,8 @@ S-06 was run in M0.
 3. The offline eval set (request → expected command id and arguments, in default words) runs nightly across every surface
    and its accuracy, invalid-call rate and latency are reported; it is not a gate, but the owner
    reviews the numbers before the release (§10.7, `proposals/ai-harness.md` §6).
-4. Model download survives an interrupted connection and rejects a wrong hash; the model unloads
-   after the idle timeout and the memory returns.
+4. Adding, switching and removing GGUF files works from first run, Settings and commands; a moved
+   file shows Missing with Locate; the model unloads after the idle timeout and the memory returns.
 5. An AI-written command goes from description to a reviewed, documented, compiled command with
    at least one example that parses (D-061), and asks before every AI run until trusted.
 6. Daily-use checklist (AQ-76): a week in which the owner uses `?`, Explain on build failures and

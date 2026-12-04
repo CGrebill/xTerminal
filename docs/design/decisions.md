@@ -1141,3 +1141,24 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
     §10.7) is built on it.
 - Consequences: The placeholder `xTerminal.csproj` and `Program.cs` from the initial commit are
   removed. `contributing/code-layout.md` and `AGENTS.md` record the layout and the build commands.
+
+## D-077: Users bring their own GGUF models
+- Date: 2026-12-04
+- Status: Accepted
+- Decision: xTerminal ships no model and has no in-app model downloader. Users add their own
+  `.gguf` files on first run (or skip), in Settings → Assistant → Models, or with
+  `Install assistant <file.gguf>`. They can add several, switch the active one, and remove them.
+  - Files are used in place by default; copying into `data\models` is an option.
+  - One model is active at a time; switching unloads the old one.
+  - Each model has its own offload and context-size settings, and a fit estimate for the
+    machine's RAM and VRAM.
+  - Models xTerminal hasn't been tested with are marked so. `Test assistant` runs the quick eval
+    set on the active model.
+  - The docs and the welcome block link to the recommended model's page (Gemma 4 E2B-it, D-010),
+    which opens in the browser.
+  - Model settings are user-only (D-074).
+- Rationale: The owner's idea. It's simpler (no catalogue, downloader, resume or hash checks,
+  D-048), keeps the app off the network (AQ-63), and lets users pick a model that fits their
+  hardware.
+- Supersedes: the model catalogue and in-app download in architecture §8.1 (AQ-30's model
+  manager details). D-010's recommended model stays.
