@@ -72,6 +72,7 @@
 //       bool RememberOffered,                             // C11: only for heads that aren't command words
 //       IReadOnlyList<LanguageDiagnostic> Diagnostics,    // binding errors, kind and cross-word hints, warnings, notes
 //       IReadOnlyList<string> Strip,                      // the interpretation strip as text lines (§4.8)
+//       string? ChooserFooter,                            // e.g. an empty index result names Show commands and F1 (§4.3)
 //       string? AiRequest,
 //       string? Teaching);                                // a teaching-only row's explanation
 //   public sealed record Candidate(
@@ -87,7 +88,8 @@
 //       IReadOnlyList<string> Suggestions, int Start, int Length);             // Suggestions: whole lines, default words
 //   public enum Severity { Info, Warning, Error }        // PROPOSED; Extensibility may already want one (§3.2 IResultWriter.Message)
 //   // Codes used here (PROPOSED): MissingArgument, NotFound, KindHint, CrossWordHint, ShellOperators,
-//   // SingleQuotes, LiteralEnvSyntax, NoDescriptiveForm, FlagWithoutMeaning.
+//   // SingleQuotes, LiteralEnvSyntax, NoDescriptiveForm, FlagWithoutMeaning (one per flag; the
+//   // message names the flag, then gives the pack's note).
 //
 //   // §4.10 unbound id form. Parameter names are C# property names; values are as written
 //   // ("src", "Here", "Last", "#12"), lists for collection parameters; keywords and flags are
@@ -396,6 +398,11 @@ public sealed class LanguageGoldenTests
                 from = index + 1;
             }
 
+            foreach (JsonNode? fragment in Items(expected["footer"]))
+            {
+                Assert.Contains((string)fragment!, result.ChooserFooter ?? string.Empty, StringComparison.Ordinal);
+            }
+
             foreach (JsonNode? excluded in Items(expected["excludes"]))
             {
                 Assert.True(IndexOf(result.Choices, excluded!.AsObject(), 0) < 0, $"{label}: unexpected choice {excluded.ToJsonString()}");
@@ -418,18 +425,16 @@ public sealed class LanguageGoldenTests
         private static void CheckDiagnostic(string label, JsonObject expected, IReadOnlyList<LanguageDiagnostic> diagnostics)
         {
             string code = (string)expected["code"]!;
-            LanguageDiagnostic? diagnostic = diagnostics.FirstOrDefault(d => d.Code == code);
-            Assert.True(diagnostic is not null, $"{label}: no {code} diagnostic in [{string.Join(", ", diagnostics.Select(d => d.Code))}]");
+            string[]? suggestions = expected["suggestions"]?.AsArray().Select(n => (string)n!).ToArray();
+            string? text = (string?)expected["contains"];
 
-            if (expected["suggestions"] is JsonArray suggestions)
-            {
-                Assert.Equal(suggestions.Select(n => (string)n!), diagnostic.Suggestions);
-            }
+            bool found = diagnostics.Any(d =>
+                d.Code == code
+                && (suggestions is null || suggestions.SequenceEqual(d.Suggestions))
+                && (text is null || d.Message.Contains(text, StringComparison.Ordinal)));
 
-            if ((string?)expected["contains"] is { } text)
-            {
-                Assert.Contains(text, diagnostic.Message, StringComparison.Ordinal);
-            }
+            string actual = string.Join("; ", diagnostics.Select(d => $"{d.Code}: {d.Message} [{string.Join(" | ", d.Suggestions)}]"));
+            Assert.True(found, $"{label}: no diagnostic matching {expected.ToJsonString()} in {actual}");
         }
 
         private static void CheckStrip(string label, JsonObject expected, IReadOnlyList<string> strip)
@@ -449,7 +454,7 @@ public sealed class LanguageGoldenTests
 
         private static string Describe(IEnumerable<Candidate> choices) => string.Join(" | ", choices.Select(c => c.Text));
 
-        private static IEnumerable<JsonNode?> Items(JsonNode? array) => array?.AsArray() ?? [];
+        private static JsonArray Items(JsonNode? array) => array?.AsArray() ?? [];
 
         private static IEnumerable<JsonNode?> Concat(JsonNode? first, JsonNode? second) => Items(first).Concat(Items(second));
 

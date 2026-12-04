@@ -11,8 +11,8 @@
     "expect.top / runnerUp / chooser.candidates: unbound id forms (§4.10): id, args (exact, values as written), options (only the listed keys; false also matches absent).",
     "  Keywords fill options as true. top.source: command | userSpelling | pluginSpelling | builtInSpelling | existingPath | program | fuzzy | searchIndex.",
     "  top.missing: required parameters not bound. text: the candidate's explicit form in default words. Candidate args in a chooser are matched as a subset.",
-    "expect.chooser: reason (collision | tie | noPlainReading | fuzzy | searchIndex | shellOperators | teaching), ordered, exact (only these candidates), rememberOffered, excludes.",
-    "expect.diagnostics: each must be present; code, suggestions (whole lines in default words, exact and in order), contains (message text). absentDiagnostics: codes that must not appear.",
+    "expect.chooser: reason (collision | tie | noPlainReading | fuzzy | searchIndex | shellOperators | teaching), ordered, exact (only these candidates), rememberOffered, excludes, footer (fragments of the chooser's footer text).",
+    "expect.diagnostics: each needs a diagnostic with that code meeting every constraint: suggestions (whole lines in default words, exact and in order), contains (message text). absentDiagnostics: codes that must not appear.",
     "expect.strip: line = exact first strip line; contains = fragments of any strip line. arrow = the exact 'typed → Canonical' text; noArrow / hasArrow.",
     "  top.spelling: the match text of the spelling row used, as written in its pack or layer ('git commit -m {Message}', 'cd ..'), or the word spelling ('Erase').",
     "expect.confirm: Enter goes to the Destructive confirmation instead of running; enter 'run' without it means a plain run. ai: the text sent to the assistant. teach: fragment of the teaching text. noOperatorArgv: no candidate passes a shell operator as an argument."
@@ -32,8 +32,6 @@
         "tests\\",
         "docs\\",
         "Program Files\\",
-        "Test\\",
-        "Test\\Test.csproj",
         "notes.txt",
         "notes.md",
         "a.txt",
@@ -95,6 +93,13 @@
       "base": "app",
       "entries": [
         "branch\\"
+      ]
+    },
+    "app-with-test-project": {
+      "base": "app",
+      "entries": [
+        "Test\\",
+        "Test\\Test.csproj"
       ]
     },
     "run-tie": {
@@ -229,7 +234,7 @@
     {
       "name": "copy-last-missing-destination",
       "source": "4.4; 4.2 missing argument",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "input": "Copy Last",
       "expect": {
@@ -386,7 +391,7 @@
     {
       "name": "navigate-missing-folder",
       "source": "4.4",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "input": "Navigate srcx",
       "expect": {
@@ -995,6 +1000,54 @@
       }
     },
     {
+      "name": "run-tie-forced-project",
+      "source": "4.2 recorded tie",
+      "basis": "spec",
+      "fixture": "run-tie",
+      "input": "Run project app",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.run-project",
+          "args": {
+            "Project": "app"
+          }
+        }
+      }
+    },
+    {
+      "name": "run-tie-forced-program",
+      "source": "4.2 recorded tie",
+      "basis": "spec",
+      "fixture": "run-tie",
+      "input": "Run program app",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "app"
+          }
+        }
+      }
+    },
+    {
+      "name": "run-tie-forced-path",
+      "source": "4.2 recorded tie",
+      "basis": "spec",
+      "fixture": "run-tie",
+      "input": "Run .\\app",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.run-project",
+          "args": {
+            "Project": ".\\app"
+          }
+        }
+      }
+    },
+    {
       "name": "run-block-running",
       "source": "4.4; 4.8 strip",
       "basis": "spec",
@@ -1035,7 +1088,7 @@
       "name": "watch-project-path",
       "source": "4.4",
       "basis": "spec",
-      "fixture": "app",
+      "fixture": "app-with-test-project",
       "input": "Watch .\\Test",
       "expect": {
         "enter": "run",
@@ -1428,7 +1481,7 @@
     {
       "name": "fused-role-only-special-words",
       "source": "4.1 fused roles",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "input": "Copy src Tomato",
       "expect": {
@@ -1575,7 +1628,7 @@
       "name": "test-command-word-beats-folder",
       "source": "C10",
       "basis": "derived",
-      "fixture": "app",
+      "fixture": "app-with-test-project",
       "input": "Test",
       "expect": {
         "enter": "run",
@@ -1641,7 +1694,7 @@
     {
       "name": "operators-translations",
       "source": "4.1 sequencing; 4.3 Otherwise; AQ-78",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "input": "dotnet build && dotnet test",
       "expect": {
@@ -2036,7 +2089,7 @@
     {
       "name": "abbreviation-never-runs",
       "source": "4.1 abbreviations; 4.3 not fuzzy",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "input": "Navig src",
       "expect": {
@@ -2060,7 +2113,7 @@
     {
       "name": "typo-opens-chooser",
       "source": "4.3 not fuzzy; C11",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "input": "Stauts",
       "expect": {
@@ -2081,7 +2134,7 @@
     {
       "name": "unknown-word",
       "source": "4.3 nothing runnable",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "input": "frobnicate",
       "expect": {
@@ -2089,18 +2142,20 @@
         "chooser": {
           "reason": "searchIndex",
           "ordered": false,
-          "exact": false,
-          "candidates": []
+          "exact": true,
+          "candidates": [],
+          "footer": [
+            "Show commands",
+            "F1"
+          ]
         },
         "strip": {
           "contains": [
-            "Show commands",
-            "F1",
             "to ask the assistant"
           ]
         }
       },
-      "note": "An empty index result names Show commands and F1; the `?` hint is documentation, not a trigger."
+      "note": "An empty index result names Show commands and F1 in the chooser; the `?` hint is documentation, not a trigger."
     },
     {
       "name": "search-only-synonym",
@@ -3061,7 +3116,7 @@
     {
       "name": "cmd-builtin-candidate",
       "source": "4.5 cmd candidate; AQ-62",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "input": "mklink link target",
       "expect": {
@@ -3336,7 +3391,7 @@
     {
       "name": "pack-switched-off",
       "source": "4.5 Vocabulary; packs",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "vocabulary": "shell-pack-off",
       "input": "cd src",
