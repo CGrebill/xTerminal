@@ -1082,3 +1082,31 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   - The shipped default is the one-word style (D-070).
 - Supersedes: aliases as a separate system (D-064). Aliases become the "other spellings" column,
   with teaching packs and the arrow kept.
+
+## D-073: Owner answers on the one-word word choices (AQ-96..AQ-100) and the word list
+- Date: 2026-12-04
+- Status: Accepted
+- Decision:
+  - **AQ-96:** `Cancel` ends a merge, rebase or cherry-pick in progress (`Abort` is a spelling).
+  - **AQ-97:** `Switch effects Glass|Performance` is separate from `Switch mode Tiled|HUD`.
+    `HUD` stays as the word.
+  - **AQ-98:** `Show usage` for the live CPU/memory/disk/network graphs, separate from
+    `Show system`.
+  - **AQ-99:** `Run #n` replaces Rerun, Restart and Retry. It stops the block first if it's still
+    running. The old words stay as spellings.
+  - **AQ-100:** `Watch #n` keeps a block live.
+  - **AQ-48:** the 58-word default list in architecture §9.6 is approved. Any word can be renamed
+    in the Vocabulary (D-072).
+
+## D-074: The AI can change settings when asked
+- Date: 2026-12-04
+- Status: Accepted (principle); details Proposed
+- Decision: The assistant can change settings on request ("make the glass less transparent",
+  "use a bigger font") by proposing `Set` commands, through the normal harness (D-062).
+  - Settings metadata (D-056) is one of its tools: it searches settings by meaning and reads
+    their type, range and description, so it picks a real setting with a valid value.
+  - Every change shows a preview (old value → new value) and needs approval, like any Modifies
+    command (D-012). It's undoable (`Undo`), and look-and-feel changes preview live.
+  - **Settings that touch safety or trust are user-only** (3.4): permissions and approval policy,
+    trusted plugins, repositories and MCP servers, the Vocabulary, the AI's own access, the data
+    folder and plugin paths. The AI can explain them and point to them, but not change them.
