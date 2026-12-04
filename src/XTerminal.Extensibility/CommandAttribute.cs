@@ -13,6 +13,19 @@ public enum Safety
     Destructive,
 }
 
+/// <summary>Whether a command's block offers Undo (D-050, architecture §3.4, §3.6).</summary>
+public enum Reversible
+{
+    /// <summary>Always reversible.</summary>
+    Always,
+
+    /// <summary>Reversible when its effects were journaled, the usual case for file and git changes.</summary>
+    WhenJournaled,
+
+    /// <summary>Never reversible.</summary>
+    Never,
+}
+
 /// <summary>Declares a command: its one-word name (D-070), optional kind word and stable id (D-072).</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class CommandAttribute(string word) : Attribute
@@ -23,6 +36,10 @@ public sealed class CommandAttribute(string word) : Attribute
     /// <summary>The kind word, when arguments alone can't tell this command apart from others sharing the word.</summary>
     public string? Kind { get; init; }
 
+    /// <summary>True when the kind word may be left out: only where it forces one side of a recorded tie
+    /// (<c>Run program</c>, <c>Run project</c>, architecture §3.4, §4.2).</summary>
+    public bool KindOptional { get; init; }
+
     /// <summary>The stable id, <c>&lt;module&gt;.&lt;word&gt;[-&lt;kind&gt;]</c>. Never changes once shipped.</summary>
     public required string Id { get; init; }
 
@@ -31,4 +48,10 @@ public sealed class CommandAttribute(string word) : Attribute
 
     /// <summary>The safety level (D-012).</summary>
     public Safety Safety { get; init; } = Safety.ReadOnly;
+
+    /// <summary>Whether the block offers Undo (D-050). <see cref="Reversible.Never"/> unless declared.</summary>
+    public Reversible Reversible { get; init; } = Reversible.Never;
+
+    /// <summary>True for commands only the user may run: refused from the AI, RPC and MCP (architecture §3.4, D-074).</summary>
+    public bool UserOnly { get; init; }
 }

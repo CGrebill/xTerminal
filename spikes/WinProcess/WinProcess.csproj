@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spikes S-01, S-02, S-04, S-05, S-11 and S-16 (roadmap M0): Windows process hosting.
+       Throwaway code; never referenced by src/, not in xTerminal.slnx. Runs only on Windows;
+       builds anywhere (EnableWindowsTargeting). See README.md. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>XTerminal.Spikes.WinProcess</RootNamespace>
+    <AssemblyName>WinProcess</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The child program and the logger are separate projects inside this folder. -->
+    <Compile Remove="Child/**;Logger/**" />
+    <None Remove="Child/**;Logger/**" />
+    <ProjectReference Include="Child/Child.csproj" />
+    <ProjectReference Include="Logger/Logger.csproj" />
+  </ItemGroup>
+</Project>

@@ -456,7 +456,7 @@
     {
       "name": "delete-branch-feature",
       "source": "4.4; 4.8 strip",
-      "basis": "spec",
+      "basis": "derived",
       "fixture": "app",
       "input": "Delete branch feature",
       "expect": {
@@ -469,7 +469,7 @@
           "safety": "Modifies"
         },
         "strip": {
-          "line": "▸ Delete branch · feature · Modifies"
+          "line": "▸ Delete branch · feature · Modifies · Undoable · Preview"
         }
       }
     },
@@ -2977,7 +2977,10 @@
         "runnerUp": {
           "id": "core.run-program",
           "args": {
-            "Program": "notepad"
+            "Program": "notepad",
+            "Arguments": [
+              "notes.txt"
+            ]
           }
         }
       }

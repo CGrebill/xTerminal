@@ -12,7 +12,8 @@
     { "match": "cd -",                 "id": "core.navigate", "args": { "Back": true } },
     { "match": "cd ~",                 "id": "core.navigate", "args": { "Home": true } },
     { "match": "cd",                   "id": "core.navigate" },
-    { "match": "ls|dir|gci",           "id": "files.list", "flags": { "-a|-Force": "IncludeHidden" } },
+    { "match": "ls|dir|gci",           "id": "files.list", "flags": { "-a|-Force": "IncludeHidden" },
+      "accepted": { "-l": "List always shows details." } },
     { "match": "tree",                 "id": "files.list", "args": { "Tree": true } },
     { "match": "cat|type|more|less",   "id": "files.view" },
     // One row family for files and folders. Bundled single-letter flags are expanded first

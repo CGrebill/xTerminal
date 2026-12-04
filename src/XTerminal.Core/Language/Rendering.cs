@@ -1,0 +1,296 @@
+using XTerminal.Extensibility;
+
+namespace XTerminal.Core.Language;
+
+/// <summary>Rendering: id forms to text (§4.10), candidates and the interpretation strip (§4.8).</summary>
+internal sealed partial class Resolver
+{
+    /// <summary>Renders a form and checks that the text parses back to it; otherwise adds the kind word, then
+    /// quotes values (§4.10). A literal special word is already stored as <c>.\Last</c>, so <c>.\</c> needs no strategy
+    /// of its own. When no text parses back exactly, the first text that doesn't run another command is returned
+    /// (<c>Navigate Home</c> for a Target of <c>Home</c>); when every text would run another command, the id form's
+    /// JSON is returned, which runs nothing. Only the top resolver checks, so checking never recurses.</summary>
+    public string RenderChecked(CommandForm form, bool userWords)
+    {
+        if (_context.Registry.Find(form.Id) is null)
+        {
+            return form.Id;
+        }
+
+        string json = form.ToJson();
+        string? tried = null;
+        string? fallback = null;
+        for (int strategy = 0; strategy < 3; strategy++)
+        {
+            string text = Render(form, userWords, strategy);
+            if (text == tried)
+            {
+                continue;
+            }
+
+            tried = text;
+            Analysis again = new Resolver(_context, _depth + 1).Analyze(text);
+            if (again.Enter != EnterAction.Chooser && again.Top is { Source: CandidateSource.Command } top && top.Form.ToJson() == json)
+            {
+                return text;
+            }
+
+            bool runsAnother = again.Enter is EnterAction.Run or EnterAction.Confirm && again.Top?.Form.Id != form.Id;
+            fallback ??= runsAnother ? null : text;
+        }
+
+        return fallback ?? json;
+    }
+
+    /// <summary>Renders a form as text. Strategy 0 is the plain form, 1 adds an optional kind word, 2 also quotes
+    /// every value that a quoted token still reaches.</summary>
+    public string Render(CommandForm form, bool userWords, int strategy)
+    {
+        if (_context.Registry.Find(form.Id) is not { } command)
+        {
+            return form.Id;
+        }
+
+        var parts = new List<string> { _vocabulary.Word(command, userWords) };
+        if (command.Kind is not null && (!command.KindOptional || strategy >= 1))
+        {
+            parts.Add(_vocabulary.Kind(command, userWords)!);
+        }
+
+        IEnumerable<ParameterDescriptor> arguments = command.Parameters
+            .Where(p => !p.IsOptionLike && !p.IsRawTail)
+            .OrderBy(p => p.Position ?? int.MaxValue);
+        foreach (ParameterDescriptor parameter in arguments)
+        {
+            IReadOnlyList<string> values = Values(form.Get(parameter.Name));
+            if (values.Count == 0)
+            {
+                continue;
+            }
+
+            if (parameter.Role is { } role)
+            {
+                string roleWord = _vocabulary.RoleWord(role, userWords);
+                if (values.Count == 1 && SpecialWords.Find(values[0]) is { } special)
+                {
+                    parts.Add(roleWord + special);
+                    continue;
+                }
+
+                parts.Add(roleWord);
+            }
+
+            parts.AddRange(values.Select(v => RenderValue(parameter, v, strategy)));
+            if (parameter.Position == 0 && command.Parameters.FirstOrDefault(p => p.IsRawTail) is { } rawTail)
+            {
+                parts.AddRange(Values(form.Get(rawTail.Name)).Select(Argv.Quote));
+            }
+        }
+
+        foreach (ParameterDescriptor option in command.Parameters.Where(p => p.IsOptionLike))
+        {
+            switch (form.Get(option.Name))
+            {
+                case true:
+                    parts.Add(_vocabulary.Option(option, userWords));
+                    break;
+                case string value:
+                    parts.Add(_vocabulary.Option(option, userWords));
+                    parts.Add(RenderValue(option, value, strategy));
+                    break;
+            }
+        }
+
+        if (form.Get("Preview") is true)
+        {
+            parts.Add("Preview");
+        }
+
+        return string.Join(' ', parts);
+    }
+
+    private static IReadOnlyList<string> Values(object? value) => value switch
+    {
+        string text => [text],
+        IReadOnlyList<string> list => list,
+        _ => [],
+    };
+
+    private static string RenderValue(ParameterDescriptor parameter, string value, int strategy)
+    {
+        ValueShape? shape = parameter.Values?.Shape;
+        if (shape == ValueShape.CommandLine)
+        {
+            return value;
+        }
+
+        bool quote = value.Length == 0 || value.Any(c => char.IsWhiteSpace(c) || c == '"') || shape == ValueShape.Text
+            || (strategy >= 2 && SpecialWords.Find(value) is null);
+        if (quote && shape == ValueShape.Assignment && value.IndexOf('=', StringComparison.Ordinal) is int equals and > 0)
+        {
+            return value[..(equals + 1)] + Quote(value[(equals + 1)..]);
+        }
+
+        return quote && parameter.Values?.Parse(new ValueToken(value, Quoted: true)) is not null ? Quote(value) : value;
+    }
+
+    // ---- Publishing --------------------------------------------------------------------------------------
+
+    private Interpretation Publish(Analysis analysis)
+    {
+        Candidate? top = analysis.Top is null ? null : ToCandidate(analysis.Top, analysis.Typed, arrow: analysis.Enter != EnterAction.Chooser);
+        Candidate? runnerUp = analysis.RunnerUp is null ? null : ToCandidate(analysis.RunnerUp, analysis.Typed, arrow: false);
+        Candidate[] choices = [.. analysis.Choices.Select(r => ReferenceEquals(r, analysis.Top) && top is not null ? top : ToCandidate(r, analysis.Typed, arrow: false))];
+        string? footer = analysis.Reason == ChooserReason.SearchIndex
+            ? (choices.Length == 0 ? "Nothing found. " : "Not here? ") + "Show commands lists every command; F1 opens help."
+            : null;
+        IReadOnlyList<string> strip = _depth == 0 ? Strip(analysis, top, runnerUp) : [];
+        return new Interpretation(analysis.Enter, top, runnerUp, analysis.Reason, choices, analysis.Remember, analysis.Diagnostics,
+            strip, footer, analysis.Ai, analysis.Teaching);
+    }
+
+    private Candidate ToCandidate(Reading reading, string typed, bool arrow)
+    {
+        CommandForm form = reading.Form;
+        Binding binding = reading.Binding;
+        string text = _depth == 0 ? RenderChecked(form, userWords: false) : Render(form, userWords: false, strategy: 0);
+        bool shows = arrow && _depth == 0 && reading.Arrow == ArrowMode.Always
+            && reading.Source is CandidateSource.UserSpelling or CandidateSource.PluginSpelling or CandidateSource.BuiltInSpelling or CandidateSource.Program;
+        string? arrowText = shows ? $"{typed} → {RenderChecked(form, userWords: true)}" : null;
+        return new Candidate(reading.Source, form, text, binding.Safety, binding.Runnable, [.. binding.Missing.Select(p => p.Name)],
+            reading.Spelling, arrowText);
+    }
+
+    // ---- The interpretation strip (§4.8) ------------------------------------------------------------------
+
+    private List<string> Strip(Analysis analysis, Candidate? top, Candidate? runnerUp)
+    {
+        var lines = new List<string>();
+        if (analysis.Enter == EnterAction.Chooser)
+        {
+            lines.Add("Enter opens the chooser: " + analysis.Reason switch
+            {
+                ChooserReason.Collision => "a word here also names something that exists.",
+                ChooserReason.Tie => "more than one reading fits.",
+                ChooserReason.NoPlainReading => "say which kind.",
+                ChooserReason.Fuzzy => "that isn't a command word; did you mean one of these?",
+                ChooserReason.ShellOperators => "xTerminal runs one command per line.",
+                ChooserReason.Teaching => analysis.Teaching,
+                _ => "no command matches.",
+            });
+        }
+        else if (analysis.Top is { } reading)
+        {
+            lines.Add(StripLine(reading.Binding));
+            if (top?.Arrow is { } arrow)
+            {
+                lines.Add(arrow);
+            }
+
+            if (reading.Binding.Missing.Count > 0)
+            {
+                lines.Add(Render(reading.Form, userWords: true, strategy: 0) + string.Concat(reading.Binding.Missing.Select(p =>
+                    p.Role is { } role ? $" {_vocabulary.RoleWord(role, userWords: true)} ‹{p.Name}›" : $" ‹{p.Name}›")));
+            }
+
+            if (string.Equals(reading.Binding.Command.Word, "Run", StringComparison.Ordinal)
+                && reading.Binding.Command.Parameters.FirstOrDefault(p => p.ValueType == typeof(BlockRef)) is { } block
+                && reading.Binding.Text(block) is { } reference && int.TryParse(reference.TrimStart('#'), out int id)
+                && _here.Blocks.Find(id) is { State: BlockState.Running })
+            {
+                lines.Add($"stops #{id}, then runs it again");
+            }
+        }
+
+        lines.AddRange(analysis.Diagnostics.Select(d => d.Message));
+        if (runnerUp is not null && analysis.RunnerUp is { } second)
+        {
+            lines.Add(second.Source == CandidateSource.ExistingPath
+                ? $"{(_here.Paths.Probe(second.Binding.Texts(second.Binding.Values.Keys.First())[0]) == PathKind.Folder ? "folder" : "file")} {analysis.Typed} here: {runnerUp.Text}"
+                : $"{runnerUp.Text}   (runner-up)");
+        }
+
+        if (analysis.Reason == ChooserReason.SearchIndex || (analysis.Top is null && analysis.Enter == EnterAction.None))
+        {
+            lines.Add("Start the line with ? to ask the assistant.");
+        }
+
+        return lines;
+    }
+
+    /// <summary><c>▸ Delete · folder bin (C:\src\app\bin) · Modifies · Undoable · Preview</c>, in the user's words with
+    /// the defaults beside renamed ones (§4.8).</summary>
+    private string StripLine(Binding binding)
+    {
+        CommandDescriptor command = binding.Command;
+        string head = WithDefault(_vocabulary.Word(command, true), command.Word);
+        if (command.Kind is not null)
+        {
+            head += " " + WithDefault(_vocabulary.Kind(command, true)!, command.Kind);
+        }
+
+        var parts = new List<string> { head };
+        foreach (ParameterDescriptor parameter in command.Parameters.Where(p => !p.IsOptionLike && binding.Values.ContainsKey(p)).OrderBy(p => p.Position ?? int.MaxValue))
+        {
+            string values = string.Join(", ", binding.Texts(parameter).Select(v => Describe(parameter, v)));
+            parts.Add(parameter.Role is { } role ? $"{_vocabulary.RoleWord(role, true)} {values}" : values);
+        }
+
+        foreach (ParameterDescriptor option in command.Parameters.Where(p => p.IsOptionLike && binding.Values.ContainsKey(p)))
+        {
+            string word = _vocabulary.Option(option, true);
+            word = option.RaisesTo > command.Safety ? WithDefault(word, _vocabulary.Option(option, false)) : word;
+            parts.Add(binding.Values[option] is bool ? word : $"{word} {binding.Text(option)}");
+        }
+
+        Safety safety = binding.Safety;
+        parts.Add(safety.ToString());
+        if (command.Reversible != Reversible.Never && safety != Safety.Destructive)
+        {
+            parts.Add("Undoable");
+        }
+
+        if (command.Safety != Safety.ReadOnly)
+        {
+            parts.Add(binding.Preview ? "Preview only" : "Preview");
+        }
+
+        return "▸ " + string.Join(" · ", parts);
+    }
+
+    private static string WithDefault(string word, string defaultWord) =>
+        string.Equals(word, defaultWord, StringComparison.Ordinal) ? word : $"{word} (default: {defaultWord})";
+
+    /// <summary>A bound value with what it resolves to: <c>folder bin (C:\src\app\bin)</c>, <c>Here (C:\src\app)</c>,
+    /// <c>Last (#12, 14 files)</c>.</summary>
+    private string Describe(ParameterDescriptor parameter, string value)
+    {
+        switch (Binder.TakesSpecialWords(parameter) ? SpecialWords.Find(value) : null)
+        {
+            case "Here":
+                return $"Here ({_here.Folder})";
+            case "Home":
+                return $"Home ({_here.Home})";
+            case "Last":
+                return _here.Blocks.Last is { } last
+                    ? $"Last (#{last.Id}, {last.ItemCount} {(last.ItemType == "FileEntry" ? "files" : "items")})"
+                    : "Last (nothing yet)";
+            case { } special:
+                return special;
+        }
+
+        if (parameter.Values?.Shape is not ValueShape.Path)
+        {
+            return value;
+        }
+
+        string kind = _here.Paths.Probe(value) switch
+        {
+            PathKind.Folder => "folder ",
+            PathKind.File => "file ",
+            _ => string.Empty,
+        };
+        string full = WindowsPath.Resolve(_here.Folder, value);
+        return kind.Length > 0 && !string.Equals(full, value, StringComparison.OrdinalIgnoreCase) ? $"{kind}{value} ({full})" : kind + value;
+    }
+}

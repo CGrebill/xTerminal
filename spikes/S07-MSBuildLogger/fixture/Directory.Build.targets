@@ -1,0 +1,3 @@
+<Project>
+  <!-- Spike S-07 fixture: nothing to add. Present so no parent Directory.Build.targets is imported. -->
+</Project>

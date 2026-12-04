@@ -55,7 +55,11 @@ namespace XTerminal.Core.Tests.Language;
 // - ArgumentAttribute(int position) { Summary } (§3.3) for positional parameters.
 // - RoleAttribute(Role role) { Summary } and enum Role { Goal, Source, Position, Instrument, Format }
 //   (§3.3, §4.1: To/Into, From, In/At, With/Using, As). `Format` for `As` is INVENTED.
-// - OptionAttribute { Summary } (§3.3): bool = flag word, other types = word + value.
+// - OptionAttribute { Summary, Safety } (§3.3): bool = flag word, other types = word + value.
+//   Safety is the level the option raises the command to when set (§3.4 "options may only
+//   raise"); the property name is INVENTED.
+// - MustExistAttribute (§3.3 [MustExist]): the value must name something that exists Here
+//   (paths through the path cache; packages through the package cache).
 // - KeywordAttribute(params string[] words) { Summary } on a bool property: INVENTED. §4.1 has
 //   per-command keywords (Up, Back, Home, All, Failed, Changed) that "fill options" (§4.2 binding
 //   step 2), and a keyword may accept two words. In id forms a keyword is an option set to true.
@@ -110,7 +114,7 @@ internal enum LayoutMode
 [Command("Navigate", Id = "core.navigate", Summary = "Changes Here.", Safety = Safety.ReadOnly)]
 internal sealed class CoreNavigate : TestCommand
 {
-    [Argument(0, Summary = "The folder to go to")] public FolderPath? Target { get; init; }
+    [Argument(0, Summary = "The folder to go to"), MustExist] public FolderPath? Target { get; init; }
     [Keyword("Up", Summary = "Go to the parent folder")] public bool Up { get; init; }
     [Keyword("Back", Summary = "Go to the previous folder")] public bool Back { get; init; }
     [Keyword("Home", Summary = "Go to the home folder")] public bool Home { get; init; }
@@ -188,7 +192,7 @@ internal sealed class ConsoleClose : TestCommand
 [Command("List", Id = "files.list", Summary = "Lists a folder's contents.")]
 internal sealed class FilesList : TestCommand
 {
-    [Argument(0, Summary = "The folder; Here by default")] public FolderPath? Folder { get; init; }
+    [Argument(0, Summary = "The folder; Here by default"), MustExist] public FolderPath? Folder { get; init; }
     [Option(Summary = "Show subfolders as a tree")] public bool Tree { get; init; }
     [Option(Summary = "Include hidden files")] public bool IncludeHidden { get; init; }
 }
@@ -196,7 +200,7 @@ internal sealed class FilesList : TestCommand
 [Command("View", Id = "files.view", Summary = "Shows a file's content.")]
 internal sealed class FilesView : TestCommand
 {
-    [Argument(0, Summary = "The file")] public required FilePath File { get; init; }
+    [Argument(0, Summary = "The file"), MustExist] public required FilePath File { get; init; }
 }
 
 [Command("Find", Id = "files.find", Summary = "Finds files and folders by name.")]
@@ -209,7 +213,7 @@ internal sealed class FilesFind : TestCommand
 internal sealed class FilesFindText : TestCommand
 {
     [Argument(0, Summary = "The text to find")] public required SearchText Text { get; init; }
-    [Role(Role.Position, Summary = "The folder to search; Here by default")] public FolderPath? Folder { get; init; }
+    [Role(Role.Position, Summary = "The folder to search; Here by default"), MustExist] public FolderPath? Folder { get; init; }
     [Option(Summary = "Only files whose names match")] public PathPattern? Matching { get; init; }
     [Option(Summary = "Treat the text as a regular expression")] public bool Regex { get; init; }
     [Option(Summary = "Match case")] public bool CaseSensitive { get; init; }
@@ -218,7 +222,7 @@ internal sealed class FilesFindText : TestCommand
 [Command("Copy", Id = "files.copy", Summary = "Copies files and folders.", Safety = Safety.Modifies, Reversible = Reversible.WhenJournaled)]
 internal sealed class FilesCopy : TestCommand
 {
-    [Argument(0, Summary = "Files and folders to copy")] public required IReadOnlyList<FileOrFolder> Targets { get; init; }
+    [Argument(0, Summary = "Files and folders to copy"), MustExist] public required IReadOnlyList<FileOrFolder> Targets { get; init; }
     [Argument(1), Role(Role.Goal, Summary = "Where to put the copy")] public required FolderPath Destination { get; init; }
     [Option(Summary = "Replace files that already exist")] public bool Overwrite { get; init; }
 }
@@ -226,21 +230,21 @@ internal sealed class FilesCopy : TestCommand
 [Command("Delete", Id = "files.delete", Summary = "Moves files and folders to the Recycle Bin.", Safety = Safety.Modifies, Reversible = Reversible.WhenJournaled)]
 internal sealed class FilesDelete : TestCommand
 {
-    [Argument(0, Summary = "Files and folders to delete")] public required IReadOnlyList<FileOrFolder> Targets { get; init; }
-    [Option(Summary = "Delete permanently instead of using the Recycle Bin")] public bool Permanently { get; init; } // raises to Destructive
+    [Argument(0, Summary = "Files and folders to delete"), MustExist] public required IReadOnlyList<FileOrFolder> Targets { get; init; }
+    [Option(Summary = "Delete permanently instead of using the Recycle Bin", Safety = Safety.Destructive)] public bool Permanently { get; init; }
 }
 
 [Command("Open", Id = "files.open", Summary = "Opens a file or folder in its default app.")]
 internal sealed class FilesOpen : TestCommand
 {
-    [Argument(0, Summary = "The file or folder")] public required FileOrFolder Target { get; init; }
+    [Argument(0, Summary = "The file or folder"), MustExist] public required FileOrFolder Target { get; init; }
 }
 
 [Command("Compare", Id = "files.compare", Summary = "Shows the differences between two files.")]
 internal sealed class FilesCompare : TestCommand
 {
-    [Argument(0, Summary = "The first file")] public required FilePath Left { get; init; }
-    [Argument(1, Summary = "The second file")] public required FilePath Right { get; init; }
+    [Argument(0, Summary = "The first file"), MustExist] public required FilePath Left { get; init; }
+    [Argument(1, Summary = "The second file"), MustExist] public required FilePath Right { get; init; }
 }
 
 [Command("Create", Kind = "folder", Id = "files.create-folder", Summary = "Creates a folder.", Safety = Safety.Modifies, Reversible = Reversible.WhenJournaled)]
@@ -333,14 +337,14 @@ internal sealed class GitCancel : TestCommand
 [Command("Build", Id = "project.build", Summary = "Builds Here's project.", Safety = Safety.Modifies, Reversible = Reversible.Never)]
 internal sealed class ProjectBuild : TestCommand
 {
-    [Argument(0, Summary = "The project; Here's by default")] public ProjectPath? Project { get; init; }
+    [Argument(0, Summary = "The project; Here's by default"), MustExist] public ProjectPath? Project { get; init; }
     [Option(Summary = "The configuration; from the dotnet.defaultConfiguration setting by default")] public string? Configuration { get; init; }
 }
 
 [Command("Test", Id = "project.test", Summary = "Runs Here's tests.", Safety = Safety.Modifies, Reversible = Reversible.Never)]
 internal sealed class ProjectTest : TestCommand
 {
-    [Argument(0, Summary = "The project; Here's by default")] public ProjectPath? Project { get; init; }
+    [Argument(0, Summary = "The project; Here's by default"), MustExist] public ProjectPath? Project { get; init; }
     [Option(Summary = "Only tests whose names match")] public TestFilter? Matching { get; init; }
     [Keyword("Failed", Summary = "Run the tests that failed last time")] public bool Failed { get; init; }
     [Keyword("Changed", Summary = "Run the tests affected by changed files")] public bool Changed { get; init; }
@@ -349,20 +353,20 @@ internal sealed class ProjectTest : TestCommand
 [Command("Restore", Id = "project.restore", Summary = "Restores Here's project's packages.", Safety = Safety.Modifies, Reversible = Reversible.Never)]
 internal sealed class ProjectRestore : TestCommand
 {
-    [Argument(0, Summary = "The project; Here's by default")] public ProjectPath? Project { get; init; }
+    [Argument(0, Summary = "The project; Here's by default"), MustExist] public ProjectPath? Project { get; init; }
 }
 
 [Command("Run", Kind = "project", KindOptional = true, Id = "project.run-project", Summary = "Runs Here's project.",
          Safety = Safety.Modifies, Reversible = Reversible.Never)]
 internal sealed class ProjectRunProject : TestCommand
 {
-    [Argument(0, Summary = "The project; Here's by default")] public ProjectPath? Project { get; init; }
+    [Argument(0, Summary = "The project; Here's by default"), MustExist] public ProjectPath? Project { get; init; }
 }
 
 [Command("Watch", Id = "project.watch", Summary = "Runs Here's project and restarts it on change.", Safety = Safety.Modifies, Reversible = Reversible.Never)]
 internal sealed class ProjectWatch : TestCommand
 {
-    [Argument(0, Summary = "The project; Here's by default")] public ProjectPath? Project { get; init; }
+    [Argument(0, Summary = "The project; Here's by default"), MustExist] public ProjectPath? Project { get; init; }
 }
 
 [Command("Add", Id = "packages.add", Summary = "Adds a package to Here's project.", Safety = Safety.Modifies, Reversible = Reversible.WhenJournaled)]
@@ -374,7 +378,7 @@ internal sealed class PackagesAdd : TestCommand
 [Command("Remove", Id = "packages.remove", Summary = "Removes a package from Here's project.", Safety = Safety.Modifies, Reversible = Reversible.WhenJournaled)]
 internal sealed class PackagesRemove : TestCommand
 {
-    [Argument(0, Summary = "The package")] public required PackageId Package { get; init; }
+    [Argument(0, Summary = "The package"), MustExist] public required PackageId Package { get; init; }
 }
 
 [Command("Update", Id = "packages.update", Summary = "Moves packages to newer versions.", Safety = Safety.Modifies, Reversible = Reversible.WhenJournaled)]
