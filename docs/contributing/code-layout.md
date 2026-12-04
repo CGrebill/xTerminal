@@ -1,6 +1,8 @@
 # Code layout
 
-> **Planned.** No code exists yet. This page summarises the assemblies and dependency rules of
+> **In progress (M0).** `XTerminal.Extensibility`, `XTerminal.Core`, `XTerminal.UI` and
+> `XTerminal.App` exist; the other assemblies are created when a milestone needs them (D-076).
+> This page summarises the assemblies and dependency rules of
 > [architecture §2](../architecture/modules.md), which is the source. Where they differ, §2 wins.
 > The assembly split is Accepted (AQ-01, D-067).
 
