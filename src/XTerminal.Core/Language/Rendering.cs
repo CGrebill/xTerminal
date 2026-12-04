@@ -7,19 +7,18 @@ internal sealed partial class Resolver
 {
     /// <summary>Renders a form and checks that the text parses back to it; otherwise adds the kind word, then
     /// quotes values (§4.10). A literal special word is already stored as <c>.\Last</c>, so <c>.\</c> needs no strategy
-    /// of its own. When no text parses back exactly, the first text that doesn't run another command is returned
-    /// (<c>Navigate Home</c> for a Target of <c>Home</c>); when every text would run another command, the id form's
-    /// JSON is returned, which runs nothing. Only the top resolver checks, so checking never recurses.</summary>
-    public string RenderChecked(CommandForm form, bool userWords)
+    /// of its own. When no text parses back exactly, the result fails and says so (D-078): nothing is stored as
+    /// text that reads differently. A candidate's shown text falls back to the plain render (see ToCandidate). Only
+    /// the top resolver checks, so checking never recurses.</summary>
+    public RenderResult RenderChecked(CommandForm form, bool userWords)
     {
         if (_context.Registry.Find(form.Id) is null)
         {
-            return form.Id;
+            return new RenderResult(null, $"There is no command with the id '{form.Id}'.");
         }
 
         string json = form.ToJson();
         string? tried = null;
-        string? fallback = null;
         for (int strategy = 0; strategy < 3; strategy++)
         {
             string text = Render(form, userWords, strategy);
@@ -32,14 +31,11 @@ internal sealed partial class Resolver
             Analysis again = new Resolver(_context, _depth + 1).Analyze(text);
             if (again.Enter != EnterAction.Chooser && again.Top is { Source: CandidateSource.Command } top && top.Form.ToJson() == json)
             {
-                return text;
+                return new RenderResult(text, null);
             }
-
-            bool runsAnother = again.Enter is EnterAction.Run or EnterAction.Confirm && again.Top?.Form.Id != form.Id;
-            fallback ??= runsAnother ? null : text;
         }
 
-        return fallback ?? json;
+        return new RenderResult(null, $"No text reads back as this {form.Id} form; `{Render(form, userWords, 0)}` reads differently.");
     }
 
     /// <summary>Renders a form as text. Strategy 0 is the plain form, 1 adds an optional kind word, 2 also quotes
@@ -153,10 +149,12 @@ internal sealed partial class Resolver
     {
         CommandForm form = reading.Form;
         Binding binding = reading.Binding;
-        string text = _depth == 0 ? RenderChecked(form, userWords: false) : Render(form, userWords: false, strategy: 0);
-        bool shows = arrow && _depth == 0 && reading.Arrow == ArrowMode.Always
+        string text = (_depth == 0 ? RenderChecked(form, userWords: false).Text : null) ?? Render(form, userWords: false, strategy: 0);
+        // A never from a pack hides the arrow only on ReadOnly readings; only the user's own rows hide it on others (§4.5, D-078).
+        bool hidden = reading.Arrow == ArrowMode.Never && (reading.Source == CandidateSource.UserSpelling || binding.Safety == Safety.ReadOnly);
+        bool shows = arrow && _depth == 0 && !hidden
             && reading.Source is CandidateSource.UserSpelling or CandidateSource.PluginSpelling or CandidateSource.BuiltInSpelling or CandidateSource.Program;
-        string? arrowText = shows ? $"{typed} → {RenderChecked(form, userWords: true)}" : null;
+        string? arrowText = shows ? $"{typed} → {RenderChecked(form, userWords: true).Text ?? Render(form, userWords: true, strategy: 0)}" : null;
         return new Candidate(reading.Source, form, text, binding.Safety, binding.Runnable, [.. binding.Missing.Select(p => p.Name)],
             reading.Spelling, arrowText);
     }
@@ -245,9 +243,9 @@ internal sealed partial class Resolver
 
         Safety safety = binding.Safety;
         parts.Add(safety.ToString());
-        if (command.Reversible != Reversible.Never && safety != Safety.Destructive)
+        if (safety != Safety.ReadOnly)
         {
-            parts.Add("Undoable");
+            parts.Add(command.Reversible != Reversible.Never && safety != Safety.Destructive ? "Undoable" : "Can't be undone");
         }
 
         if (command.Safety != Safety.ReadOnly)
@@ -279,18 +277,21 @@ internal sealed partial class Resolver
                 return special;
         }
 
-        if (parameter.Values?.Shape is not ValueShape.Path)
+        if (parameter.Values?.Shape is not ValueShape.Path || _binder.Locate(value) is not { } path)
         {
             return value;
         }
 
-        string kind = _here.Paths.Probe(value) switch
+        // Home\src always shows where it is, also before it exists (D-078); %NAME% was expanded while binding, so the
+        // value is already the expanded one.
+        string kind = _here.Paths.Probe(path) switch
         {
             PathKind.Folder => "folder ",
             PathKind.File => "file ",
             _ => string.Empty,
         };
-        string full = WindowsPath.Resolve(_here.Folder, value);
-        return kind.Length > 0 && !string.Equals(full, value, StringComparison.OrdinalIgnoreCase) ? $"{kind}{value} ({full})" : kind + value;
+        bool located = !string.Equals(path, value, StringComparison.Ordinal);
+        string full = WindowsPath.Resolve(_here.Folder, path);
+        return (kind.Length > 0 || located) && !string.Equals(full, value, StringComparison.OrdinalIgnoreCase) ? $"{kind}{value} ({full})" : kind + value;
     }
 }

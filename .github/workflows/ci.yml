@@ -38,3 +38,41 @@ jobs:
         run: dotnet format xTerminal.slnx --verify-no-changes --no-restore
       - name: Spike S-08 (Avalonia headless smoke test)
         run: dotnet test spikes/S08-Avalonia/S08.Avalonia.Tests.csproj --configuration Release
+
+  # The release pipeline on every push (roadmap M0 exit criterion 4; architecture 10.8): a self-contained ReadyToRun
+  # publish, the per-user Inno Setup installer, and a silent install, start, upgrade and uninstall to a folder with
+  # spaces and non-ASCII characters. release.yml runs the same scripts for a tag.
+  installer:
+    needs: build-and-test
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      XT_VERSION: 0.0.0-ci.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Publish the app (self-contained, ReadyToRun)
+        run: ./build/publish.ps1 -Version $env:XT_VERSION
+      - name: Install Inno Setup 6
+        run: ./build/installer/install-inno-setup.ps1
+      - name: Build the installer
+        run: ./build/installer/build-installer.ps1 -Version $env:XT_VERSION
+      - name: Smoke test (install, start, upgrade, uninstall)
+        run: ./build/installer/smoke-test.ps1 -Installer "artifacts/installer/xTerminal-$env:XT_VERSION-win-x64-setup.exe" -Version $env:XT_VERSION -LogDir "$env:RUNNER_TEMP/installer-logs" -InstallRoot "$env:RUNNER_TEMP/install root"
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: xTerminal-installer-${{ github.run_number }}
+          path: artifacts/installer/
+          if-no-files-found: error
+          overwrite: true
+      - name: Upload the install logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-logs-${{ github.run_number }}
+          path: ${{ runner.temp }}/installer-logs/
+          if-no-files-found: warn
+          overwrite: true

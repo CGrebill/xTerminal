@@ -6,8 +6,8 @@ namespace XTerminal.Core.Tests.Language;
 // Adversarial review of the M0 language (step 3). Three groups:
 // - ReviewCases (Trait Review=Confirmed): a rule the spec states, broken by the implementation as
 //   reviewed. Each test fails today.
-// - ReviewCasesOpen (ReviewCasesOpen.cs, Trait Review=Open): fails today, but the expected behaviour
-//   is a design call for the owner (AGENTS.md: don't settle a design question in code).
+// - ReviewCasesOpen (ReviewCasesOpen.cs, Trait Review=Decided): the expected behaviour was a design
+//   call for the owner (AGENTS.md: don't settle a design question in code); D-078 decided each one.
 // - ReviewGuards (Trait Review=Guard): robustness guards that pass today.
 // Contexts come from the golden fixtures, changed per test (ReviewHost below).
 [Trait("Review", "Confirmed")]
@@ -28,7 +28,7 @@ public sealed class ReviewCases
         ParseContext context = ReviewHost.Context(entries: [entry]);
 
         Interpretation result = ReviewHost.Language.Interpret(line, context);
-        string canonical = ReviewHost.Language.ToCanonicalText(result.Top!.Form, context);
+        string canonical = ReviewHost.Language.ToCanonicalText(result.Top!.Form, context).Text!;
         Interpretation again = ReviewHost.Language.Interpret(canonical, context);
 
         Assert.False(ReviewHost.ResolvesSpecialWord(result), string.Join('\n', result.Strip));
@@ -193,8 +193,8 @@ public sealed class ReviewCases
     // ---- Paths (§3.3 Expansion in path values, AQ-61) ---------------------------------------------
 
     // "FilePath, FolderPath and PathPattern expand %VAR% and a leading ~ while binding ... stored forms
-    // keep the translated form (~\src → Home\src)." Nothing is expanded: `Navigate ~` is "No folder `~`
-    // here." (%VAR% can't be tested: ParseContext carries no environment.)
+    // keep the translated form (~\src → Home\src)." Nothing was expanded: `Navigate ~` was "No folder `~`
+    // here." ~\src and %VAR% (D-078 item 8) are in LanguageDecisionTests.cs.
     [Theory]
     [InlineData("Navigate ~")]
     [InlineData("List ~")]
@@ -232,25 +232,27 @@ public sealed class ReviewCases
         Interpretation result = ReviewHost.Language.Interpret(line, context);
         Assert.Equal(EnterAction.Run, result.Enter);
 
-        string rendered = ReviewHost.Language.ToCanonicalText(result.Top!.Form, context);
+        string? rendered = ReviewHost.Language.ToCanonicalText(result.Top!.Form, context).Text;
 
+        Assert.NotNull(rendered);
         Assert.Equal(result.Top.Form.ToJson(), ReviewHost.Language.Interpret(rendered, context).Top?.Form.ToJson());
         Assert.Equal(result.Top.Form.ToJson(), ReviewHost.Language.Interpret(result.Top.Text, context).Top?.Form.ToJson());
     }
 
-    // When no rendering round-trips, RenderChecked returns its last attempt anyway. For a files.find form
+    // When no rendering round-trips, RenderChecked returned its last attempt anyway. For a files.find form
     // whose pattern has a space (PathPattern declines quotes), that text is `Find my file*.cs`, which
-    // auto-runs the program find.exe. History recall and library entries render stored forms.
+    // auto-runs the program find.exe. History recall and library entries render stored forms. D-078: the
+    // result fails and says why, so the caller reports it.
     [Fact]
     public void Canonical_text_never_reparses_to_a_different_runnable_command()
     {
         ParseContext context = ReviewHost.Context();
         var form = new CommandForm("files.find", [new("Pattern", "my file*.cs")], []);
 
-        string rendered = ReviewHost.Language.ToCanonicalText(form, context);
-        Interpretation again = ReviewHost.Language.Interpret(rendered, context);
+        RenderResult rendered = ReviewHost.Language.ToCanonicalText(form, context);
 
-        Assert.False(again.Enter == EnterAction.Run && again.Top?.Form.Id != "files.find", $"'{rendered}' runs {again.Top?.Form.ToJson()}");
+        Assert.False(rendered.Succeeded, rendered.Text);
+        Assert.Contains("files.find", rendered.Problem, StringComparison.Ordinal);
     }
 }
 

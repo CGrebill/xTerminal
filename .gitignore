@@ -8,6 +8,9 @@ publish/
 # Test and benchmark output
 TestResults/
 BenchmarkDotNet.Artifacts/
+# BenchmarkDotNet's generated projects and raw artifacts; bench/results keeps only the summary files.
+.bdn/
+bench/results/raw/
 *.trx
 coverage*/
 

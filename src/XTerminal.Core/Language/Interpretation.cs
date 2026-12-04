@@ -80,19 +80,6 @@ public enum CandidateSource
     SearchIndex,
 }
 
-/// <summary>Severity of a language diagnostic.</summary>
-public enum Severity
-{
-    /// <summary>A note or hint.</summary>
-    Info,
-
-    /// <summary>Something that probably isn't what was meant.</summary>
-    Warning,
-
-    /// <summary>The line can't run as written.</summary>
-    Error,
-}
-
 /// <summary>A diagnostic attached to a span of the line.</summary>
 /// <param name="Code">A stable code: MissingArgument, NotFound, WrongKind, InvalidArguments, KindHint, CrossWordHint,
 /// ShellOperators, SingleQuotes, LiteralEnvSyntax, NoDescriptiveForm, FlagWithoutMeaning.</param>

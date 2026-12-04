@@ -10,10 +10,14 @@ namespace XTerminal.Core.Language;
 /// <param name="Quoted">True when the whole token was one quoted value.</param>
 internal sealed record Token(string Text, int Start, int End, bool Quoted)
 {
+    /// <summary>True when a quote took part in the token, also partly (<c>"U"p</c>): it is a literal value, never a
+    /// command word, kind, role, option, keyword, special word or operator (§4.1, D-078).</summary>
+    public bool Literal { get => Quoted || field; init; }
+
     public ValueToken Value => new(Text, Quoted);
 
-    /// <summary>True for an unquoted token equal to the word, case-insensitively.</summary>
-    public bool Is(string word) => !Quoted && string.Equals(Text, word, StringComparison.OrdinalIgnoreCase);
+    /// <summary>True for a token with no quotes equal to the word, case-insensitively.</summary>
+    public bool Is(string word) => !Literal && string.Equals(Text, word, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A literal copy of this token (as if it had been quoted), for captured spelling values.</summary>
     public Token AsLiteral() => this with { Quoted = true };
@@ -30,7 +34,8 @@ internal sealed record Line(string Text, IReadOnlyList<Token> Tokens)
 /// <c>""</c> inside quotes is a literal quote; no backslash escapes, so Windows paths stay literal.</summary>
 internal static class Tokenizer
 {
-    private static readonly HashSet<string> Operators = new(StringComparer.Ordinal) { "&&", "||", "|", ">", ">>", "<", "2>&1", "&", ";" };
+    // AQ-78's list, with the standalone redirects 1> and 2> (D-078).
+    private static readonly HashSet<string> Operators = new(StringComparer.Ordinal) { "&&", "||", "|", ">", ">>", "<", "1>", "2>", "2>&1", "&", ";" };
 
     public static Line Split(string text)
     {
@@ -77,14 +82,14 @@ internal static class Tokenizer
                 i++;
             }
 
-            tokens.Add(new Token(builder.ToString(), start, i, quoted && !unquoted));
+            tokens.Add(new Token(builder.ToString(), start, i, quoted && !unquoted) { Literal = quoted });
         }
 
         return new Line(text, tokens);
     }
 
     /// <summary>A shell operator standing alone and unquoted (AQ-78).</summary>
-    public static bool IsOperator(Token token) => !token.Quoted && IsOperator(token.Text);
+    public static bool IsOperator(Token token) => !token.Literal && IsOperator(token.Text);
 
     /// <summary>True when the text is one of the shell operators of AQ-78.</summary>
     public static bool IsOperator(string text) => Operators.Contains(text);

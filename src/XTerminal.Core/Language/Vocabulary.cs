@@ -23,6 +23,11 @@ public interface IVocabulary
     /// <summary>True when the token is a command word: a default word or a user's word, in any casing.</summary>
     /// <param name="token">The token.</param>
     bool IsCommandWord(string token);
+
+    /// <summary>Rows flagged while building, one line each: a user's word that an app update made another command's
+    /// default word. The default word wins and the user's row stays in the file. <c>Show diagnostics</c> lists them
+    /// until the Settings panel brings the notice channel (M1, D-078).</summary>
+    IReadOnlyList<string> Notices { get; }
 }
 
 /// <summary>The Vocabulary failed validation (XT0108, architecture §4.5).</summary>
@@ -85,10 +90,15 @@ internal sealed record SpellingRow(
     IReadOnlyDictionary<string, string> Accepted,
     CandidateSource Source,
     ArrowMode Arrow,
-    int Order);
+    int Order,
+    string Pack,
+    bool IgnoreCase);
 
 /// <summary>A word spelling: a head token that stands for a command word and all its readings (<c>Erase</c> → <c>Delete</c>).</summary>
-internal sealed record WordSpelling(string Spelling, string Word, CandidateSource Source, ArrowMode Arrow);
+internal sealed record WordSpelling(string Spelling, string Word, CandidateSource Source, ArrowMode Arrow, string Pack);
+
+/// <summary>A kind spelling under one command word (<c>log</c> under <c>Show</c> → <c>commits</c>) and the pack it came from.</summary>
+internal sealed record KindSpelling(string Kind, CandidateSource Source, string Pack);
 
 /// <summary>The one immutable Vocabulary snapshot (architecture §4.5). Built from the registry (built-in defaults),
 /// built-in and plugin spelling packs and the user's layer; <c>Build</c> runs the XT0108 checks.</summary>
@@ -105,8 +115,8 @@ public sealed class VocabularySnapshot : IVocabulary
     private readonly Dictionary<string, List<CommandDescriptor>> _byDefaultWord = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<CommandDescriptor>> _byUserWord = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _userWords = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, WordSpelling> _wordSpellings = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, Dictionary<string, string>> _kindSpellings = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<WordSpelling>> _wordSpellings = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Dictionary<string, List<KindSpelling>>> _kindSpellings = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _kindByUserName = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _userKindNames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _optionByUserName = new(StringComparer.OrdinalIgnoreCase);
@@ -116,6 +126,7 @@ public sealed class VocabularySnapshot : IVocabulary
     private readonly Dictionary<string, string> _searchOnly = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<SpellingRow> _spellings = [];
     private readonly List<string> _problems = [];
+    private readonly List<string> _notices = [];
 
     private VocabularySnapshot(CommandRegistry registry)
     {
@@ -211,12 +222,16 @@ public sealed class VocabularySnapshot : IVocabulary
     /// <inheritdoc/>
     public bool IsCommandWord(string token) => FindCommandWord(token) is not null;
 
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Notices => _notices;
+
     internal IReadOnlyList<CommandDescriptor>? FindCommandWord(string token) =>
         _byDefaultWord.GetValueOrDefault(token) ?? _byUserWord.GetValueOrDefault(token);
 
     internal IReadOnlyList<CommandDescriptor> ReadingsOf(string defaultWord) => _byDefaultWord.GetValueOrDefault(defaultWord) ?? [];
 
-    internal WordSpelling? FindWordSpelling(string token) => _wordSpellings.GetValueOrDefault(token);
+    /// <summary>The word spellings of a head token: one, or several when plugin packs disagree (D-078); null when none.</summary>
+    internal IReadOnlyList<WordSpelling>? FindWordSpelling(string token) => _wordSpellings.GetValueOrDefault(token);
 
     internal string? FindSearchOnly(string token) => _searchOnly.GetValueOrDefault(token);
 
@@ -231,9 +246,30 @@ public sealed class VocabularySnapshot : IVocabulary
     internal string RoleWord(Role role, bool userWords) =>
         userWords && _userRoleNames.TryGetValue(role, out string? name) ? name : DefaultRoles.First(r => r.Role == role).Word;
 
-    /// <summary>The kind a token names among a word's readings: the default kind, the user's kind word, a kind
-    /// spelling or the other number (§4.1), or null.</summary>
-    internal string? FindKind(IReadOnlyList<CommandDescriptor> readings, string token)
+    /// <summary>The kinds a token names among a word's readings: the default kind, the user's kind word, a kind
+    /// spelling or the other number (§4.1). One, or several when plugin packs spell the token as different kinds
+    /// (D-078); empty when none.</summary>
+    internal IReadOnlyList<string> FindKinds(IReadOnlyList<CommandDescriptor> readings, string token)
+    {
+        var kinds = readings.Select(r => r.Kind).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (FindOneKind(readings, token) is not { } kind)
+        {
+            return [];
+        }
+
+        bool named = kinds.Contains(token) || (_kindByUserName.TryGetValue(token, out string? user) && kinds.Contains(user));
+        if (!named
+            && _kindSpellings.TryGetValue(readings[0].Word, out Dictionary<string, List<KindSpelling>>? spellings)
+            && spellings.TryGetValue(token, out List<KindSpelling>? spelled) && spelled.Count > 1)
+        {
+            return [.. spelled.Select(s => s.Kind).Where(kinds.Contains).Select(k => kinds.First(c => string.Equals(c, k, StringComparison.OrdinalIgnoreCase)))];
+        }
+
+        return [kind];
+    }
+
+    /// <summary>The first kind a token names, in the order of <see cref="FindKinds"/>, or null.</summary>
+    private string? FindOneKind(IReadOnlyList<CommandDescriptor> readings, string token)
     {
         var kinds = readings.Select(r => r.Kind).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (kinds.Count == 0)
@@ -251,10 +287,11 @@ public sealed class VocabularySnapshot : IVocabulary
             return kinds.First(k => string.Equals(k, kind, StringComparison.OrdinalIgnoreCase));
         }
 
-        if (_kindSpellings.TryGetValue(readings[0].Word, out Dictionary<string, string>? spellings)
-            && spellings.TryGetValue(token, out kind) && kinds.Contains(kind))
+        if (_kindSpellings.TryGetValue(readings[0].Word, out Dictionary<string, List<KindSpelling>>? spellings)
+            && spellings.TryGetValue(token, out List<KindSpelling>? spelled)
+            && spelled.Select(s => s.Kind).FirstOrDefault(kinds.Contains) is { } spelledKind)
         {
-            return kinds.First(k => string.Equals(k, kind, StringComparison.OrdinalIgnoreCase));
+            return kinds.First(k => string.Equals(k, spelledKind, StringComparison.OrdinalIgnoreCase));
         }
 
         foreach (string candidate in kinds)
@@ -558,20 +595,20 @@ public sealed class VocabularySnapshot : IVocabulary
         {
             if (ReadString(target, $"{name}: words.{word}") is { } targetWord)
             {
-                _wordSpellings.TryAdd(word, new WordSpelling(word, targetWord, source, arrow));
+                AddWordSpelling(new WordSpelling(word, targetWord, source, arrow, name));
             }
         }
 
         foreach ((string word, JsonNode? kinds) in ReadObject(pack["kinds"], $"{name}: kinds") ?? [])
         {
-            Dictionary<string, string> spellings = _kindSpellings.TryGetValue(word, out Dictionary<string, string>? existing)
+            Dictionary<string, List<KindSpelling>> spellings = _kindSpellings.TryGetValue(word, out Dictionary<string, List<KindSpelling>>? existing)
                 ? existing
-                : _kindSpellings[word] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                : _kindSpellings[word] = new Dictionary<string, List<KindSpelling>>(StringComparer.OrdinalIgnoreCase);
             foreach ((string spelling, JsonNode? kind) in ReadObject(kinds, $"{name}: kinds.{word}") ?? [])
             {
                 if (ReadString(kind, $"{name}: kinds.{word}.{spelling}") is { } kindWord)
                 {
-                    spellings.TryAdd(spelling, kindWord);
+                    AddKindSpelling(spellings, spelling, new KindSpelling(kindWord, source, name));
                 }
             }
         }
@@ -588,7 +625,16 @@ public sealed class VocabularySnapshot : IVocabulary
         {
             if (ReadObject(node, $"{name}: spellings[]") is { } row)
             {
-                AddRow(row, ReadString(row["id"], $"{name}: id"), source, ReadArrow(row["arrow"], $"{name}: arrow") ?? arrow, name);
+                // A pack-level never is valid; it hides the arrow only on ReadOnly readings (D-078, see Resolver.ToCandidate).
+                // A row of a pack may not ask for it on a command that changes things: only the user's own rows may (§4.5).
+                string? id = ReadString(row["id"], $"{name}: id");
+                ArrowMode? own = ReadArrow(row["arrow"], $"{name}: arrow");
+                if (own == ArrowMode.Never && id is not null && Registry.Find(id) is { Safety: not Safety.ReadOnly })
+                {
+                    _problems.Add($"{name}: spelling '{row["match"]}': only the user's own spellings may hide the arrow of a command that changes things.");
+                }
+
+                AddRow(row, id, source, own ?? arrow, name);
             }
         }
     }
@@ -621,7 +667,7 @@ public sealed class VocabularySnapshot : IVocabulary
 
             if (ReadString(target, $"words.{word}") is { } targetWord)
             {
-                _wordSpellings[word] = new WordSpelling(word, targetWord, CandidateSource.UserSpelling, ArrowMode.Always);
+                _wordSpellings[word] = [new WordSpelling(word, targetWord, CandidateSource.UserSpelling, ArrowMode.Always, "user")];
             }
         }
     }
@@ -644,22 +690,65 @@ public sealed class VocabularySnapshot : IVocabulary
             return;
         }
 
+        // A capture-only head would match every line (D-078); a literal prefix such as $env:{Assignment} is a word.
+        if (pattern[0] is { Capture: not null, Prefix: null })
+        {
+            _problems.Add($"{pack}: spelling '{match}' must start with a literal word.");
+            return;
+        }
+
+        // Flags match exactly unless the row says otherwise (Windows tools such as dir /S, D-078).
+        bool ignoreCase = ReadBool(row["ignoreCase"], $"{pack}: ignoreCase") == true;
+        StringComparer flagCase = ignoreCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         _spellings.Add(new SpellingRow(
             match,
             pattern,
             id,
             ReadString(row["teach"], $"{pack}: teach"),
             [.. ReadObject(row["args"], $"{pack}: args") ?? []],
-            Alternatives(row["flags"], $"{pack}: flags"),
-            Alternatives(row["accepted"], $"{pack}: accepted"),
+            Alternatives(row["flags"], $"{pack}: flags", flagCase),
+            Alternatives(row["accepted"], $"{pack}: accepted", flagCase),
             source,
             arrow,
-            _spellings.Count));
+            _spellings.Count,
+            pack,
+            ignoreCase));
     }
 
-    private Dictionary<string, string> Alternatives(JsonNode? node, string where)
+    /// <summary>The first layer to spell a word keeps it (plugin packs load before built-in ones). When two plugin packs
+    /// lead the same spelling to different command words, both stay and the chooser opens: nothing depends on load
+    /// order (D-078).</summary>
+    private void AddWordSpelling(WordSpelling spelling)
     {
-        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (!_wordSpellings.TryGetValue(spelling.Spelling, out List<WordSpelling>? existing))
+        {
+            _wordSpellings[spelling.Spelling] = [spelling];
+        }
+        else if (spelling.Source == CandidateSource.PluginSpelling && existing.All(s => s.Source == CandidateSource.PluginSpelling
+            && s.Pack != spelling.Pack && !string.Equals(s.Word, spelling.Word, StringComparison.OrdinalIgnoreCase)))
+        {
+            existing.Add(spelling);
+        }
+    }
+
+    /// <summary>As <see cref="AddWordSpelling"/>, for kind spellings: the first layer keeps a spelling, and two plugin
+    /// packs that spell it as different kinds both stay, so the chooser opens (D-078).</summary>
+    private static void AddKindSpelling(Dictionary<string, List<KindSpelling>> spellings, string spelling, KindSpelling kind)
+    {
+        if (!spellings.TryGetValue(spelling, out List<KindSpelling>? existing))
+        {
+            spellings[spelling] = [kind];
+        }
+        else if (kind.Source == CandidateSource.PluginSpelling && existing.All(k => k.Source == CandidateSource.PluginSpelling
+            && k.Pack != kind.Pack && !string.Equals(k.Kind, kind.Kind, StringComparison.OrdinalIgnoreCase)))
+        {
+            existing.Add(kind);
+        }
+    }
+
+    private Dictionary<string, string> Alternatives(JsonNode? node, string where, StringComparer comparer)
+    {
+        var map = new Dictionary<string, string>(comparer);
         foreach ((string keys, JsonNode? value) in ReadObject(node, where) ?? [])
         {
             if (ReadString(value, $"{where}.{keys}") is not { } text)
@@ -680,12 +769,13 @@ public sealed class VocabularySnapshot : IVocabulary
     /// and never raise safety to Destructive.</summary>
     private void Validate()
     {
+        FlagUserWordsTakenByDefaults();
         foreach (SpellingRow row in _spellings)
         {
             ValidateRow(row);
         }
 
-        foreach (WordSpelling spelling in _wordSpellings.Values)
+        foreach (WordSpelling spelling in _wordSpellings.Values.SelectMany(list => list))
         {
             if (FindCommandWord(spelling.Spelling) is not null)
             {
@@ -698,20 +788,33 @@ public sealed class VocabularySnapshot : IVocabulary
             }
         }
 
-        foreach ((string word, List<CommandDescriptor> group) in _byUserWord)
-        {
-            if (_byDefaultWord.TryGetValue(word, out List<CommandDescriptor>? defaults) && defaults.Except(group).Any())
-            {
-                _problems.Add($"'{word}' is already the default word of another command.");
-            }
-        }
-
         foreach ((string word, List<CommandDescriptor> group) in CommandWords)
         {
             ValidateDispatch(word, group);
         }
 
         ValidateUserNames();
+    }
+
+    /// <summary>A user's word that is another command's default word: an app update added it, or the file was edited by
+    /// hand; Build can't tell which. The default word wins, the user's word is dropped from this snapshot so its
+    /// commands keep their default words, and the row is flagged in <see cref="Notices"/> (§4.5, D-078).</summary>
+    private void FlagUserWordsTakenByDefaults()
+    {
+        foreach ((string word, List<CommandDescriptor> group) in _byUserWord.ToList())
+        {
+            if (_byDefaultWord.TryGetValue(word, out List<CommandDescriptor>? defaults) && defaults.Except(group).Any())
+            {
+                _byUserWord.Remove(word);
+                foreach (CommandDescriptor command in group)
+                {
+                    _userWords.Remove(command.Id);
+                }
+
+                _notices.Add($"Your word '{word}' for {string.Join(", ", group.Select(c => c.Id))} is now the default word of "
+                    + $"{string.Join(", ", defaults.Except(group).Select(c => c.Id))}. The default word wins; choose another word.");
+            }
+        }
     }
 
     /// <summary>Kind, option and role words don't collide (§4.5, XT0104): a user's kind, option or role word may not be
@@ -792,11 +895,6 @@ public sealed class VocabularySnapshot : IVocabulary
         if (row.Pattern.Count == 1 && row.Pattern[0].Literals.FirstOrDefault(l => FindCommandWord(l) is not null) is { } word)
         {
             _problems.Add($"Spelling '{row.Match}': a single-token spelling can't be the command word '{word}' (C2).");
-        }
-
-        if (row.Arrow == ArrowMode.Never && row.Source != CandidateSource.UserSpelling && target.Safety != Safety.ReadOnly)
-        {
-            _problems.Add($"Spelling '{row.Match}': only the user's own spellings may hide the arrow of a command that changes things.");
         }
 
         List<string> values = [.. row.Pattern.Select(p => p.Capture).OfType<string>().Concat(row.Args.Select(a => a.Key))];

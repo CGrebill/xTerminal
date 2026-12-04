@@ -94,7 +94,7 @@ unparsed      = anything with no runnable candidate → chooser from the search 
 | Word | Meaning |
 | --- | --- |
 | `Here` | The session's current folder |
-| `Last` | The items of the most recent block in this session whose state counts as **completed** (5.2) and that produced items. Live-view refreshes never count. Bound to that block's id, so later blocks can't change it. The strip names it: "Last = #12, 34 files". |
+| `Last` | The items of the most recent block in this session whose state counts as **completed** (5.2) and that produced items. Live-view refreshes never count. Bound to that block's id, so later blocks can't change it. The strip names it: `Last (#12, 14 files)`, the form of 4.8 (D-078). |
 | `Selection` | The selected items in the last-focused result view: a block in this Console or a live panel (Files, Git) bound to it |
 | `Clipboard` | Typed items if the clipboard holds xTerminal's private format (6.1), else its file list, else its text. Approval needed for non-user invokers (3.8). |
 | `Home`, `Desktop`, `Downloads` | Known folders via `IKnownFolders` |
@@ -207,7 +207,7 @@ public interface ICommandLanguage
     ParseResult Parse(string text, ParseContext ctx);                        // synchronous, < 2 ms
     BindResult Bind(ParseCandidate candidate, ParseContext ctx);            // → BoundCommand or diagnostics
     ValueTask<CompletionList> CompleteAsync(string text, int caret, ParseContext ctx, CancellationToken ct);
-    string ToCanonicalText(CommandForm form, ParseContext ctx);             // user's words; round-trips (4.10)
+    RenderResult ToCanonicalText(CommandForm form, ParseContext ctx);       // user's words; round-trips or fails (4.10, D-078)
 }
 ```
 
@@ -450,7 +450,8 @@ The classifier runs on every keystroke from `ParseResult.Tokens`; there is no re
 
 ### 4.8 The interpretation strip
 
-Status: Accepted (AQ-08, D-067); the reading names and default words beside renamed ones Accepted (D-075).
+Status: Accepted (AQ-08, D-067); the reading names and default words beside renamed ones Accepted (D-075);
+the reversibility words Accepted (D-078).
 
 A one-to-three-line area under the input, updated on every keystroke. It never runs anything.
 
@@ -461,8 +462,9 @@ A one-to-three-line area under the input, updated on every keystroke. It never r
 ```
 
 It names the reading in the user's words (`▸ Delete · folder bin (C:\src\app\bin) · Modifies ·
-Undoable · Preview`, `▸ Delete branch · feature · Modifies`) with each bound value resolved
-(`Here (C:\src\app)`, `Last (#12, 14 files)`), safety, undo and preview availability, the
+Undoable · Preview`, `▸ Delete branch · feature · Modifies · Undoable · Preview`) with each bound value resolved
+(`Here (C:\src\app)`, `Last (#12, 14 files)`), safety, reversibility for commands that change things
+(`Undoable` or `Can't be undone`, D-078), preview availability, the
 elevation shield, binding diagnostics at the token, kind hints and cross-word hints (4.1), the
 teaching line for spellings, the argv chips of a `Run` tail, the runner-up (`folder build here:
 Navigate build`, C10), and the hint "start the line with `?` to ask the assistant" when nothing
@@ -499,7 +501,8 @@ Saved things store ids, not words (D-072). There are two **id forms** (C3):
 
 Text is **rendered** from an id form in the user's current words whenever it's shown. Rendering
 must round-trip: `ToCanonicalText` checks that `Parse(render)` yields the same form, and otherwise
-adds the kind word, quotes the value or uses `.\`. Fills for the AI's `?` and approval cards
+adds the kind word, quotes the value or uses `.\`. When no text parses back, the result fails and the
+caller reports it; nothing is stored as text that reads differently (D-078). Fills for the AI's `?` and approval cards
 always keep explicit kind words. Status: Decided (D-072: saved things store ids); the forms below
 Accepted (D-075).
 

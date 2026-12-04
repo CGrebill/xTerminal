@@ -3,20 +3,14 @@ using XTerminal.Core.Language;
 
 namespace XTerminal.Core.Tests.Language;
 
-// Review cases that fail today but whose expected behaviour is a design call for the owner (AGENTS.md:
-// don't settle a design question in code). Each states the direction the reviewer would expect and why
-// the spec doesn't fix it. See ReviewCases.cs for the groups.
-[Trait("Review", "Open")]
+// Review cases whose expected behaviour was a design call for the owner (AGENTS.md: don't settle a design question
+// in code). They were skipped with the question as the skip reason; D-078 answered them, and each now asserts that
+// answer. The item of D-078 is named above each case. See ReviewCases.cs for the groups.
+[Trait("Review", "Decided")]
 public sealed class ReviewCasesOpen
 {
-    // Step 4 skips each open case with the question for the owner, so the suite stays green. Many_keywords_stay_fast
-    // was a plain defect (quadratic rebinding) and is fixed, so it runs.
-    internal const string Owner = "Owner decision: ";
-
-    // §4.5 says two plugins declaring the same *word or kind* both stay typable and the chooser opens,
-    // "nothing is resolved by load order". For two plugin *spellings* (patterns or word spellings) the
-    // first pack loaded wins and runs. The sentence covers command words and kinds, not spellings.
-    [Fact(Skip = Owner + "do two plugin spellings with the same pattern open the chooser, like words and kinds?")]
+    // D-078 item 1: two plugin packs that define the same spelling open the chooser. Nothing depends on load order.
+    [Fact]
     public void Two_plugin_packs_with_the_same_spelling_open_the_chooser()
     {
         const string first = """{ "pack": "plugin.a", "spellings": [ { "match": "zz", "id": "system.show-usage" } ] }""";
@@ -26,9 +20,12 @@ public sealed class ReviewCasesOpen
         Interpretation result = ReviewHost.Language.Interpret("zz", context);
 
         Assert.Equal(EnterAction.Chooser, result.Enter);
+        Assert.Contains(result.Choices, c => c.Form.Id == "system.show-usage");
+        Assert.Contains(result.Choices, c => c.Form.Id == "core.show-history");
     }
 
-    [Fact(Skip = Owner + "do two plugin word spellings with the same head open the chooser?")]
+    // D-078 item 1, for word spellings.
+    [Fact]
     public void Two_plugin_packs_with_the_same_word_spelling_open_the_chooser()
     {
         const string first = """{ "pack": "plugin.a", "words": { "Zap": "Status" } }""";
@@ -37,83 +34,90 @@ public sealed class ReviewCasesOpen
 
         Interpretation result = ReviewHost.Language.Interpret("Zap", context);
 
-        Assert.NotEqual(EnterAction.Run, result.Enter);
+        Assert.Equal(EnterAction.Chooser, result.Enter);
+        Assert.Contains(result.Choices, c => c.Form.Id == "git.status");
+        Assert.Contains(result.Choices, c => c.Form.Id == "console.clear");
     }
 
-    // §4.1 `Run` arguments: pasted `git commit -m "fix \"x\""` behaves as elsewhere and quoted operators
-    // pass through. Argv reads `fix "a && b"` as one argument, so the reviewer expects a run; but the
-    // tokenizer (no backslash escapes) is what §4.1 Quoting specifies for the rest of the language.
-    [Fact(Skip = Owner + "which quoting rule decides operators in a Run tail? Today the line opens the chooser with no parts.")]
-    public void Escaped_quote_around_an_operator_in_a_Run_tail_runs_as_one_argument()
+    // D-078 item 2: an operator inside an escaped quote in a Run tail still opens the chooser, with no parts. Safe
+    // beats clever: the language's quotes and the argv rules disagree about this line.
+    [Fact]
+    public void Escaped_quote_around_an_operator_in_a_Run_tail_opens_the_chooser_with_no_parts()
     {
         Interpretation result = ReviewHost.Interpret("Run git commit -m \"fix \\\"a && b\\\"\"");
 
-        Assert.Equal(EnterAction.Run, result.Enter);
-        Assert.Equal(["commit", "-m", "fix \"a && b\""], (IEnumerable<string>)result.Top!.Form.Get("Arguments")!);
+        Assert.Equal(EnterAction.Chooser, result.Enter);
+        Assert.Equal(ChooserReason.ShellOperators, result.ChooserReason);
+        Assert.Empty(result.Choices);
     }
 
-    // AQ-78 lists `2>&1`; a standalone `2>` or `1>` is the same redirect and reaches argv silently. The
-    // spec's operator list is literal.
-    [Theory(Skip = Owner + "add 1> and 2> to AQ-78's operator list?")]
+    // D-078 item 3: 1> and 2> join AQ-78's operator list.
+    [Theory]
     [InlineData("Run dotnet build 2> err.txt")]
     [InlineData("Run dotnet build 1> out.txt")]
     public void Standalone_numbered_redirect_is_flagged(string line)
     {
         Interpretation result = ReviewHost.Interpret(line);
 
-        Assert.NotEqual(EnterAction.Run, result.Enter);
+        Assert.Equal(EnterAction.Chooser, result.Enter);
+        Assert.Equal(ChooserReason.ShellOperators, result.ChooserReason);
     }
 
-    // A reference to a block that isn't in the Console binds and runs (`Undo #999`, `Run #999`). IBlockCache
-    // is a sync cache (§3.3 Validation), but §4.2 says existence is never consulted for a single-reading
-    // command and no parameter declares [MustExist].
-    [Theory(Skip = Owner + "§4.2 says single-reading commands never consult existence; should BlockRef declare [MustExist]?")]
+    // D-078 item 4: block references must exist. `Undo #999` is a diagnostic, not a run.
+    [Theory]
     [InlineData("Undo #999")]
     [InlineData("Run #999")]
+    [InlineData("Undo Logs#999")]
+    [InlineData("Undo #12-#999")]
     public void Reference_to_a_missing_block_does_not_run(string line)
     {
         Interpretation result = ReviewHost.Interpret(line);
 
         Assert.NotEqual(EnterAction.Run, result.Enter);
+        Assert.Contains(result.Diagnostics, d => d.Code == "NotFound" && d.Message == "There is no block #999.");
     }
 
-    // §4.5: "imported, pack and plugin spellings keep the arrow". A user setting a pack's arrow to never
-    // could hide it only where allowed; instead every non-ReadOnly row fails XT0108 and the whole
-    // Vocabulary refuses to build. Refusing the setting may be the intent; failing everything isn't.
-    [Fact(Skip = Owner + "is a user's pack-level arrow: never refused, ignored for non-ReadOnly rows, or allowed?")]
+    // D-078 item 5: a pack-level "arrow": "never" is valid. Pack spellings keep the arrow on rows that change things
+    // (§4.5), and lose it on ReadOnly rows.
+    [Fact]
     public void Pack_arrow_set_to_never_keeps_the_arrow_on_rows_that_change_things()
     {
         ParseContext context = ReviewHost.Context() with { Vocabulary = ReviewHost.Build("""{ "version": 1, "packs": { "teaching.shell": { "arrow": "never" } } }""") };
 
-        Interpretation result = ReviewHost.Language.Interpret("rm bin", context);
+        Interpretation changes = ReviewHost.Language.Interpret("rm bin", context);
+        Interpretation reads = ReviewHost.Language.Interpret("ls", context);
 
-        Assert.NotNull(result.Top?.Arrow);
+        Assert.NotNull(changes.Top?.Arrow);
+        Assert.Equal("files.list", reads.Top?.Form.Id);
+        Assert.Null(reads.Top?.Arrow);
     }
 
-    // §4.5 Clashes between sources: "If an update adds a built-in word equal to a user word ... the other
-    // row is flagged: it gets a notice and stays reachable". Build can't tell an update from a rename and
-    // throws, so after such an update the whole Vocabulary fails to load. The M0 API has no notice channel.
-    [Fact(Skip = Owner + "flagging needs a notice channel and a way to tell an update from a rename; M1 Vocabulary work.")]
+    // D-078 item 6: when an update adds a default word equal to a user's word, the row is flagged and the default
+    // word wins. Until the Settings panel brings the notice channel (M1), the flag is in IVocabulary.Notices, which
+    // `Show diagnostics` reports.
+    [Fact]
     public void Update_that_adds_a_users_word_flags_the_row_instead_of_failing()
     {
         IVocabulary vocabulary = ReviewHost.Build("""{ "version": 1, "commands": { "git.status": { "name": "Restore" } } }""");
+        ParseContext context = ReviewHost.Context() with { Vocabulary = vocabulary };
 
-        Interpretation result = ReviewHost.Language.Interpret("Restore", ReviewHost.Context() with { Vocabulary = vocabulary });
+        Interpretation result = ReviewHost.Language.Interpret("Restore", context);
 
         Assert.Equal("project.restore", result.Top?.Form.Id);
+        Assert.Equal("git.status", ReviewHost.Language.Interpret("Status", context).Top?.Form.Id);
+        Assert.Equal("Status", vocabulary.WordFor("git.status"));
+        Assert.Contains(vocabulary.Notices, n => n.Contains("'Restore'", StringComparison.Ordinal) && n.Contains("git.status", StringComparison.Ordinal));
     }
 
-    // A capture-only head (`{Targets}`) matches every line. As a user or plugin spelling it outranks
-    // "existing path", so typing the folder name `bin` deletes it. §4.5 refuses reserved tokens but doesn't
-    // say a pattern's head must be a literal word.
-    [Fact(Skip = Owner + "must a spelling pattern start with a literal word?")]
+    // D-078 item 7: a spelling pattern must start with a literal word. A capture-only head is a validation error.
+    [Fact]
     public void Spelling_whose_head_is_a_capture_is_refused()
     {
         Assert.Throws<VocabularyException>(() => ReviewHost.Build("""{ "version": 1, "commands": { "files.delete": { "spellings": [ { "match": "{Targets}" } ] } } }"""));
     }
 
-    // Keyword collisions rebind the whole line once per keyword token: `Navigate Up` × 2000 takes ~1.5 s
-    // (quadratic). No budget is set for pasted lines; §4.3's 2 ms is per keystroke.
+    // Keyword collisions rebind the whole line once per keyword token: `Navigate Up` × 2000 took ~1.5 s
+    // (quadratic). It was a plain defect, fixed in step 4, so it was never an owner decision.
     [Fact]
     public void Many_keywords_stay_fast()
     {

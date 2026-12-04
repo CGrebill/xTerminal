@@ -12,10 +12,21 @@ public interface ICommandLanguage
     Interpretation Interpret(string text, ParseContext context);
 
     /// <summary>Renders an id form as text in the user's words. The text parses back to the same form (§4.10):
-    /// when the plain rendering doesn't, the kind word is added, values are quoted or <c>.\</c> is used.</summary>
+    /// when the plain rendering doesn't, the kind word is added, values are quoted or <c>.\</c> is used. When no text
+    /// parses back, the result fails, and the caller reports it (D-078).</summary>
     /// <param name="form">The unbound id form.</param>
     /// <param name="context">The registry, Vocabulary and Here snapshots.</param>
-    string ToCanonicalText(CommandForm form, ParseContext context);
+    RenderResult ToCanonicalText(CommandForm form, ParseContext context);
+}
+
+/// <summary>An id form rendered as text (§4.10, D-078): the text that parses back to the form, or why there is none.</summary>
+/// <param name="Text">The text, or null when no text parses back to the form.</param>
+/// <param name="Problem">Why rendering failed, or null.</param>
+public sealed record RenderResult(string? Text, string? Problem)
+{
+    /// <summary>True when <see cref="Text"/> parses back to the form.</summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(Text))]
+    public bool Succeeded => Text is not null;
 }
 
 /// <summary>What a line is interpreted against (architecture §4.3): frozen snapshots, so a line always reads
@@ -23,7 +34,12 @@ public interface ICommandLanguage
 /// <param name="Registry">The commands.</param>
 /// <param name="Vocabulary">The Vocabulary snapshot (§4.5).</param>
 /// <param name="Here">The session's Here and its existence caches.</param>
-public sealed record ParseContext(CommandRegistry Registry, IVocabulary Vocabulary, HereSnapshot Here);
+public sealed record ParseContext(CommandRegistry Registry, IVocabulary Vocabulary, HereSnapshot Here)
+{
+    /// <summary>The session's environment variables, read to expand <c>%NAME%</c> in path values (§3.3, AQ-61, D-078).
+    /// Names compare case-insensitively, as on Windows. Empty unless given.</summary>
+    public IReadOnlyDictionary<string, string> Environment { get; init; } = System.Collections.ObjectModel.ReadOnlyDictionary<string, string>.Empty;
+}
 
 /// <summary>Here and the caches the language reads (architecture §4.2 Existence). All reads are synchronous
 /// cache lookups, so interpreting a line never waits.</summary>

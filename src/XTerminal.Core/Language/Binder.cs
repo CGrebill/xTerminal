@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using XTerminal.Extensibility;
 
 namespace XTerminal.Core.Language;
@@ -93,7 +95,7 @@ internal sealed class Binding(CommandDescriptor command)
 
 /// <summary>Binds tokens to one command (architecture §4.2): role-marked values, then option words and keywords,
 /// then positional values in order, by type. It reads only the caches, so it stays synchronous.</summary>
-internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
+internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, IReadOnlyDictionary<string, string> environment)
 {
     private static readonly string[] ProjectExtensions = [".csproj", ".fsproj", ".vbproj", ".proj", ".sln", ".slnx"];
 
@@ -146,9 +148,14 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
 
         if (type == typeof(ProjectPath))
         {
-            return here.Paths.Probe(value) switch
+            if (Locate(value) is not { } path)
             {
-                PathKind.Folder => here.Paths.HoldsProject(value) ? Existence.Yes : Existence.No,
+                return Existence.Unknown;
+            }
+
+            return here.Paths.Probe(path) switch
+            {
+                PathKind.Folder => here.Paths.HoldsProject(path) ? Existence.Yes : Existence.No,
                 PathKind.File => IsProjectFile(value) ? Existence.Yes : Existence.No,
                 PathKind.Unknown => Existence.Unknown,
                 _ => Existence.No,
@@ -157,7 +164,12 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
 
         if (type == typeof(FilePath) || type == typeof(FolderPath) || type == typeof(FileOrFolder) || type == typeof(FileLocation))
         {
-            return here.Paths.Probe(StripLine(value)) switch
+            if (Locate(StripLine(value)) is not { } path)
+            {
+                return Existence.Unknown;
+            }
+
+            return here.Paths.Probe(path) switch
             {
                 PathKind.File or PathKind.Folder => Existence.Yes,
                 PathKind.Unknown => Existence.Unknown,
@@ -211,25 +223,94 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
     /// <summary>True for parameters whose values may be special words (<c>Here</c>, <c>Last</c>, <c>Home</c>): paths and locations.</summary>
     internal static bool TakesSpecialWords(ParameterDescriptor parameter) => parameter.Values?.Shape is ValueShape.Path or ValueShape.Location;
 
-    /// <summary>Offers a token to the parameter's value type after the binder's input translations (§4.1, §4.10, AQ-61):
-    /// a quoted special word in a path is a literal relative path (<c>"Last"</c> → <c>.\Last</c>, so the stored form
-    /// round-trips), and a bare <c>~</c> is <c>Home</c>.</summary>
-    internal static object? Parse(ParameterDescriptor parameter, Token token)
+    /// <summary>Offers a token to the parameter's value type after the binder's input translations (§3.3, §4.1, §4.10,
+    /// AQ-61, D-078). In unquoted path values: <c>%NAME%</c> expands from the session's environment, and <c>~</c> and
+    /// <c>~\src</c> are <c>Home</c> and <c>Home\src</c>. A token that a quote took part in is a literal value (§4.1):
+    /// nothing expands, and a special word, or a path that starts with one, is a relative path (<c>"Last"</c> →
+    /// <c>.\Last</c>), so the stored form round-trips.</summary>
+    internal object? Parse(ParameterDescriptor parameter, Token token)
     {
         if (TakesSpecialWords(parameter))
         {
-            if (token.Quoted && SpecialWords.Find(token.Text) is not null)
+            string text = token.Text;
+            if (token.Literal)
             {
-                token = token with { Text = @".\" + token.Text };
+                text = StartsWithSpecialWord(text) ? @".\" + text : text;
             }
-            else if (!token.Quoted && token.Text == "~")
+            else
             {
-                token = token with { Text = "Home" };
+                text = text == "~" ? "Home" : text.StartsWith(@"~\", StringComparison.Ordinal) || text.StartsWith("~/", StringComparison.Ordinal)
+                    ? @"Home\" + Expand(text[2..])
+                    : Expand(text);
             }
+
+            token = token with { Text = text };
         }
 
         return parameter.Values!.Parse(token.Value);
     }
+
+    /// <summary>What the caches probe for a path value: <c>Home\src</c> and <c>Here\src</c> resolve against those folders
+    /// (D-078). Null for a path under another special word, whose folder only the run knows; other paths go as written.</summary>
+    internal string? Locate(string value)
+    {
+        int separator = value.AsSpan().IndexOfAny('\\', '/');
+        string? special = SpecialWords.Find(separator < 0 ? value : value[..separator]);
+        return special switch
+        {
+            null => value,
+            "Home" => WindowsPath.Resolve(here.Home, separator < 0 ? "." : value[(separator + 1)..]),
+            "Here" => WindowsPath.Resolve(here.Folder, separator < 0 ? "." : value[(separator + 1)..]),
+            _ => null,
+        };
+    }
+
+    private static bool StartsWithSpecialWord(string text)
+    {
+        int separator = text.AsSpan().IndexOfAny('\\', '/');
+        return SpecialWords.Find(separator < 0 ? text : text[..separator]) is not null;
+    }
+
+    /// <summary>Expands <c>%NAME%</c> from the session's environment, as cmd does. An unknown name stays as written.</summary>
+    private string Expand(string text)
+    {
+        if (!text.Contains('%', StringComparison.Ordinal))
+        {
+            return text;
+        }
+
+        var builder = new StringBuilder();
+        int i = 0;
+        while (i < text.Length)
+        {
+            int open = text.IndexOf('%', i);
+            int close = open < 0 ? -1 : text.IndexOf('%', open + 1);
+            if (close < 0)
+            {
+                builder.Append(text, i, text.Length - i);
+                break;
+            }
+
+            if (Variable(text[(open + 1)..close]) is { } value)
+            {
+                builder.Append(text, i, open - i).Append(value);
+                i = close + 1;
+            }
+            else
+            {
+                // Not a variable: keep the text, and let the second % open the next name.
+                builder.Append(text, i, close - i);
+                i = close;
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    private string? Variable(string name) =>
+        name.Length == 0 ? null
+        : environment.TryGetValue(name, out string? value) ? value
+        : environment.FirstOrDefault(pair => string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
 
     private static bool Set(Binding binding, ParameterDescriptor parameter, object value, Token token, int tokenIndex)
     {
@@ -249,7 +330,8 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
     {
         string text = parameter.Values!.Format(value);
         binding.TokenValues[tokenIndex] = (parameter, text);
-        if (!token.Quoted && TakesSpecialWords(parameter) && SpecialWords.Find(text) is not null)
+        // Home\src as well as Home: the literal reading .\Home\src may exist too (§4.3 collision, D-078).
+        if (!token.Literal && TakesSpecialWords(parameter) && StartsWithSpecialWord(text))
         {
             binding.SpecialTokens.Add(tokenIndex);
         }
@@ -275,7 +357,7 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
         binding.Values[program] = value;
         binding.ValueTokens[program] = 0;
         int last = tokens.Count - 1;
-        if (last > 0 && !tokens[last].Quoted && vocabulary.FindOption(binding.Command, tokens[last].Text) is { IsFlag: true } flag)
+        if (last > 0 && !tokens[last].Literal && vocabulary.FindOption(binding.Command, tokens[last].Text) is { IsFlag: true } flag)
         {
             binding.Values[flag] = true;
             last--;
@@ -312,7 +394,7 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
             if (tokens.Count > 0)
             {
                 Token first = tokens[0];
-                if (first.Quoted || vocabulary.FindCommandWord(first.Text) is null)
+                if (first.Literal || vocabulary.FindCommandWord(first.Text) is null)
                 {
                     binding.Error = $"'{first.Text}' isn't a command.";
                     return;
@@ -330,7 +412,7 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
         for (int i = 0; i < tokens.Count; i++)
         {
             Token token = tokens[i];
-            if (token.Quoted || i == forcedValue)
+            if (token.Literal || i == forcedValue)
             {
                 values.Add((i == forcedValue ? token.AsLiteral() : token, i));
                 continue;
@@ -369,8 +451,8 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
                 continue;
             }
 
-            // 2. Option words and keywords.
-            if (vocabulary.FindOption(command, token.Text) is { } option)
+            // 2. Option words and keywords. ~ is read as Home, so `Navigate ~` and `Navigate Home` store the same form (D-078).
+            if (vocabulary.FindOption(command, token.Text == "~" ? "Home" : token.Text) is { } option)
             {
                 if (option.IsKeyword || option.IsFlag)
                 {
@@ -439,11 +521,23 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
     }
 
     /// <summary>Sync validation against the caches: <c>[MustExist]</c> values that definitely don't exist, or are
-    /// the wrong kind of thing. Unknown existence passes; the run validates again.</summary>
+    /// the wrong kind of thing, and block references, which must always exist (D-078). Unknown existence passes;
+    /// the run validates again.</summary>
     private void Validate(Binding binding)
     {
-        foreach (ParameterDescriptor parameter in binding.Command.Parameters.Where(p => p.MustExist && binding.Values.ContainsKey(p)))
+        foreach (ParameterDescriptor parameter in binding.Command.Parameters.Where(p => binding.Values.ContainsKey(p)))
         {
+            if (parameter.ValueType == typeof(BlockRef))
+            {
+                binding.Problems.AddRange(binding.Texts(parameter).Select(value => MissingBlock(parameter, value)).OfType<Problem>());
+                continue;
+            }
+
+            if (!parameter.MustExist)
+            {
+                continue;
+            }
+
             foreach (string value in binding.Texts(parameter))
             {
                 if ((!TakesSpecialWords(parameter) || SpecialWords.Find(value) is null) && Check(parameter, value) is { } problem)
@@ -454,22 +548,44 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here)
         }
     }
 
+    /// <summary>A block reference to a block that isn't in the Console: <c>Undo #999</c> (D-078). <c>Logs#12</c> names
+    /// block 12; a range needs both ends.</summary>
+    private Problem? MissingBlock(ParameterDescriptor parameter, string value)
+    {
+        foreach (string end in value[(value.IndexOf('#', StringComparison.Ordinal) + 1)..].Split("-#"))
+        {
+            if (!int.TryParse(end, NumberStyles.None, CultureInfo.InvariantCulture, out int id)
+                || here.Blocks.Find(id) is null)
+            {
+                return new(parameter, value, "NotFound", $"There is no block #{end}.");
+            }
+        }
+
+        return null;
+    }
+
     private Problem? Check(ParameterDescriptor parameter, string value)
     {
         Type type = parameter.ValueType;
         if (type == typeof(FilePath) || type == typeof(FolderPath) || type == typeof(FileOrFolder) || type == typeof(ProjectPath))
         {
-            PathKind kind = here.Paths.Probe(value);
+            if (Locate(value) is not { } path)
+            {
+                return null;
+            }
+
+            PathKind kind = here.Paths.Probe(path);
+            string at = string.Equals(path, value, StringComparison.Ordinal) ? "here" : $"at {path}";
             return kind switch
             {
                 PathKind.Unknown => null,
-                PathKind.None when type == typeof(FilePath) => new(parameter, value, "NotFound", $"No file `{value}` here."),
-                PathKind.None when type == typeof(FolderPath) => new(parameter, value, "NotFound", $"No folder `{value}` here."),
-                PathKind.None when type == typeof(ProjectPath) => new(parameter, value, "NotFound", $"No project `{value}` here."),
-                PathKind.None => new(parameter, value, "NotFound", $"No file or folder `{value}` here."),
+                PathKind.None when type == typeof(FilePath) => new(parameter, value, "NotFound", $"No file `{value}` {at}."),
+                PathKind.None when type == typeof(FolderPath) => new(parameter, value, "NotFound", $"No folder `{value}` {at}."),
+                PathKind.None when type == typeof(ProjectPath) => new(parameter, value, "NotFound", $"No project `{value}` {at}."),
+                PathKind.None => new(parameter, value, "NotFound", $"No file or folder `{value}` {at}."),
                 PathKind.Folder when type == typeof(FilePath) => new(parameter, value, "WrongKind", $"{value} is a folder."),
                 PathKind.File when type == typeof(FolderPath) => new(parameter, value, "WrongKind", $"{value} is a file."),
-                PathKind.Folder when type == typeof(ProjectPath) && !here.Paths.HoldsProject(value) =>
+                PathKind.Folder when type == typeof(ProjectPath) && !here.Paths.HoldsProject(path) =>
                     new(parameter, value, "NotFound", $"No project in `{value}`."),
                 PathKind.File when type == typeof(ProjectPath) && !IsProjectFile(value) =>
                     new(parameter, value, "WrongKind", $"{value} isn't a project."),

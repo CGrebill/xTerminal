@@ -14,7 +14,7 @@
 //       ParseResult Parse(string text, ParseContext context);             // synchronous, < 2 ms
 //       BindResult Bind(ParseCandidate candidate, ParseContext context);
 //       ValueTask<CompletionList> CompleteAsync(string text, int caret, ParseContext context, CancellationToken cancellationToken);
-//       string ToCanonicalText(CommandForm form, ParseContext context);   // must round-trip (§4.10)
+//       RenderResult ToCanonicalText(CommandForm form, ParseContext context);   // must round-trip (§4.10); can fail (D-078)
 //
 //       // PROPOSED: the whole of §4.3 in one synchronous call: parse, bind every candidate from
 //       // every source, rank, apply the Enter rule and render the strip. Used by the input
@@ -86,7 +86,7 @@
 //       string? Arrow);                                   // "git status → Status" in the user's words, or null
 //   public sealed record LanguageDiagnostic(string Code, Severity Severity, string Message,
 //       IReadOnlyList<string> Suggestions, int Start, int Length);             // Suggestions: whole lines, default words
-//   public enum Severity { Info, Warning, Error }        // PROPOSED; Extensibility may already want one (§3.2 IResultWriter.Message)
+//   public enum Severity { Info, Warning, Error }        // in XTerminal.Extensibility, shared with IResultWriter.Message (D-078)
 //   // Codes used here (PROPOSED): MissingArgument, NotFound, KindHint, CrossWordHint, ShellOperators,
 //   // SingleQuotes, LiteralEnvSyntax, NoDescriptiveForm, FlagWithoutMeaning (one per flag; the
 //   // message names the flag, then gives the pack's note).
@@ -115,7 +115,7 @@ namespace XTerminal.Core.Tests.Language;
 
 public sealed class LanguageGoldenTests
 {
-    private static readonly HashSet<string> ShellOperators = ["&&", "||", "|", ">", ">>", "<", "2>&1", "&", ";"];
+    private static readonly HashSet<string> ShellOperators = ["&&", "||", "|", ">", ">>", "<", "1>", "2>", "2>&1", "&", ";"];
 
     public static TheoryData<string> AllCases => GoldenFile.Names();
 
@@ -142,8 +142,9 @@ public sealed class LanguageGoldenTests
         var language = new CommandLanguage();
         CommandForm form = language.Interpret(golden.Input, context).Top!.Form;
 
-        string rendered = language.ToCanonicalText(form, context);
-        Interpretation again = language.Interpret(rendered, context);
+        RenderResult rendered = language.ToCanonicalText(form, context);
+        Assert.True(rendered.Succeeded, rendered.Problem);
+        Interpretation again = language.Interpret(rendered.Text, context);
 
         Assert.NotNull(again.Top);
         Assert.Equal(form.ToJson(), again.Top.Form.ToJson());
@@ -465,37 +466,5 @@ public sealed class LanguageGoldenTests
                 null => [],
                 JsonNode value => [value.ToString()],
             });
-    }
-}
-
-/// <summary>Builds the <see cref="ParseContext"/> of a golden case: test commands, fixture packs, the case's user layer and fake Here.</summary>
-internal static class LanguageTestHost
-{
-    public static CommandRegistry Registry()
-    {
-        var registry = new CommandRegistry();
-        foreach (Type type in TestCommands.All)
-        {
-            registry.Add(type);
-        }
-
-        return registry;
-    }
-
-    public static ParseContext Context(GoldenCase golden)
-    {
-        ArgumentNullException.ThrowIfNull(golden);
-        CommandRegistry registry = Registry();
-        IVocabulary vocabulary = VocabularySnapshot.Build(registry, GoldenFile.Current.Packs, golden.UserVocabularyJson);
-        GoldenFixture fixture = golden.Fixture;
-        var here = new HereSnapshot(
-            fixture.Here,
-            fixture.Home,
-            new FakeFileSystem(fixture),
-            new FakeGitState(fixture),
-            new FakePrograms(fixture),
-            new FakePackages(fixture),
-            new FakeBlocks(fixture));
-        return new ParseContext(registry, vocabulary, here);
     }
 }

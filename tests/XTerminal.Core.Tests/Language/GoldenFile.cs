@@ -34,8 +34,9 @@ internal sealed record GoldenFixture(
     IReadOnlyList<string> Packages,
     IReadOnlyList<GoldenBlock> Blocks);
 
-/// <summary>Loads <c>Language/LanguageGolden.json</c> and the fixture spelling packs from the test output folder.</summary>
-internal sealed class GoldenFile
+/// <summary>Loads <c>Language/LanguageGolden.json</c> and the fixture spelling packs from the test output folder.
+/// Shared with bench/XTerminal.Benchmarks (linked there), so the xUnit part lives in GoldenFile.Theory.cs.</summary>
+internal sealed partial class GoldenFile
 {
     private static readonly Lazy<GoldenFile> Instance = new(() => Load(Path.Combine(AppContext.BaseDirectory, "Language")));
 
@@ -59,18 +60,6 @@ internal sealed class GoldenFile
 
     /// <summary>Finds a case by name.</summary>
     public GoldenCase Case(string name) => _cases[name];
-
-    /// <summary>Case names as theory data, so each case is its own named test.</summary>
-    public static TheoryData<string> Names(Func<GoldenCase, bool>? filter = null)
-    {
-        var data = new TheoryData<string>();
-        foreach (GoldenCase golden in Current.Cases.Where(filter ?? (_ => true)))
-        {
-            data.Add(golden.Name);
-        }
-
-        return data;
-    }
 
     private static GoldenFile Load(string folder)
     {

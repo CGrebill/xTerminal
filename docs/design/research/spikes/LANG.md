@@ -83,55 +83,87 @@ again on the owner's machine.
 | A flag was captured as a spelling value (`git add -A` ran `Stage -A`) | A dash flag never fills a capture. An unknown flag after a row makes the row not apply, so the program reading wins (§4.5 leftover rule). |
 | Kind, option and role renames weren't checked against each other | XT0108 refuses a user word that is another kind's, option's, keyword's or role's word, default or user. The default option word is always accepted. New: unknown `kinds`, `options` and `roles` keys in the user layer are refused too; they were ignored before. |
 | A malformed user layer threw `InvalidOperationException` | Every JSON value is read by shape, and a wrong shape is a Vocabulary problem (`VocabularyException`). |
-| `~` wasn't expanded (AQ-61) | A bare `~` in a path value binds as `Home`. |
-| Rendering didn't always round-trip (§4.10) | Lone operators in `Run` arguments are quoted, and assignments render as `NAME="a b"`. A form with no round-tripping text renders as text that runs no other command, or else as its id form's JSON. |
+| `~` wasn't expanded (AQ-61) | A bare `~` in a path value binds as `Home`. D-078 item 8 adds `~\path` and `%VAR%`. |
+| Rendering didn't always round-trip (§4.10) | Lone operators in `Run` arguments are quoted, and assignments render as `NAME="a b"`. A form with no round-tripping text renders as text that runs no other command, or else as its id form's JSON. D-078 item 9 replaces both fallbacks with a failed result. |
 | `histories` wasn't the other number of `history` | Consonant + `y` becomes `ies`, and back. |
 | A long teaching paste overflowed the stack; keyword collisions were quadratic | Suggestions, teaching rows and CommandLine values nest at most 4 levels. Each keyword or special word is checked once. |
 | Nits | "Remember this choice" isn't offered for an empty chooser. A spelling that sets one parameter twice is refused. |
 
 ## Open questions for the owner
 
-The skipped review cases (`ReviewCasesOpen.cs`) each carry their question as the skip reason.
+D-078 settled these questions. The review cases that were skipped with them (`ReviewCasesOpen.cs`)
+now run and assert the answers; the other D-078 items are covered in `LanguageDecisionTests.cs`.
+Points that D-078 doesn't name are still open; they are marked **open** below.
 
-1. Two plugin packs with the same spelling or word spelling: should the chooser open, as §4.5
-   says for words and kinds? Today the first pack loaded wins.
-2. An escaped quote around an operator in a `Run` tail (`Run git commit -m "fix \"a && b\""`):
-   which quoting rule decides? Today the line opens the chooser with no parts.
-3. Should `1>` and `2>` join AQ-78's operator list?
-4. `Undo #999` and `Run #999` run. §4.2 says a single-reading command never consults existence.
-   Should `BlockRef` declare `[MustExist]`?
-5. A user's pack-level `"arrow": "never"` fails the whole Vocabulary. Should it be refused,
-   ignored on non-ReadOnly rows, or allowed?
-6. An update that adds a built-in word equal to a user word should flag the row (§4.5). That
-   needs a notice channel and a way to tell an update from a rename. Today `Build` refuses.
-7. Must a spelling pattern start with a literal word? Today a user row `{Targets}` matches every
-   line.
-8. `~\src` → `Home\src` and `%VAR%` (AQ-61):
-   - Both need a rule for resolving a path that starts with a special word.
-   - `%VAR%` also needs the environment in `ParseContext`.
-   - Only a bare `~` is done.
-9. `ToCanonicalText` has no failure result.
-   - A form that no text parses back to, such as a `PathPattern` with a space, renders as its
-     JSON.
-   - `Navigate ~` stores `Target = Home`, which renders as `Navigate Home`. That parses back as
-     the keyword `Home`: the same place, but not the same form.
-10. Contract edits to confirm:
-    - The strip line of `delete-branch-feature` adds `· Undoable`, which §4.8's literal example
-      doesn't show. The case is now labelled `derived`. Amend §4.8, or drop `Undoable` from the
-      strip.
-    - The fixture `ls` row accepts `-l` as having no meaning (AQ-80 names `-la`).
-11. API shape (§3.2, §3.3), for the M1 review:
-    - `IValueType` has `Parse(ValueToken)` with no `BindContext`.
-    - Module value types live in Extensibility, and Core checks existence by `typeof`.
-    - `ValueShape` has no None, Url or Items.
-    - These names are invented and need confirming: `Severity` (in Core), `OptionAttribute.Safety`,
-      `KeywordAttribute`, `RawTailAttribute`, `Role.Format`, `ProgramRef`.
-12. Review nits that were left as they are:
-    - `Force` on `Push` and `Delete branch` waits for the safety classifier.
-    - `build.cmd` opens with its default app.
-    - Windows flags match case-sensitively.
-    - An unterminated quote closes at the end of the line.
-    - A partly quoted token (`Navigate "U"p`) is still read as the keyword.
+1. Two plugin packs with the same spelling or word spelling. **D-078 item 1:** the chooser opens.
+   Plugin rows from different packs that match a line with the same rank and lead to different
+   forms, plugin word spellings that lead to different command words, a plugin word spelling and
+   another plugin pack's row that read the line differently, and plugin kind spellings that name
+   different kinds (`twig` under `Show`) give a `Tie` chooser. Plugin `searchOnly` words and
+   teaching rows are still first-wins: they never run anything (open).
+2. An escaped quote around an operator in a `Run` tail. **D-078 item 2:** the line still opens the
+   chooser with no parts (no change).
+3. `1>` and `2>`. **D-078 item 3:** they join AQ-78's operator list.
+4. `Undo #999` and `Run #999`. **D-078 item 4:** a block reference must exist. A missing block is
+   the diagnostic "There is no block #999." (both ends of a range are checked).
+5. A user's pack-level `"arrow": "never"`. **D-078 item 5:** valid. It hides the arrow only on
+   ReadOnly readings; pack and plugin spellings keep the arrow on rows that change things (§4.5).
+   A row-level `never` in a pack, on a command that changes things, is still refused.
+6. An update that adds a built-in word equal to a user word. **D-078 item 6:** the row is flagged.
+   `Build` can't tell an update from a rename, so it never refuses: the default word wins, the
+   user's word is left out of the snapshot, and `IVocabulary.Notices` lists the row. `Show
+   diagnostics` reports it until the Settings panel brings the notice channel (M1).
+7. A spelling pattern's head. **D-078 item 7:** it must be a literal word; a capture-only head
+   (`{Targets}`) is a validation error. A capture after a literal prefix (`$env:{Assignment}`) is
+   still allowed.
+8. `~\src` and `%VAR%` (AQ-61). **D-078 item 8:**
+   - `~` and `~\path` bind to `Home` and `Home\path` in path values. A path that starts with
+     `Home` or `Here` is probed under that folder; under another special word it counts as
+     unknown until run time. A quoted path that starts with a special word is relative
+     (`"Home\src"` → `.\Home\src`).
+   - `%NAME%` expands in unquoted path values from `ParseContext.Environment` (an injectable
+     read-only map, empty by default). An unknown name stays as written. The stored form and the
+     strip show the expanded value.
+   - A token that a quote took part in, even partly, is a literal value (§4.1, item 12): neither
+     `~` nor `%NAME%` expands in it (`"%TEMP%\x"` stays `%TEMP%\x`).
+   - `Run` tails are unchanged (no argv chips yet).
+   - **Open:** a path under Home, or under a `%NAME%`, with a space. Items 8 and 12 together make
+     `~\"My Docs"`, `"~\My Docs"`, `Home\"My Docs"` and `%USERPROFILE%\"My Docs"` literal
+     (`~\My Docs`, `.\Home\My Docs`, `%USERPROFILE%\My Docs`), so there is no way to type it, and a
+     stored `Home\My Docs` form doesn't render (the result fails).
+   - **Open:** `Navigate ~\src` runs to `Home\src` when `.\Home\src` also exists, but that form
+     doesn't render: `Navigate Home\src` opens the collision chooser and the quoted form is
+     `.\Home\src`. The result fails, as item 9 asks; history recall of that block can't show text.
+     The line's candidate text still shows the plain render `Navigate Home\src`, with no diagnostic.
+9. `ToCanonicalText` failure. **D-078 item 9:** it returns `RenderResult`, which fails with a
+   reason when no text parses back; the JSON fallback is gone. `Navigate ~` stores the same form
+   as `Navigate Home` (the keyword), so it renders back.
+10. Contract edits:
+    - **D-078 item 10:** the strip shows reversibility for commands that change things: `Undoable`
+      or `Can't be undone`. §4.8's example is amended, and `delete-branch-feature` is labelled
+      `spec` again.
+    - The fixture `ls` row accepting `-l` as having no meaning (AQ-80 names `-la`): **open**.
+11. API shape. **D-078 item 11:** `Severity` moved to Extensibility; `OptionAttribute.Safety`,
+    `KeywordAttribute`, `RawTailAttribute`, `Role.Format` and `ProgramRef` stand (recorded in
+    §3.3). `IValueType` gets a `BindContext` in M1, and Core's existence checks by `typeof` move
+    behind value types then. `ValueShape` having no None, Url or Items: **open**.
+12. Review nits. **D-078 item 12:**
+    - Flags in spelling rows match case-sensitively. A row marks itself case-insensitive with
+      `"ignoreCase": true` (the key name is the implementer's; §4.5 doesn't list it yet).
+    - A partly quoted token (`Navigate "U"p`) is literal, never a keyword, kind, role, option or
+      command word.
+    - **Open:** value types still see a partly quoted token as unquoted (`ValueToken.Quoted` is
+      "the whole token was quoted"), so `Undo "#"12`, `Run "#"14`, `Set "A"=b` and `Find "*".cs`
+      bind as a block reference, an assignment and a pattern, and run. Passing "a quote took part"
+      to value types would break `Set A="b c"`, the form assignments render to, so this is left
+      for the owner.
+    - `Watch` can't watch another `Watch` (compared by default word).
+    - Still **open**: `Force` on `Push` and `Delete branch` waits for the safety classifier;
+      `build.cmd` opens with its default app; an unterminated quote closes at the end of the line.
+13. Ids. **D-078 item 13:** ids follow `<module>.<word>[-<kind>]` (C1), and the M0 ids stand. A
+    test checks that each test command's id starts with its module and word, and that a kind, if
+    any, is the suffix.
+14. **D-078 item 14:** §4.1's `Last = #12, 34 files` now reads `Last (#12, 14 files)`, as in §4.8.
 
 ## What the owner still has to do
 
@@ -147,6 +179,6 @@ The skipped review cases (`ReviewCasesOpen.cs`) each carry their question as the
    strip for help, label them, run them, and record the result here.
 4. **Parse time on your machine.** Run `--quiet` on the golden inputs and on the corpus, and
    record the numbers next to the container's.
-5. **Decide the open questions above.** Then unskip or correct the matching review cases.
+5. **Decide the open questions above.** Done in D-078, except the points marked open.
 
 The research index (`docs/design/research/README.md`) doesn't list this report yet.

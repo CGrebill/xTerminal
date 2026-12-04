@@ -5,6 +5,10 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Every src assembly, so the rules are checked on what was compiled. App (xTerminal.exe) brings UI,
+         Core and Extensibility with it. -->
     <ProjectReference Include="..\..\src\XTerminal.Core\XTerminal.Core.csproj" />
+    <ProjectReference Include="..\..\src\XTerminal.UI\XTerminal.UI.csproj" />
+    <ProjectReference Include="..\..\src\XTerminal.App\XTerminal.App.csproj" />
   </ItemGroup>
 </Project>

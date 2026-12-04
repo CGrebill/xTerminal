@@ -6,5 +6,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="XTerminal.Core.Tests" />
+    <!-- The tokenizer benchmark (bench/, architecture §10.7 Performance row). -->
+    <InternalsVisibleTo Include="XTerminal.Benchmarks" />
   </ItemGroup>
 </Project>

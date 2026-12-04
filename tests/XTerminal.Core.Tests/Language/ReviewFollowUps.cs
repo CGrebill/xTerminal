@@ -38,7 +38,7 @@ public sealed class ReviewFollowUps
         Interpretation result = ReviewHost.Language.Interpret("Delete \"Last\"", context);
 
         Assert.Equal([""".\Last"""], (IEnumerable<string>)result.Top!.Form.Get("Targets")!);
-        Assert.Equal("""Delete .\Last""", ReviewHost.Language.ToCanonicalText(result.Top.Form, context));
+        Assert.Equal("""Delete .\Last""", ReviewHost.Language.ToCanonicalText(result.Top.Form, context).Text);
     }
 
     // Finding 2 through a spelling: the leftover tokens of `cd` and `rm` bind like a command's, collisions included.

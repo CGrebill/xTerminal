@@ -40,9 +40,11 @@ internal sealed record Analysis(
     string? Ai = null,
     string? Teaching = null);
 
-/// <summary>The spelling rows that matched a line: the reading of the first that binds, a teaching row, or the
-/// tokens a matched row couldn't use (§4.5 leftover rule).</summary>
-internal sealed record SpellingMatch(Reading? Reading, SpellingRow? Teaching, IReadOnlyList<Token>? Leftover)
+/// <summary>The spelling rows that matched a line: the reading of the first that binds and the pack of its row, a
+/// teaching row, or the tokens a matched row couldn't use (§4.5 leftover rule). When plugin rows from different packs
+/// match with the same rank, <c>Rivals</c> holds each one's reading (D-078).</summary>
+internal sealed record SpellingMatch(Reading? Reading, SpellingRow? Teaching, IReadOnlyList<Token>? Leftover, IReadOnlyList<Reading>? Rivals = null,
+    string? Pack = null)
 {
     public static SpellingMatch None { get; } = new(null, null, null);
 }
@@ -66,7 +68,7 @@ internal sealed partial class Resolver
         _vocabulary = context.Vocabulary as VocabularySnapshot
             ?? throw new ArgumentException("The Vocabulary must come from VocabularySnapshot.Build.", nameof(context));
         _here = context.Here;
-        _binder = new Binder(_vocabulary, _here);
+        _binder = new Binder(_vocabulary, _here, context.Environment);
         _depth = depth;
     }
 
@@ -100,16 +102,17 @@ internal sealed partial class Resolver
         List<Token> rest = [.. line.Tokens.Skip(1)];
 
         // 1. Commands: command word + kind word, or plain readings by shape.
-        IReadOnlyList<CommandDescriptor>? group = head.Quoted ? null : _vocabulary.FindCommandWord(head.Text);
+        IReadOnlyList<CommandDescriptor>? group = head.Literal ? null : _vocabulary.FindCommandWord(head.Text);
         Outcome? command = group is null ? null : ResolveWord(group, rest, line, CandidateSource.Command);
 
         // 2-3. Spellings: word spellings and patterns. A pattern whose head is a command word applies only when the
         // command reading fails (C2), so it can never change what a valid default-word line does.
         Outcome? word = null;
-        if (group is null && !head.Quoted && _vocabulary.FindWordSpelling(head.Text) is { } spelled)
+        IReadOnlyList<WordSpelling>? spelled = group is null && !head.Literal ? _vocabulary.FindWordSpelling(head.Text) : null;
+        if (spelled is not null)
         {
-            group = _vocabulary.ReadingsOf(spelled.Word);
-            word = Relabel(ResolveWord(group, rest, line, spelled.Source), spelled);
+            group = _vocabulary.ReadingsOf(spelled[0].Word);
+            word = spelled.Count == 1 ? Relabel(ResolveWord(group, rest, line, spelled[0].Source), spelled[0]) : RivalWords(spelled, rest, line);
         }
 
         bool commandWord = command is not null;
@@ -119,14 +122,16 @@ internal sealed partial class Resolver
         Reading? path = line.Tokens.Count == 1 ? ExistingPath(line) : null;
 
         // 5. A program on PATH. Unknown (a cold cache) is never guessed: it only joins a chooser (§4.2).
-        Reading? program = head.Quoted ? null : ProgramReading(line);
+        Reading? program = head.Literal ? null : ProgramReading(line);
         bool programKnown = program is not null && _here.Programs.IsOnPath(head.Text) == Existence.Yes;
 
         Outcome? primary = command?.Fits == true ? command
+            : PackClash(word, spelled, spelling) is { } clash ? clash
             : word?.Fits == true && (spelling.Reading is null || word.Source <= spelling.Reading.Source) ? word
+            : spelling.Rivals is { } rivals ? Outcome.Chooser(ChooserReason.Tie, rivals)
             : spelling.Reading is { CollidesWith: { } other } collides ? Outcome.Chooser(ChooserReason.Collision, [collides, other])
             : spelling.Reading is { } reading ? new Outcome { Top = reading }
-            : spelling.Teaching is { } teaching ? Teaching(teaching, rest)
+            : spelling.Teaching is { } teaching ? Teaching(teaching, rest, line)
             : !commandWord && path is not null ? new Outcome { Top = path }
             : programKnown ? new Outcome { Top = program }
             : program is not null ? PossibleProgram(program, commandWord || word is not null ? null : Unmatched(line, rest))
@@ -188,11 +193,11 @@ internal sealed partial class Resolver
     private Outcome ResolveWord(IReadOnlyList<CommandDescriptor> readings, List<Token> rest, Line line, CandidateSource source)
     {
         List<CommandDescriptor> plains = [.. readings.Where(r => r.Kind is null || r.KindOptional)];
-        if (rest.Count > 0 && !rest[0].Quoted && _vocabulary.FindKind(readings, rest[0].Text) is { } kind)
+        if (rest.Count > 0 && !rest[0].Literal && _vocabulary.FindKinds(readings, rest[0].Text) is { Count: > 0 } kinds)
         {
             List<Token> afterKind = rest[1..];
             List<Binding> kinded = [.. readings
-                .Where(r => string.Equals(r.Kind, kind, StringComparison.OrdinalIgnoreCase))
+                .Where(r => kinds.Contains(r.Kind ?? string.Empty, StringComparer.OrdinalIgnoreCase))
                 .Select(r => _binder.Bind(r, afterKind, line))];
 
             // Collision: a plain reading would also bind the kind word to something that exists, or might (§4.3 step 2).
@@ -204,6 +209,8 @@ internal sealed partial class Resolver
                 return Outcome.Chooser(ChooserReason.Collision, kinded.Where(b => b.Valid).Concat(collisions).Select(b => new Reading(b, source)));
             }
 
+            // Plugin packs that spell the kind word as different kinds: their readings are picked among together, like
+            // the readings of one word, never by load order (D-078).
             return Pick(kinded, afterKind, line, source);
         }
 
@@ -301,6 +308,9 @@ internal sealed partial class Resolver
         Analysis inner = new Resolver(_context, _depth + 1).Analyze(text);
         string? message = inner.Enter switch
         {
+            // Compared by default word, so a renamed Watch is still a Watch (D-078).
+            EnterAction.Run when string.Equals(inner.Top?.Binding.Command.Word, binding.Command.Word, StringComparison.Ordinal) =>
+                $"{word} can't {word.ToLowerInvariant()} another {word}.",
             EnterAction.Run when inner.Top is { } top && LanguageDefaults.Repeatable(top.Binding) => null,
             EnterAction.Run or EnterAction.Confirm =>
                 $"{word} repeats only ReadOnly commands, Build and Test; `{text}` is {inner.Top!.Binding.Safety}.",
@@ -324,6 +334,37 @@ internal sealed partial class Resolver
             Failed = outcome.Failed,
             Fallback = outcome.Fallback is null ? null : Relabel(outcome.Fallback, word),
         };
+    }
+
+    /// <summary>Plugin packs that spell one word as different command words: the chooser offers what each makes of the
+    /// line. Nothing depends on load order (D-078).</summary>
+    private Outcome RivalWords(IReadOnlyList<WordSpelling> spellings, List<Token> rest, Line line)
+    {
+        List<Outcome> outcomes = [.. spellings.Select(s => Relabel(ResolveWord(_vocabulary.ReadingsOf(s.Word), rest, line, s.Source), s))];
+        List<Reading> choices = [.. outcomes.SelectMany(o => o.Top is { } top ? [top] : o.Choices)];
+        return choices.Count > 0 ? Outcome.Chooser(ChooserReason.Tie, choices) : outcomes[0];
+    }
+
+    /// <summary>A plugin pack's word spelling and another plugin pack's spelling row that read the line as different
+    /// forms: the chooser offers both. Trying word spellings before rows is an order too, so it never decides (D-078).</summary>
+    private static Outcome? PackClash(Outcome? word, IReadOnlyList<WordSpelling>? spelled, SpellingMatch spelling)
+    {
+        if (word is not { Fits: true } || spelled is null || spelling.Reading is not { Source: CandidateSource.PluginSpelling } row
+            || !spelled.All(s => s.Source == CandidateSource.PluginSpelling) || spelled.All(s => s.Pack == spelling.Pack))
+        {
+            return null;
+        }
+
+        List<Reading> choices = [];
+        foreach (Reading reading in (word.Top is { } top ? [top] : word.Choices).Concat(spelling.Rivals ?? [row]))
+        {
+            if (choices.TrueForAll(c => c.Form.ToJson() != reading.Form.ToJson()))
+            {
+                choices.Add(reading);
+            }
+        }
+
+        return choices.Count > 1 ? Outcome.Chooser(ChooserReason.Tie, choices) : null;
     }
 
     private Reading? ExistingPath(Line line)
@@ -363,13 +404,13 @@ internal sealed partial class Resolver
     private Outcome Unmatched(Line line, List<Token> rest)
     {
         Token head = line.Tokens[0];
-        if (!head.Quoted && _vocabulary.FindSearchOnly(head.Text) is null && Fuzzy(head, rest, line) is { Count: > 0 } fuzzy)
+        if (!head.Literal && _vocabulary.FindSearchOnly(head.Text) is null && Fuzzy(head, rest, line) is { Count: > 0 } fuzzy)
         {
             return Outcome.Chooser(ChooserReason.Fuzzy, fuzzy);
         }
 
         List<Reading> found = SearchIndex(line);
-        if (!head.Quoted && LanguageDefaults.CmdBuiltIns.Contains(head.Text) && ProgramCommand is { } command
+        if (!head.Literal && LanguageDefaults.CmdBuiltIns.Contains(head.Text) && ProgramCommand is { } command
             && _here.Programs.IsOnPath("cmd") != Existence.No)
         {
             found.Add(new Reading(Binder.BindProgram(command, "cmd", ["/d", "/c", .. Argv.Split(line.Text)]), CandidateSource.Program));
@@ -413,7 +454,7 @@ internal sealed partial class Resolver
     private List<Reading> SearchIndex(Line line)
     {
         var scores = new Dictionary<CommandDescriptor, int>();
-        foreach (Token token in line.Tokens.Where(t => !t.Quoted))
+        foreach (Token token in line.Tokens.Where(t => !t.Literal))
         {
             IEnumerable<CommandDescriptor> hits = (_vocabulary.FindCommandWord(token.Text) ?? [])
                 .Concat(_vocabulary.FindSearchOnly(token.Text) is { } target ? _vocabulary.ReadingsOf(target) : [])
@@ -429,10 +470,10 @@ internal sealed partial class Resolver
     }
 
     /// <summary>A teaching-only row explains and suggests, never runs (AQ-80a). The rest of the line is suggested.</summary>
-    private Outcome Teaching(SpellingRow row, List<Token> rest)
+    private Outcome Teaching(SpellingRow row, List<Token> rest, Line line)
     {
         List<Reading> choices = [];
-        if (rest.Count > 0 && Suggest(string.Join(' ', rest.Select(t => t.Quoted ? Quote(t.Text) : t.Text))) is { } suggestion)
+        if (rest.Count > 0 && Suggest(line.Slice(rest[0], rest[^1])) is { } suggestion)
         {
             choices.Add(suggestion);
         }
@@ -509,13 +550,37 @@ internal sealed partial class Resolver
             (Reading? reading, IReadOnlyList<Token> unused) = BindSpelling(row, captures, line.Tokens.Skip(row.Pattern.Count).ToList(), line);
             if (reading is not null)
             {
-                return new SpellingMatch(reading, null, null);
+                return new SpellingMatch(reading, null, null, RivalRows(row, reading, line), row.Pack);
             }
 
             leftover ??= unused;
         }
 
         return new SpellingMatch(null, teaching, leftover);
+    }
+
+    /// <summary>Plugin rows from other packs with the same rank that also match the line and lead to another form: the
+    /// rows' order is load order, so the chooser opens instead (D-078). Null when there are none.</summary>
+    private List<Reading>? RivalRows(SpellingRow first, Reading reading, Line line)
+    {
+        if (first.Source != CandidateSource.PluginSpelling)
+        {
+            return null;
+        }
+
+        List<Reading> rivals = [reading];
+        foreach (SpellingRow row in _vocabulary.Spellings.Where(r => r.Source == first.Source && r.Pattern.Count == first.Pattern.Count
+            && r.Teach is null && r.Pack != first.Pack))
+        {
+            if (TryMatch(row, line.Tokens, out List<(string Name, Token Token)> captures)
+                && BindSpelling(row, captures, [.. line.Tokens.Skip(row.Pattern.Count)], line).Reading is { } other
+                && rivals.TrueForAll(r => r.Form.ToJson() != other.Form.ToJson()))
+            {
+                rivals.Add(other);
+            }
+        }
+
+        return rivals.Count > 1 ? rivals : null;
     }
 
     private static bool TryMatch(SpellingRow row, IReadOnlyList<Token> tokens, out List<(string Name, Token Token)> captures)
@@ -535,7 +600,7 @@ internal sealed partial class Resolver
                 if (part.Prefix is not { } prefix)
                 {
                     // A flag is never a captured value: `git add -A` isn't `Stage -A` (§4.5 leftover rule).
-                    if (!token.Quoted && IsFlag(token.Text))
+                    if (!token.Literal && IsFlag(token.Text))
                     {
                         return false;
                     }
@@ -553,9 +618,10 @@ internal sealed partial class Resolver
                 continue;
             }
 
-            // Words match in any casing; flags (-d, /s) match exactly, so -D never reaches a -d row.
-            if (token.Quoted || !part.Literals.Any(literal => string.Equals(literal, token.Text,
-                literal.StartsWith('-') || literal.StartsWith('/') ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)))
+            // Words match in any casing; flags (-d, /s) match exactly, so -D never reaches a -d row, unless the row
+            // says its flags ignore case (D-078).
+            if (token.Literal || !part.Literals.Any(literal => string.Equals(literal, token.Text,
+                !row.IgnoreCase && (literal.StartsWith('-') || literal.StartsWith('/')) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)))
             {
                 return false;
             }
@@ -574,7 +640,7 @@ internal sealed partial class Resolver
         foreach ((string name, Token token) in captures)
         {
             ParameterDescriptor? parameter = Parameter(target, name);
-            object? value = parameter?.Values is null ? null : Binder.Parse(parameter, token) ?? (token.Quoted ? null : Binder.Parse(parameter, token.AsLiteral()));
+            object? value = parameter?.Values is null ? null : _binder.Parse(parameter, token) ?? (token.Quoted ? null : _binder.Parse(parameter, token.AsLiteral()));
             if (value is null)
             {
                 return (null, leftover);
@@ -601,10 +667,10 @@ internal sealed partial class Resolver
         var tokens = new List<Token>();
         foreach (Token token in leftover)
         {
-            if (token.Quoted || Flags(row, token.Text) is not { } flags)
+            if (token.Literal || Flags(row, token.Text) is not { } flags)
             {
                 // An unknown flag is never guessed as a value or dropped: the row doesn't apply (`git status -sb`).
-                if (!token.Quoted && IsFlag(token.Text))
+                if (!token.Literal && IsFlag(token.Text))
                 {
                     return (null, leftover);
                 }
@@ -628,7 +694,7 @@ internal sealed partial class Resolver
         }
 
         Binding binding = _binder.Bind(target, tokens, line, seed);
-        if (!binding.Valid && tokens.Count > 1 && tokens.All(t => !t.Quoted)
+        if (!binding.Valid && tokens.Count > 1 && tokens.All(t => !t.Literal)
             && target.Parameters.Where(p => p.Position is not null && !seed.ContainsKey(p)).ToList() is [{ ValueType: var type }] && type == typeof(FolderPath))
         {
             var joined = new Token(line.Slice(tokens[0], tokens[^1]), tokens[0].Start, tokens[^1].End, Quoted: true);

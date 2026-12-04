@@ -1,3 +1,5 @@
+using XTerminal.Extensibility;
+
 namespace XTerminal.Core.Language;
 
 /// <summary>Cross-word hints (architecture §4.1), fired from a token's shape before any network lookup. They

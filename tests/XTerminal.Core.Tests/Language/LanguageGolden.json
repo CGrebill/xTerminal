@@ -455,8 +455,8 @@
     },
     {
       "name": "delete-branch-feature",
-      "source": "4.4; 4.8 strip",
-      "basis": "derived",
+      "source": "4.4; 4.8 strip (D-078)",
+      "basis": "spec",
       "fixture": "app",
       "input": "Delete branch feature",
       "expect": {

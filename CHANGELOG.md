@@ -13,3 +13,26 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
 - The command language in Core: one-word commands, the Vocabulary, spellings with the `→` arrow,
   the chooser, and golden tests for every worked example.
 - M0 spike harnesses under `spikes/`.
+- D-078 in the command language: chooser for clashing plugin spellings, `1>` and `2>` as operators,
+  missing block references, `~\path` and `%VAR%` in path values (`ParseContext.Environment`),
+  `RenderResult` from `ToCanonicalText`, `Undoable` / `Can't be undone` in the strip, flagged user
+  words (`IVocabulary.Notices`), case-insensitive spelling rows, literal partly quoted tokens, and
+  `Severity` in Extensibility.
+- The walking-skeleton window (roadmap M0): `XTerminal.UI` with a minimal Console (input line,
+  interpretation strip on every keystroke, a block per Enter showing what would run, the chooser's
+  candidates or the diagnostic; nothing runs yet), the dark theme tokens, and a read-only demo
+  registry; `XTerminal.App` (`xTerminal.exe`) with `--version` and `--startup-probe`; headless UI
+  tests; architecture tests for UI and App.
+- The benchmark harness (roadmap M0 exit criterion 5): `bench/XTerminal.Benchmarks` (BenchmarkDotNet:
+  `Interpret` on the golden corpus, the tokenizer, the Vocabulary snapshot build) and
+  `bench/XTerminal.Latency` (startup through `--startup-probe`, headless keystroke-to-strip latency),
+  writing Markdown and JSON to `bench/results/`, with a sample from the development container; a
+  nightly and on-demand `bench.yml` workflow on Windows that uploads the results as an artifact.
+- The release pipeline (roadmap M0 exit criterion 4): `build/publish.ps1` and `build/publish.sh`
+  (self-contained, ReadyToRun, untrimmed `win-x64` publish), the per-user Inno Setup 6 installer
+  `build/installer/xTerminal.iss` (`%LOCALAPPDATA%\Programs\xTerminal` with `app\` and `data\`, Start
+  menu entries for xTerminal and safe mode, upgrades that keep `data\`, an uninstaller that asks before
+  deleting `data\`), an `installer` CI job that builds it and smoke-tests a silent install, start,
+  upgrade and uninstall in a folder with spaces and non-ASCII characters, and `release.yml`, which
+  attaches the installer to a draft GitHub Release for a `v*` tag. `xTerminal.exe` accepts
+  `--safe-mode` (no effect yet).

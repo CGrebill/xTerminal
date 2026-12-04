@@ -15,7 +15,7 @@ public sealed class CommandLanguage : ICommandLanguage
     }
 
     /// <inheritdoc/>
-    public string ToCanonicalText(CommandForm form, ParseContext context)
+    public RenderResult ToCanonicalText(CommandForm form, ParseContext context)
     {
         ArgumentNullException.ThrowIfNull(form);
         ArgumentNullException.ThrowIfNull(context);

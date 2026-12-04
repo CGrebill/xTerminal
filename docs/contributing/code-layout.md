@@ -71,4 +71,13 @@ Decided in D-076:
 | `build/` | Installer script and release tooling |
 | `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.editorconfig` | Shared build settings, pinned package versions, pinned SDK, code style |
 
-Today `src/` holds `XTerminal.Extensibility` and `XTerminal.Core`.
+Today `src/` holds `XTerminal.Extensibility`, `XTerminal.Core`, `XTerminal.UI` (the walking-skeleton
+Console, the theme and a read-only demo registry) and `XTerminal.App` (`xTerminal.exe`), and
+`tests/` holds `XTerminal.Core.Tests`, `XTerminal.UI.Tests` (Avalonia headless) and
+`XTerminal.Architecture.Tests`. `bench/` holds `XTerminal.Benchmarks` (BenchmarkDotNet) and
+`XTerminal.Latency` (startup and headless keystroke latency); see [bench/README.md](../../bench/README.md).
+`build/` holds the publish scripts (`publish.ps1`, `publish.sh`) and `build/installer/` the Inno Setup
+script and its build and smoke-test scripts; see [building.md](building.md).
+Like the test projects, the bench projects may reference `XTerminal.UI` and Core internals; the
+"only App references UI" rule covers `src/`. They aren't test projects, so `dotnet test` doesn't run
+them.
