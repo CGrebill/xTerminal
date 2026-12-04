@@ -1194,6 +1194,6 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
       can mark itself case-insensitive (Windows tools such as `dir /S`). A partly quoted token
       is literal, never a keyword. `Watch` can't watch another `Watch`.
   13. Command ids follow `<module>.<word>[-<kind>]` (C1). The ids proposed in M0, including
-      `project.run`, `core.run-program`, the `console.*` block commands and `docs.help`, are
+      `project.run-project`, `core.run-program`, the `console.*` block commands and `docs.help`, are
       accepted. Ids aren't user-facing (D-072).
   14. §4.1's `Last = #12, 34 files` is aligned with §4.8's `Last (#12, 14 files)` form.
