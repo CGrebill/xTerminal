@@ -1,7 +1,6 @@
 # Spike LIST: the Console's block list
 
-Checked: 2026-12-04. Status: **harness done; waiting for the owner's machine.** Only container
-numbers exist so far, and they give no go/no-go verdict.
+Checked: 2026-12-06. Status: **run on the owner's Windows 11 PC** (see "Windows 11 result"). Numbers and the result against each bar are there; open points are for the owner. Earlier container numbers are kept below, and are not go-bar measurements.
 
 > Roadmap M0, Spike LIST (architecture §12.2 S-18, gates M1). Architecture §6.1 and §6.3 (the
 > block list, virtualization, frame-batched appends, caps) and §10.6 (targets). This report gives
@@ -49,6 +48,44 @@ Run on the owner's machine:
 `powershell -ExecutionPolicy Bypass -File spikes\LIST-UI\run.ps1 -Note "<GPU, monitor Hz>"`. It
 publishes self-contained ReadyToRun and runs five configurations (see S-08.md); about 15 minutes,
 hands off the keyboard.
+
+## Windows 11 result (owner's machine, 2026-12-06)
+
+**Machine (all Windows runs, 2026-12-06):** Windows 11 Pro Insider Preview, build 26320; AMD Ryzen 5 5600 (6 cores, 12 threads); 15.9 GB RAM; AMD Radeon RX 6500 XT (4 GB, driver 32.0.21045.29003); 1920x1080 at 100 Hz; .NET SDK 11.0.100 (10.0.404 also installed); repository at commit `997ce47`. Antivirus and power state were not checked unless a row says so. Not installed: node/npm, Python (only the Microsoft Store stub), docker, az, PowerShell 7, the Visual Studio C++ build tools, the .NET 8 SDK.
+
+Command: `powershell -ExecutionPolicy Bypass -File spikes\LIST-UI\run.ps1` with the owner's note (closed other programs, plugged in, 100 Hz). Full output: `spikes/LIST-UI/results/LIST-windows-20261206-1354.md`. The flood: 50 MB/s raw (about 44 MB/s of text after escapes are stripped), 1,000 keystrokes, one every 25 ms, SendInput.
+
+| Metric (bar) | Performance | Performance, region | Glass | Glass, swap chain | Opaque, `winui` |
+| --- | --- | --- | --- | --- | --- |
+| Keystroke → render during the flood, median / p99 ms (< 16 / < 33) | 16.78 / 22.60 | 15.97 / 20.88 | 16.80 / 25.78 | 17.06 / 30.67 | 16.76 / 26.59 |
+| Control, no text, frame callback each frame, median ms | 16.14 | 15.95 | 16.28 | 16.57 | 16.14 |
+| Scrolling the block list, rendered fps (60) | 98.0 | 98.2 | 98.0 | 98.0 | 97.7 |
+| Block-list scroll p99 interval, ms | 20.8 | 14.6 | 14.1 | 15.3 | 17.7 |
+| Idle, 500 blocks: working set / private MB (< 150) | 193.5 / 158.1 | 162.1 / 137.2 | 163.8 / 146.8 | 163.9 / 142.3 | 164.3 / 147.8 |
+| Longest UI frame gap in the flood, ms | 67.9 | 48.1 | 50.5 | 70.4 | 90.8 |
+| Memory at the end of the flood (working set MB) | 591 | 494 | 468 | 526 | 463 |
+
+- Blocks hold data, not controls: 3 containers realized for 500 blocks. Add 500 blocks to first frame: 727 ms for the first configuration, 104 to 120 ms for the others.
+- The control row is the key reading: with no text at all, a frame callback every frame gives a keystroke median of 15.9 to 16.6 ms, within 0.1 to 0.7 ms of the flood rows. So the flood adds little; the median is already near 16 ms without it. Why the floor is 16 ms on a 100 Hz display was not investigated.
+- The `inline` layout (one list item as tall as all its lines) breaks down: in the headless run 1.6 s median per frame, 0 frames/s and 1.7 GB working set. `segments` (500-line items) cost 5.7 ms CPU per frame (median); `region` (a 30-line scroll region) 0.2 ms.
+- 17 blocks reached the 64 MB cap during each 25 s flood.
+- Headless (CPU, no display): 500 blocks 101 MB working set; unpaced append 594 MB/s (segments) and 620 MB/s (region).
+
+### Against the go bar
+
+| Bar | Result |
+| --- | --- |
+| Keystroke < 16 ms median during the flood | **Missed by 0 to 1 ms** in four of five configurations (16.8, 16.8, 17.1, 16.8); **met** with the region layout (15.97).. |
+| Keystroke < 33 ms p99 during the flood | **Met** in all five (20.9 to 30.7 ms; the swap-chain Glass is closest). |
+| Scrolling at 60 fps | **Met** (98 fps; the display is 100 Hz). Block-list p99 interval 14 to 21 ms. |
+| Idle < 150 MB with 500 blocks | **Missed** by working set (162 to 194 MB); the private bytes of three of five configurations are under it (137 to 148 MB). The first configuration (`segments`) is the highest, 193.5 / 158.1 MB. §10.6 does not say which counter the bar uses. |
+
+### Open points for the owner
+
+1. Which memory counter is the §10.6 "150 MB" bar (working set or private bytes)? The result flips on it.
+2. The flood keystroke median is within 1 ms of the 16 ms bar and equals the no-text control row (15.9 to 16.6 ms). Whether to read the bar against the control row is for you to say. The cause of the 16 ms floor is not investigated.
+3. Per the roadmap's fallback for a miss: collapse finished blocks to summaries by default, and the region layout, are the candidates; nothing was changed.
+4. The by-eye transparency checks were not done (see [S-08](S-08.md)).
 
 ## Container result (Linux, no GPU) - not the owner's machine; no go/no-go verdict
 

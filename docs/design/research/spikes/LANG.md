@@ -1,7 +1,6 @@
 # Spike LANG: the command language
 
-Checked: 2026-12-04. Status: **in progress**. The skeleton and the golden tests are done. The
-history corpus and the 20-task writing test are waiting for the owner.
+Checked: 2026-12-06. Status: **in progress.** The skeleton and the golden tests are done and the golden sample ran on the owner's Windows 11 PC. The history corpus and the 20-task writing test were not run (the owner declined for now).
 
 > Roadmap M0, Spike LANG (S-17, AQ-72), and M0 exit criterion 3: "the skeleton runs the §4.4
 > examples as headless golden tests". This report gives evidence, not decisions. The go bars are
@@ -192,6 +191,29 @@ Points that D-078 doesn't name are still open; they are marked **open** below.
     any, is the suffix.
 14. **D-078 item 14:** §4.1's `Last = #12, 34 files` now reads `Last (#12, 14 files)`, as in §4.8.
 
+## Windows 11 result (owner's machine, 2026-12-06)
+
+**Machine (all Windows runs, 2026-12-06):** Windows 11 Pro Insider Preview, build 26320; AMD Ryzen 5 5600 (6 cores, 12 threads); 15.9 GB RAM; AMD Radeon RX 6500 XT (4 GB, driver 32.0.21045.29003); 1920x1080 at 100 Hz; .NET SDK 11.0.100 (10.0.404 also installed); repository at commit `997ce47`. Antivirus and power state were not checked unless a row says so. Not installed: node/npm, Python (only the Microsoft Store stub), docker, az, PowerShell 7, the Visual Studio C++ build tools, the .NET 8 SDK.
+
+Run: `dotnet run --project spikes/LANG -c Release -- --quiet spikes/LANG/samples/golden-app.txt`. This is the public golden sample only (141 lines, fixture `app`).
+
+| Measure | Result | Go bar |
+| --- | --- | --- |
+| Runs / chooser / diagnostic / `?` | 118 / 14 / 8 / 1 of 141 | |
+| Has a top candidate | 136 (96.5%) | |
+| Intended id on top or in the chooser's first three | 117 of 117 labelled | 90% (but the labels are the golden expectations, so this checks the runner, not the bar) |
+| Parse and classify: mean / p50 / p95 / p99 / max | 0.102 / 0.099 / 0.163 / 0.197 / 0.207 ms; none over 2 ms | < 2 ms |
+
+**Not run (the owner declined to do them now):** the private history corpus (go bar 90%), the 20-task writing test (go bar 18 of 20) and the AQ-80 public spelling list (the file does not exist yet). Nothing is under `spikes/LANG/private/`.
+
+### Against the go bar
+
+| Bar | Result |
+| --- | --- |
+| Parse time < 2 ms | **Met** on this machine for the golden sample (0.21 ms max). |
+| 90% on the history corpus | **Not run.** |
+| 18 of 20 writing test | **Not run.** |
+
 ## What the owner still has to do
 
 1. **History corpus (go bar: 90% of lines have the intended command on top or in the chooser's
@@ -204,8 +226,8 @@ Points that D-078 doesn't name are still open; they are marked **open** below.
    it exists as a file.
 3. **20-task writing test (go bar: 18 of 20 unaided).** Write 20 everyday tasks using only the
    strip for help, label them, run them, and record the result here.
-4. **Parse time on your machine.** Run `--quiet` on the golden inputs and on the corpus, and
+4. **Parse time on your machine.** Done for the golden inputs (see the Windows 11 result). Still to do for the corpus: run `--quiet` on it, and
    record the numbers next to the container's.
 5. **Decide the open questions above.** Done in D-078 and D-079, except the points marked open.
 
-The research index (`docs/design/research/README.md`) doesn't list this report yet.
+The research index lists this report.

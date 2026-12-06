@@ -191,7 +191,7 @@ internal static class S02StopAndJobs
         }
 
         var rows = new List<IReadOnlyList<string>>();
-        StopMethod[] methods = [StopMethod.CloseInput, StopMethod.CtrlCHelper, StopMethod.CtrlCInProcess, StopMethod.CtrlBreakGroup, StopMethod.JobTerminate, StopMethod.Ladder];
+        StopMethod[] methods = [StopMethod.CloseInput, StopMethod.CtrlCHelper, StopMethod.CtrlBreakGroup, StopMethod.JobTerminate, StopMethod.Ladder];
         foreach (Target target in targets)
         {
             foreach (Launcher launcher in (Launcher[])[Launcher.DotNet, Launcher.Native])

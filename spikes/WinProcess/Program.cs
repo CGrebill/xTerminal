@@ -146,6 +146,7 @@ internal static class Program
             psi.ArgumentList.Add(arg);
         }
 
+        Stopper.Init(); // spike fix: the front shares a console with the worker's children; survive a swallowed Ctrl+C
         Console.OutputEncoding = Encoding.UTF8;
         using Process worker = Process.Start(psi)!;
         worker.OutputDataReceived += (_, e) =>
