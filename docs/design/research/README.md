@@ -23,12 +23,12 @@ numbers and the result against the spike's bar. Container numbers are not go-bar
 
 | File | Spike | Status |
 | --- | --- | --- |
-| [spikes/S-01.md](spikes/S-01.md) | S-01: captured programs without a console | Run on Windows 2026-12-06; CLI matrix incomplete |
-| [spikes/S-02.md](spikes/S-02.md) | S-02: stop ladder and jobs | Run on Windows; ladder misses 300 ms; open points |
-| [spikes/S-04.md](spikes/S-04.md) | S-04: encodings | Run on Windows; Python not run |
+| [spikes/S-01.md](spikes/S-01.md) | S-01: captured programs without a console | Run on Windows 2026-12-06 and in CI (D-081); every matrix row has a suggested route; open points |
+| [spikes/S-02.md](spikes/S-02.md) | S-02: stop ladder and jobs | Run on Windows and in CI; ladder misses 300 ms; `.cmd` shims need Ctrl+C and closed stdin; open points |
+| [spikes/S-04.md](spikes/S-04.md) | S-04: encodings | Run on Windows and in CI; Python needs `PYTHONUTF8` or `PYTHONIOENCODING`; .NET and PowerShell lossy |
 | [spikes/S-05.md](spikes/S-05.md) | S-05: separate window | Run on Windows; bar met |
 | [spikes/S-06.md](spikes/S-06.md) | S-06: script commands (Roslyn) | Run on Windows; bar met |
-| [spikes/S-07.md](spikes/S-07.md) | S-07: MSBuild logger | Run on Windows; SDK 10 rows polluted, SDK 8 not installed |
+| [spikes/S-07.md](spikes/S-07.md) | S-07: MSBuild logger | Run on Windows and in CI; SDK 10 clean; net11.0 logger doesn't load on SDK 10; logger TFM open |
 | [spikes/S-08.md](spikes/S-08.md) | S-08: Avalonia 12 (GPU, latency, table, startup) | Run on Windows; startup misses 500 ms; by-eye checks not done |
 | [spikes/S-10.md](spikes/S-10.md) | S-10: local model | Run on Windows; partial offload crashed; no tool calls from `IChatClient` |
 | [spikes/S-11.md](spikes/S-11.md) | S-11: Recycle Bin undo | Run on Windows; UNC and USB not tested |

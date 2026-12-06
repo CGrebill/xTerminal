@@ -43,3 +43,5 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
 - A `spikes.yml` workflow (D-081) on `windows-latest`: the S-01, S-02 and S-04 tool matrix for
   programs the owner doesn't use (npm, npx, docker, az, pip, python), and the S-07 logger matrix
   with SDK 10 and SDK 11 side by side. Reports go to the job summary and a 30-day artifact.
+- The first `spikes.yml` run (47694762206): raw reports in `spikes/WinProcess/results/` and
+  `spikes/S07-MSBuildLogger/results/`, and a "CI result" section in spikes S-01, S-02, S-04 and S-07.
