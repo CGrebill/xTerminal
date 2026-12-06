@@ -35,4 +35,4 @@ numbers and the result against the spike's bar. Container numbers are not go-bar
 | [spikes/S-12.md](spikes/S-12.md) | S-12: git status cost | Run on Windows 2026-12-06 |
 | [spikes/S-16.md](spikes/S-16.md) | S-16: install paths | Run on Windows; NativeAOT helper not built |
 | [spikes/LIST.md](spikes/LIST.md) | Spike LIST (S-18): the Console block list | Run on Windows; keystroke median and memory near or over the bar |
-| [spikes/LANG.md](spikes/LANG.md) | Spike LANG (S-17): the command language | Golden sample run; history corpus and writing test not run |
+| [spikes/LANG.md](spikes/LANG.md) | Spike LANG (S-17): the command language | Golden sample run on Windows 11; history corpus and writing test dropped (D-080) |

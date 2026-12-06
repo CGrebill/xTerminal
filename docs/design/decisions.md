@@ -1231,3 +1231,21 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Clarification (2026-12-04, M0 implementation): the separator right after `~` is stored as `\`, so
   `~/src` and `Home\src` keep storing the same form (D-078 item 9). Later separators are kept as
   typed (`Home\My Docs/Document.docx`).
+
+## D-080: No history-corpus or writing test for Spike LANG
+- Date: 2026-12-06
+- Status: Accepted (owner answer)
+- Context: Spike LANG's go bar asked for two owner tasks: run a redacted corpus of the owner's own
+  command history (90% of lines resolve to the intended command or the chooser's top three) and
+  write 20 everyday tasks unaided (18 of 20). The owner judged the work not worth the result:
+  default spellings can be changed in Settings (D-072), and real gaps reach the project through
+  the issue templates (D-071).
+- Decision:
+  1. The history corpus is dropped. The spike harness keeps its `--here` and `private/` support
+     for anyone who wants to run it.
+  2. The 20-task writing test is dropped. It is replaced by the owner using xTerminal daily from
+     M1 on, and by the "couldn't find" and "confusing name" issue templates.
+  3. Spike LANG's remaining bars stand: every §4.4 example resolves as documented, no ambiguous
+     line auto-runs, parse and classify under 2 ms.
+- Consequence: Spike LANG passes M0 on the golden sample (D-078, D-079). Misses found in daily use
+  are fixed in the Vocabulary defaults or the spelling packs, not by reopening the grammar.
