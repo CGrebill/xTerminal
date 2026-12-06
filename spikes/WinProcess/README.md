@@ -143,7 +143,8 @@ What the job does:
   files) as the artifact `spikes-tools-<run number>`, kept 30 days.
 
 The CI reports are evidence from a machine that is not the owner's. The owner decides what goes
-into the spike pages and writes any verdict there.
+into the spike pages and writes any verdict there. Reports from a CI run that the spike pages cite are copied to
+`results/` (for example `results/S01-ci-windows-latest-20261206.md`).
 
 ## Why it builds on Linux but runs only on Windows
 
