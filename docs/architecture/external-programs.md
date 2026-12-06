@@ -247,9 +247,9 @@ stateDiagram-v2
   `CreateNewProcessGroup` + CTRL_BREAK; second fallback: skip straight to the job.
 - Wrappers use the same ladder; git gets the graceful steps so it can clean up `index.lock`.
 - `.cmd` shims (`npm run dev`) put cmd.exe in the tree. On Ctrl+C alone, cmd.exe asks
-  "Terminate batch job (Y/N)?" on the invisible console and waits; closing input at the same time
-  ends it, so `npm run dev` stops (S-02 in CI). This is why both steps happen together. A profile
-  shim mapping (7.3) avoids cmd.exe altogether.
+  "Terminate batch job (Y/N)?" on the invisible console and waits. With input closed as well, it
+  stops (S-02 in CI, measured with the old sequential ladder). This is why Stop does both. The
+  simultaneous form is measured in M1. A profile shim mapping (7.3) avoids cmd.exe altogether.
 - The block shows "Stopping… [Force stop]" so the user can skip ahead.
 - "Stop visible" (10.6) is measured from Stop to the root process's exit (D-083).
 - Status: Accepted (AQ-20, D-067); timing superseded by D-082 item 2.

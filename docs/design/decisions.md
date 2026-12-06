@@ -1303,6 +1303,10 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Date: 2026-12-06
 - Status: Accepted (technical defaults chosen by the lead implementer from the M0 evidence; the
   owner may revisit)
+- Supersedes: these parts of the D-067 answers: AQ-20's `cmd.exe /d /s /c` form and "UTF-8 by
+  default" (§7.3), AQ-29's expectation that a logger load failure simply stops the build (§7.8),
+  and AQ-45's binary-output trigger on invalid sequences for captured output (§6.3). The rest of
+  those answers stands.
 - Context: The M0 triage (`design/research/m0-triage.md`, section 1 and miss 3) lists architecture
   rows that the M0 runs show are wrong or silent as written. D-082 answers the owner questions
   (git sign-in, Stop, startup, memory). This entry covers the engineering rows that are not owner
@@ -1317,17 +1321,18 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
      `cmd.exe /e:ON /v:OFF /d /c ""script" args"`, each argument escaped by the tested rule. This
      replaces `cmd.exe /d /s /c`. Evidence: 18 of 18 test arguments round-trip, including `^`,
      `%PATH%`, `&`, `|`, `<x>` and non-ASCII text, where the naive launch breaks 7; real
-     `npm install "is-number@^7" --dry-run` works (S02-ci :119-146).
+     `npm install "is-number@^7" --dry-run` works (S02-ci :121-146).
   2. **Output encoding (§7.3).** A profile `encoding` wins. Without one, output is decoded as
      UTF-8 when the bytes are valid UTF-8, else with the OEM code page of the child's console.
      Python gets `PYTHONUTF8=1` from its profile (§7.4, §7.5).
      - Evidence: git and Python with `PYTHONUTF8=1` write UTF-8 (7 of 7 names). `cmd /c dir`, a
-       .NET console app, Windows PowerShell and pwsh 7 write OEM bytes (S04-ci :21-28). Python
+       .NET console app, Windows PowerShell and pwsh 7 write OEM bytes (S04-ci :20-29). Python
        without the variable fails with `UnicodeEncodeError` (S04-ci :24).
      - Limit: the OEM fallback only shows what the OEM code page can hold. Those programs got 3
        of 7 names right; the other names are lost before the bytes reach xTerminal.
-     - The binary-output rule (§6.3) counts NUL and other control bytes, not invalid UTF-8,
-       because invalid UTF-8 now means OEM text.
+     - For captured output, the binary-output rule (§6.3) counts NUL and other control bytes,
+       not invalid UTF-8, because invalid UTF-8 now means OEM text. `View` keeps the file codec
+       (§7.7).
      - Open for M1: whether the UTF-8/OEM choice is made per line or per stream; the stdin
        encoding (not measured in M0; it stays UTF-8 unless the profile says otherwise); and a CI
        check whether setting the child console's code page to 65001 makes .NET apps and
@@ -1343,7 +1348,7 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
      no pulse or notification. It goes away when output arrives. The 3 s "Waiting for input?" rule
      for an open partial line is unchanged. Evidence: a program that reads `CONIN$` sits silent
      until killed (S01-ci :25), and `python` with no arguments writes nothing (S01-ci :78).
-  5. **Shipped routing entries (§7.4)**, from the S-01 matrix (S01-ci :46-78). The harness's
+  5. **Shipped routing entries (§7.4)**, from the S-01 matrix (S01-ci :47-78). The harness's
      "suggested route" column is a heuristic and is not used.
 
      | Program | Observed | Shipped entry |
@@ -1397,9 +1402,9 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
        Keystroke-to-photon is measured before M4.
   8. **Long captured text (§6.3).** Captured text is shown in segments (list items of about 500
      lines), never as one list item as tall as all its lines. A scroll region inside the block is
-     the documented fallback. Evidence: one item at 50 MB/s drew 0 frames/s, 1609 ms median per
-     frame, and grew to 1703.7 MB working set (LIST raw :343); segments and region kept 60
-     frames/s.
+     the documented fallback. Evidence, from the headless run on the owner's PC: one item at
+     50 MB/s drew 0 frames/s, 1609 ms median per frame, and grew to 1703.7 MB working set (LIST raw
+     :343); segments and the region both kept 60 frames/s (LIST raw :339, :341).
   9. **Input control (§4.9).** The input line starts as a plain `TextBox` with inline highlighting,
      AQ-51's fallback. AvaloniaEdit and TextMateSharp are checked on Avalonia 12 in CI, with their
      licence check (D-011), before the Editor work. They were not run in M0 (S-08.md:8, :77).
