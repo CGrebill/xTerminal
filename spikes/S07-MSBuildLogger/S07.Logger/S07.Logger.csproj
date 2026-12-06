@@ -5,13 +5,14 @@
   <PropertyGroup>
     <!-- Directory.Build.props sets TargetFramework; clear it so TargetFrameworks cross-targets. -->
     <TargetFramework></TargetFramework>
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0;net11.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <RootNamespace>XTerminal.Spikes.S07.Logger</RootNamespace>
     <!-- netstandard2.0 has no nullable attributes; keep the code simple. -->
     <Nullable>disable</Nullable>
-    <!-- Microsoft.Build.Framework 18.x warns that it isn't tested on net8.0 and net10.0. The spike loads those builds
-         on purpose to see what happens, so the warning is silenced here (and noted in the report). -->
+    <!-- Microsoft.Build.Framework 18.x warned that it isn't tested on net8.0 and net10.0. net8.0 is gone (D-081); a
+         build with -p:SuppressTfmSupportBuildWarnings=false showed no warning for net10.0 on SDK 11.0.100. Kept so a
+         newer package doesn't break the spike on a TFM it loads on purpose. -->
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
   </PropertyGroup>
   <ItemGroup>

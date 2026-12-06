@@ -110,6 +110,41 @@ The report redacts the profile path, temp folder, user name and machine name, bu
 excerpts come from real tools (for example `gh auth status` prints your GitHub account). Read
 it before copying numbers into `docs/design/research/spikes/`. Keep the raw report in `private/`.
 
+## CI run (D-081)
+
+The owner doesn't use npm, npx, docker, az, pip or python, so the rows for them run on GitHub's
+`windows-latest` runner, which has them (D-081). The job `tools` in
+[`.github/workflows/spikes.yml`](../../.github/workflows/spikes.yml) runs on demand
+(`workflow_dispatch`) and on pushes and pull requests that change this folder,
+`spikes/S07-MSBuildLogger/` or the workflow. Its `s07` job runs S-07 with SDK 10 and SDK 11.
+
+| Where | What runs | What it is for |
+| --- | --- | --- |
+| CI, `windows-latest` | `selftest`, `s01`, `s04`, `s02`: one step each, the whole spike (the git, dotnet and child rows too) | Behaviour checks for the tools the owner lacks: hangs, windows, encodings, routing. Hosted-runner times are not go-bar numbers |
+| Owner's PC | `all`, which adds `s05`, `s11` and `s16`, with `--helper` for the NativeAOT helper | Speed and latency bars (D-022). S-05 (Windows Terminal as the default terminal), S-11 (Recycle Bin on UNC and USB) and S-16 (install paths, Smart App Control) need the owner's desktop, drives and settings |
+
+What the job does:
+
+- Prints the version of node, npm, npx, docker, az, python, pip, gh, git and winget (stdin
+  closed, 60 s cap each). A missing tool is recorded as "not found", never a failure.
+- Publishes the harness as in step 1 above, then runs each spike with its own `--out` under
+  `artifacts/spikes/` and its own step timeout (above the sum of its rows' caps), so a hang loses
+  only that spike's report.
+- Removes `CI` and `GITHUB_ACTIONS` from the harness's environment: tools that detect CI may
+  behave differently from a developer's PC. No `--offline`: the network rows run.
+- Passes no token: `gh` and `az` run logged out, and `az login` is never run. docker runs only
+  `version`, `login` with no input and `run --pull never`; no image is pulled. The runner's docker
+  engine is the Windows one.
+- Ctrl+C: every captured program gets its own hidden console (`CreateNoWindow`), and the helper
+  attaches to the target's console, so an event reaches only the target's tree and the helper.
+  The in-process step that killed the harness on the owner's PC ([S-02](../../docs/design/research/spikes/S-02.md))
+  is not in the matrix.
+- Writes the reports to the job summary and uploads `artifacts/spikes/` (reports and `.log`
+  files) as the artifact `spikes-tools-<run number>`, kept 30 days.
+
+The CI reports are evidence from a machine that is not the owner's. The owner decides what goes
+into the spike pages and writes any verdict there.
+
 ## Why it builds on Linux but runs only on Windows
 
 The project targets `net11.0-windows` with `EnableWindowsTargeting`, so it builds on Linux (CI,

@@ -18,8 +18,6 @@ public sealed class JsonLogger : INodeLogger, IDisposable
     private const string _builtFor = "net11.0";
 #elif NET10_0
     private const string _builtFor = "net10.0";
-#elif NET8_0
-    private const string _builtFor = "net8.0";
 #endif
 
     private readonly object _gate = new object();

@@ -40,3 +40,6 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   upgrade and uninstall in a folder with spaces and non-ASCII characters, and `release.yml`, which
   attaches the installer to a draft GitHub Release for a `v*` tag. `xTerminal.exe` accepts
   `--safe-mode` (no effect yet).
+- A `spikes.yml` workflow (D-081) on `windows-latest`: the S-01, S-02 and S-04 tool matrix for
+  programs the owner doesn't use (npm, npx, docker, az, pip, python), and the S-07 logger matrix
+  with SDK 10 and SDK 11 side by side. Reports go to the job summary and a 30-day artifact.

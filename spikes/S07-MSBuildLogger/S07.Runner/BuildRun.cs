@@ -59,8 +59,7 @@ internal sealed partial class BuildRun
             start.ArgumentList.Add(arg);
         }
 
-        start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-        start.Environment["DOTNET_NOLOGO"] = "1";
+        CleanEnvironment.Apply(start);
         start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         start.Environment.Remove("CI");
 
