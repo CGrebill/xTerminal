@@ -1267,3 +1267,34 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
      logger.
   3. The S-07 matrix runs in CI with SDK 10 and SDK 11 side by side. Each SDK's build starts with
      a clean MSBuild environment, so one SDK's variables never leak into another's build.
+
+## D-082: Owner answers on the M0 results
+- Date: 2026-12-06
+- Status: Accepted (owner answers to the five questions in `design/research/m0-triage.md`)
+- Context: The M0 runs on the owner's PC and in CI (D-081) met most bars. They missed Stop
+  (about 0.6 s against < 300 ms), warm start (613 ms against < 500 ms) and idle memory (162-194 MB
+  working set, 137-158 MB private, against < 150 MB, with no counter named), and S-03 (git
+  sign-in prompts) never ran.
+- Decision:
+  1. **Git sign-in (S-03).** Until the in-block prompt is tested in M1, git operations that need
+     a sign-in (HTTPS credentials, an SSH passphrase, the Git Credential Manager dialog) use the
+     separate window (§7.3). S-03 runs during M1. The in-block prompt (askpass bridge, §7.5)
+     replaces the separate window only once it passes.
+  2. **Stop.** Stop closes the program's input and sends Ctrl+C at the same time; there is no
+     500 ms wait between them. The job is terminated after 3 s, or at once on a second Stop.
+     This supersedes the §7.6 timing of AQ-20 (D-067). Reason: Ctrl+C alone stops most programs
+     in 67-99 ms, and `npm run dev` only stops when both happen (cmd.exe asks "Terminate batch
+     job (Y/N)?").
+  3. **Startup.** Warm start < 500 ms stays the goal. It is not a release gate: M1 works on it
+     (phase timestamps in `--startup-probe`, composite ReadyToRun, deferred work), and the owner
+     decides at the end of M1 whether a small miss ships. An empty Avalonia window already takes
+     about 530 ms on the owner's PC.
+  4. **Memory.** Idle memory is a rough aim, not a precise bar: about 150 MB with one Console
+     and 500 blocks, read as the number Task Manager shows for xTerminal and reported in round
+     numbers. Only a clear regression (tens of MB) is a finding. This supersedes the precision
+     of D-022's memory row and §10.6.
+  5. **M1 daily use.** The owner's daily programs are git, dotnet, `cd` and `ls` (in xTerminal,
+     `Navigate` and `List`). The M1 daily-use checklist uses those. npm, Python, vim and ssh are
+     covered by the CI matrix (D-081), not by the owner's week. A long-running `dotnet run` or
+     `dotnet watch` replaces `npm run dev` as the program the owner stops from the input line, and
+     a git sign-in (item 1) exercises the separate window.
