@@ -36,7 +36,7 @@ Windows; Windows 11 is the target. Its parts:
 | 200k table | A stock `ListBox` (default `VirtualizingStackPanel`) over 200,000 records, with recycled rows of five `TextBlock`s. No third-party grid. |
 | Window modes | `--window opaque` (Performance), `acrylic` or `mica` (Glass: transparent window, tinted Console). Every bench also sets each transparency hint in turn and records what Avalonia reports (`ActualTransparencyLevel`). |
 | Backdrop blur | A palette-like panel with Avalonia 12.2's `BackdropEffect` (blur radius 24) over the block list; keystroke latency is measured with it shown. |
-| Composition mode (`--composition`) | `lowlatency`, `winui`, `winui-swapchain` (`UseCompositionSwapChain`), `directcomposition`, `redirection`, or `default` (Avalonia's own order, with fallback). The others are requested without fallback, so the mode that runs should be the one asked for: Avalonia's XML docs say it throws when no listed mode matches (not yet seen on Windows; the owner's run confirms it). It is a `Win32PlatformOptions` value: one per process, so each configuration runs in its own process. |
+| Composition mode (`--composition`) | `lowlatency`, `winui`, `winui-swapchain` (`UseCompositionSwapChain`), `directcomposition`, `redirection`, or `default` (Avalonia's own order, with fallback). The others are requested without fallback, so the mode that runs should be the one asked for: Avalonia's XML docs say it throws when no listed mode matches (not tested: the owner's run asked only for modes that exist). It is a `Win32PlatformOptions` value: one per process, so each configuration runs in its own process. |
 
 Commands of `LIST.UI` (the run scripts use `report`):
 
@@ -96,13 +96,20 @@ To look at it: `publish\win-x64\LIST.UI.exe show --composition winui --window mi
 In the container: `spikes/LIST-UI/run.sh --container --note "..."` (it uses `xvfb-run` when there is
 no display).
 
-## Not yet run on Windows
+## Windows run
 
-Built and run only on Linux so far (desktop under Xvfb, and headless). The Windows-only parts have
-never run: `SendInput` and the foreground check, the composition modes and their fallback
-behaviour, transparency and the backdrop blur over Mica and Acrylic, the `win-x64` publish as an
-executable (it builds here), and passing extra options through `run.ps1`. If something fails,
-the report says so in that configuration's section.
+Run once on the owner's Windows 11 PC on 2026-12-06: `results/LIST-windows-20261206-1354.md`,
+reported in [LIST.md](../../docs/design/research/spikes/LIST.md) and
+[S-08.md](../../docs/design/research/spikes/S-08.md). That run covered `SendInput` and the
+foreground check, the `lowlatency`, `winui` and `winui-swapchain` modes, the transparency hints
+and the `win-x64` self-contained ReadyToRun publish.
+
+Not covered yet:
+
+- the `directcomposition`, `redirection` and `default` modes, and what happens when a requested
+  mode is missing (fallback or the documented throw);
+- the three by-eye checks in `show` mode (blur behind acrylic, Mica, the in-app blur);
+- tool options passed through `run.ps1` other than `-Note`.
 
 ## Packages
 

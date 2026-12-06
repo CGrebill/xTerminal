@@ -1,6 +1,6 @@
 # Spike LANG: the command language
 
-Checked: 2026-12-06. Status: **in progress.** The skeleton and the golden tests are done and the golden sample ran on the owner's Windows 11 PC. The history corpus and the 20-task writing test were not run (the owner declined for now).
+Checked: 2026-12-06. Status: **done for M0** (D-080). The skeleton and the golden tests are done and the golden sample ran on the owner's Windows 11 PC. The history corpus and the 20-task writing test are dropped (D-080); the remaining bars are met on the golden sample. Open edge cases are marked **open** below.
 
 > Roadmap M0, Spike LANG (S-17, AQ-72), and M0 exit criterion 3: "the skeleton runs the §4.4
 > examples as headless golden tests". This report gives evidence, not decisions. The go bars are
@@ -139,12 +139,12 @@ Points that D-078 doesn't name are still open; they are marked **open** below.
      item 2). `cd ~` is a spelling row mapped to `Home` and runs without the collision check, so it
      runs even when a folder named `~` exists here, while `Navigate ~` opens the chooser. D-079
      doesn't change unquoted `cd ~`; whether the row should check the collision is open.
-   - **Open:** the first separator after `~`. D-079 item 2 says separators after `~` are kept as
-     typed. The code stores the first one as `\` (`Navigate ~/src` stores `Home\src`, so it equals
+   - **Answered by the D-079 clarification (2026-12-04):** the first separator after `~`. D-079
+     item 2 says separators after `~` are kept as typed; the clarification stores the first one as `\`, and the code does (`Navigate ~/src` stores `Home\src`, so it equals
      `Navigate Home\src`, as the D-078 test `Tilde_path_and_Home_path_store_the_same_form` expects), and keeps the rest as typed:
      `Open "~/My Docs/Document.docx"` stores `Home\My Docs/Document.docx` and renders as
      `Open "~\My Docs/Document.docx"`. Keeping the first `/` would store `Home/src`, a second form
-     for the same folder. For the owner to confirm.
+     for the same folder.
    - `Navigate ~\src` while `.\Home\src` also exists. **Answered by D-079 item 2:** the form renders
      as `Navigate ~\src` (rendering tries `~\…` when `Home\…` doesn't read back), so the result
      succeeds.
@@ -204,30 +204,28 @@ Run: `dotnet run --project spikes/LANG -c Release -- --quiet spikes/LANG/samples
 | Intended id on top or in the chooser's first three | 117 of 117 labelled | 90% (but the labels are the golden expectations, so this checks the runner, not the bar) |
 | Parse and classify: mean / p50 / p95 / p99 / max | 0.102 / 0.099 / 0.163 / 0.197 / 0.207 ms; none over 2 ms | < 2 ms |
 
-**Not run (the owner declined to do them now):** the private history corpus (go bar 90%), the 20-task writing test (go bar 18 of 20) and the AQ-80 public spelling list (the file does not exist yet). Nothing is under `spikes/LANG/private/`.
+**Not run:** the private history corpus (go bar 90%) and the 20-task writing test (go bar 18 of 20), both dropped by D-080, and the AQ-80 public spelling list (the file does not exist yet). Nothing is under `spikes/LANG/private/`. No raw file of this run is committed.
 
 ### Against the go bar
 
 | Bar | Result |
 | --- | --- |
 | Parse time < 2 ms | **Met** on this machine for the golden sample (0.21 ms max). |
-| 90% on the history corpus | **Not run.** |
-| 18 of 20 writing test | **Not run.** |
+| Every §4.4 example resolves as documented | **Met**: 167 of 167 golden cases pass (container run above). The `build-and-test` jobs that run them passed on `windows-latest` and `ubuntu-latest` (CI run 47694762156). |
+| No ambiguous line auto-runs | **Met** on the golden cases: each asserts what Enter does (`expect.enter`: run, chooser, noRun and others), and the 18 that expect the chooser pass. On the golden sample, 14 of 141 lines open the chooser. |
+| 90% on the history corpus | **Dropped** (D-080 item 1). |
+| 18 of 20 writing test | **Dropped** (D-080 item 2): replaced by the owner's daily use from M1 and the issue templates. |
 
 ## What the owner still has to do
 
-1. **History corpus (go bar: 90% of lines have the intended command on top or in the chooser's
-   first three).**
-   - Put a redacted export of your command history in `spikes/LANG/private/` (git-ignored).
-   - Label a sample with ids.
-   - Run it with `--here` in the folder it came from (see the spike README).
-   - Record the hit rate and the misses here. Don't copy any private lines in.
+1. ~~**History corpus.**~~ Dropped (D-080 item 1). The runner keeps its `--here` and `private/`
+   support for anyone who wants to run it.
 2. **Public common-spellings list (Spike LANG (c)).** Run the AQ-80 list through the spike once
-   it exists as a file.
-3. **20-task writing test (go bar: 18 of 20 unaided).** Write 20 everyday tasks using only the
-   strip for help, label them, run them, and record the result here.
-4. **Parse time on your machine.** Done for the golden inputs (see the Windows 11 result). Still to do for the corpus: run `--quiet` on it, and
-   record the numbers next to the container's.
+   it exists as a file. The M1 checklist in [m0-triage.md](../m0-triage.md) adds it as a fixture.
+3. ~~**20-task writing test.**~~ Dropped (D-080 item 2): the owner uses xTerminal daily from M1
+   on, and gaps come in through the "couldn't find" and "confusing name" issue templates.
+4. **Parse time on your machine.** Done for the golden inputs (see the Windows 11 result). The
+   corpus part is dropped with the corpus.
 5. **Decide the open questions above.** Done in D-078 and D-079, except the points marked open.
 
 The research index lists this report.

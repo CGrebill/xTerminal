@@ -126,7 +126,7 @@ internal static class Program
                 Line("| --- | --- | --- | --- | --- | --- |");
                 Distribution ms = startup.StartupMs, mb = startup.WorkingSetMb;
                 Line($"| Startup to first frame | {Ms(ms.Median)} | {Ms(ms.P95)} | {Ms(ms.Min)} | {Ms(ms.Max)} | < 500 ms (warm start to input ready) |");
-                Line($"| Working set at first frame | {Mb(mb.Median)} | {Mb(mb.P95)} | {Mb(mb.Min)} | {Mb(mb.Max)} | < 150 MB (idle, 500 blocks) |");
+                Line($"| Working set at first frame | {Mb(mb.Median)} | {Mb(mb.P95)} | {Mb(mb.Min)} | {Mb(mb.Max)} | none: not the idle case (the idle aim, about 150 MB, is for one Console with 500 blocks, D-082) |");
             }
 
             if (startup.Runs.Count > 0)

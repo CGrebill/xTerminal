@@ -109,6 +109,9 @@ Quick run without publishing: `dotnet run -c Release --project spikes/WinProcess
 The report redacts the profile path, temp folder, user name and machine name, but output
 excerpts come from real tools (for example `gh auth status` prints your GitHub account). Read
 it before copying numbers into `docs/design/research/spikes/`. Keep the raw report in `private/`.
+When a spike page cites the run, also commit a redacted copy in `results/` (for example
+`results/S01-windows-<date>.md`): remove account names, tokens and one-time codes, and say at the
+top what was changed, as the CI copies do.
 
 ## CI run (D-081)
 

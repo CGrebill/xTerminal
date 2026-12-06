@@ -66,7 +66,7 @@ Command: `powershell -ExecutionPolicy Bypass -File spikes\LIST-UI\run.ps1` with 
 | Memory at the end of the flood (working set MB) | 591 | 494 | 468 | 526 | 463 |
 
 - Blocks hold data, not controls: 3 containers realized for 500 blocks. Add 500 blocks to first frame: 727 ms for the first configuration, 104 to 120 ms for the others.
-- The control row is the key reading: with no text at all, a frame callback every frame gives a keystroke median of 15.9 to 16.6 ms, within 0.1 to 0.7 ms of the flood rows. So the flood adds little; the median is already near 16 ms without it. Why the floor is 16 ms on a 100 Hz display was not investigated.
+- The control row is the key reading: with no text at all, a frame callback every frame gives a keystroke median of 15.9 to 16.6 ms, within 0.02 to 0.64 ms of the flood rows (corrected from the raw file). So the flood adds little; the median is already near 16 ms without it. Why the floor is 16 ms on a 100 Hz display was not investigated.
 - The `inline` layout (one list item as tall as all its lines) breaks down: in the headless run 1.6 s median per frame, 0 frames/s and 1.7 GB working set. `segments` (500-line items) cost 5.7 ms CPU per frame (median); `region` (a 30-line scroll region) 0.2 ms.
 - 17 blocks reached the 64 MB cap during each 25 s flood.
 - Headless (CPU, no display): 500 blocks 101 MB working set; unpaced append 594 MB/s (segments) and 620 MB/s (region).
@@ -75,14 +75,15 @@ Command: `powershell -ExecutionPolicy Bypass -File spikes\LIST-UI\run.ps1` with 
 
 | Bar | Result |
 | --- | --- |
-| Keystroke < 16 ms median during the flood | **Missed by 0 to 1 ms** in four of five configurations (16.8, 16.8, 17.1, 16.8); **met** with the region layout (15.97).. |
+| Keystroke < 16 ms median during the flood | **Missed by 0.76 to 1.06 ms** in four of five configurations (16.78, 16.80, 17.06, 16.76); **met** with the region layout (15.97, by 0.03 ms; the raw file's detail table rounds it to 16.0). Corrected from the raw file. |
 | Keystroke < 33 ms p99 during the flood | **Met** in all five (20.9 to 30.7 ms; the swap-chain Glass is closest). |
 | Scrolling at 60 fps | **Met** (98 fps; the display is 100 Hz). Block-list p99 interval 14 to 21 ms. |
-| Idle < 150 MB with 500 blocks | **Missed** by working set (162 to 194 MB); the private bytes of three of five configurations are under it (137 to 148 MB). The first configuration (`segments`) is the highest, 193.5 / 158.1 MB. §10.6 does not say which counter the bar uses. |
+| Idle < 150 MB with 500 blocks | **Missed** by working set (162 to 194 MB); the private bytes of four of five configurations are under it (137 to 148 MB; corrected from the raw file). The highest, 193.5 / 158.1 MB, is Performance, the first configuration in the report. The other three `segments` configurations are 163.8 to 164.3 MB, so it is not a property of segments; the cause was not investigated. §10.6 does not say which counter the bar uses (now D-082 item 4, below). |
 
 ### Open points for the owner
 
-1. Which memory counter is the §10.6 "150 MB" bar (working set or private bytes)? The result flips on it.
+1. ~~Which memory counter is the §10.6 "150 MB" bar (working set or private bytes)? The result flips on it.~~
+   **Answered** by D-082 item 4: idle memory is a rough aim of about 150 MB with one Console and 500 blocks, read as the number Task Manager shows for xTerminal, in round numbers. Only a clear regression (tens of MB) is a finding. That number was not measured in this run.
 2. The flood keystroke median is within 1 ms of the 16 ms bar and equals the no-text control row (15.9 to 16.6 ms). Whether to read the bar against the control row is for you to say. The cause of the 16 ms floor is not investigated.
 3. Per the roadmap's fallback for a miss: collapse finished blocks to summaries by default, and the region layout, are the candidates; nothing was changed.
 4. The by-eye transparency checks were not done (see [S-08](S-08.md)).
