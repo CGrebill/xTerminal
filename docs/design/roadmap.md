@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Reflects decisions D-001..D-082.** Replaces the terminal-emulator roadmap (obsolete since
+> **Reflects decisions D-001..D-083.** Replaces the terminal-emulator roadmap (obsolete since
 > D-044).
 
 **Status: Accepted (AQ-70, D-067).** The owner adopted milestones M0 to M5 and the slice map in
@@ -180,9 +180,9 @@ Details and evidence: `m0-triage.md`.
 
 | # | Done | Remaining to close M0 |
 | --- | --- | --- |
-| 1 | Reports with owner-PC numbers for every spike but S-03. The tool rows and SDK 10 and 11 ran in CI (D-081); the CI result copies are committed. The LANG corpus and writing test are dropped (D-080). S-03 moves to M1 (D-082). | The fallbacks written into the architecture (D-083, being written). Optional: a redacted copy of the owner-PC WinProcess raw report. |
+| 1 | Reports with owner-PC numbers for every spike but S-03. The tool rows and SDK 10 and 11 ran in CI (D-081); the CI result copies are committed. The LANG corpus and writing test are dropped (D-080). S-03 moves to M1 (D-082). D-083 is recorded, and the architecture is updated with the fallbacks of D-082 and D-083: Stop, startup, memory, arguments, encoding, the job, the quiet hint, routing entries, the logger, the performance terms, segments, the input control, Smart App Control and Delete. | Two failed go bars have no fallback in the architecture yet: the S-12 touched-files case (935 ms against < 300 ms; whether a status may write the index is an owner question for §7.8, S-12.md) and the keystroke median during the 50 MB/s flood (16.76-17.06 ms in 4 of 5 configurations against < 16 ms; M1 work, triage miss 6). Optional: a redacted copy of the owner-PC WinProcess raw report. |
 | 2 | Met: no AQ is open (D-075). | Nothing. |
-| 3 | Met: 167 of 167 golden cases pass on Windows and Linux CI. | Nothing. |
+| 3 | Met: all 176 golden cases pass on Windows and Linux CI (CI run 47694762156: Core.Tests 0 failed, 0 skipped). | Nothing. |
 | 4 | The CI `installer` job passes: silent install to a path with spaces, start, upgrade, uninstall. | The owner merges to `master` (so `release.yml` is there), pushes a `v*` tag, and does one interactive uninstall that shows the `data\` question. |
 | 5 | Met: startup and keystroke latency reported for the skeleton. | Nothing. |
 

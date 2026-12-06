@@ -47,5 +47,5 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   `spikes/S07-MSBuildLogger/results/`, and a "CI result" section in spikes S-01, S-02, S-04 and S-07.
 - Decisions D-080 to D-083 on the M0 results: no LANG history corpus or writing test (D-080), tool
   matrices in CI and supported SDKs only (D-081), the owner's answers on git sign-in, Stop, startup,
-  memory and the M1 checklist (D-082), and the architecture fallbacks for the M0 misses (D-083). The
+  memory and the M1 checklist (D-082), and technical defaults from the M0 results (D-083). The
   roadmap's M0 status and M1 checklist and `m0-triage.md` follow them.

@@ -12,7 +12,7 @@ Checked: 2026-12-06. Status: **done for M0** (D-080). The skeleton and the golde
 | --- | --- | --- |
 | Value types, parameter attributes and descriptor members | `src/XTerminal.Extensibility/ValueTypes.cs`, `ParameterAttributes.cs`, `CommandAttribute.cs` | §3.3 kinds of parameter, §4.2 shapes |
 | Command language | `src/XTerminal.Core/Language/`: `CommandLanguage`, `Resolver`, `Binder`, `Tokenizer`, `Vocabulary`, `Rendering` | The pieces listed below |
-| Golden tests | `tests/XTerminal.Core.Tests/Language/`: `LanguageGolden.json` (167 cases), fixture packs, fakes for the existence caches | §10.7 language layer |
+| Golden tests | `tests/XTerminal.Core.Tests/Language/`: `LanguageGolden.json` (176 cases; 167 before D-079), fixture packs, fakes for the existence caches | §10.7 language layer |
 | Review cases | `ReviewCases.cs`, `ReviewCasesOpen.cs`, `ReviewFollowUps.cs` in the same folder | Adversarial review, step 3 |
 | Corpus runner | `spikes/LANG/` ([README](../../../../spikes/LANG/README.md)) | Spike LANG (b) and the writing test |
 
@@ -42,6 +42,8 @@ All runs are container results, not the owner's machine: Linux, 4 vCPU Intel Xeo
 | Review guards (fuzz with 3,000 random lines, 2,000-token lines) and step 4 follow-ups | All pass |
 | Review cases that need an owner decision | 1 fixed: the quadratic keyword collision. 10 are skipped with the question as the reason (open questions below). |
 | Whole suite: `dotnet test xTerminal.slnx` with `CI=true`, Debug and Release | Core.Tests: 370 passed, 8 skipped (the 10 open cases; skipped, not passed). Architecture.Tests: 3 passed. |
+
+This table is the container run at `a1a5479`, when the golden file had 167 cases. D-079 (`7c392e1`) added 9, so the file now has 176; CI run 47694762156 passed all of them (see "Against the go bar").
 
 The corpus runner was run on the 141 golden inputs that use the `app` fixture and no user layer
 (`spikes/LANG/samples/golden-app.txt`):
@@ -211,7 +213,7 @@ Run: `dotnet run --project spikes/LANG -c Release -- --quiet spikes/LANG/samples
 | Bar | Result |
 | --- | --- |
 | Parse time < 2 ms | **Met** on this machine for the golden sample (0.21 ms max). |
-| Every §4.4 example resolves as documented | **Met**: 167 of 167 golden cases pass (container run above). The `build-and-test` jobs that run them passed on `windows-latest` and `ubuntu-latest` (CI run 47694762156). |
+| Every §4.4 example resolves as documented | **Met**: all 176 golden cases pass in the `build-and-test` jobs on `windows-latest` and `ubuntu-latest` (CI run 47694762156: Core.Tests 522 passed, 0 failed, 0 skipped, on both). |
 | No ambiguous line auto-runs | **Met** on the golden cases: each asserts what Enter does (`expect.enter`: run, chooser, noRun and others), and the 18 that expect the chooser pass. On the golden sample, 14 of 141 lines open the chooser. |
 | 90% on the history corpus | **Dropped** (D-080 item 1). |
 | 18 of 20 writing test | **Dropped** (D-080 item 2): replaced by the owner's daily use from M1 and the issue templates. |

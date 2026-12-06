@@ -1314,8 +1314,9 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   26100, D-081). Its raw files are `spikes/WinProcess/results/S0{1,2,4}-ci-windows-latest-20261206.md`
   and `spikes/S07-MSBuildLogger/results/S07-ci-windows-latest-20261206.md`, cited below as
   S01-ci, S02-ci, S04-ci and S07-ci. "LIST raw" is
-  `spikes/LIST-UI/results/LIST-windows-20261206-1354.md` (owner's PC). S-08, S-11 and S-16 have
-  no committed raw file; their reports are cited.
+  `spikes/LIST-UI/results/LIST-windows-20261206-1354.md` (owner's PC). S-11 and S-16 have no
+  committed raw file; their reports are cited. S-08's GPU and latency numbers are in the LIST raw
+  file; its AvaloniaEdit gap is cited from S-08.md.
 - Decision:
   1. **`.cmd` and `.bat` arguments (§7.3).** They run as
      `cmd.exe /e:ON /v:OFF /d /c ""script" args"`, each argument escaped by the tested rule. This
@@ -1329,19 +1330,24 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
        .NET console app, Windows PowerShell and pwsh 7 write OEM bytes (S04-ci :20-29). Python
        without the variable fails with `UnicodeEncodeError` (S04-ci :24).
      - Limit: the OEM fallback only shows what the OEM code page can hold. Those programs got 3
-       of 7 names right; the other names are lost before the bytes reach xTerminal.
-     - For captured output, the binary-output rule (§6.3) counts NUL and other control bytes,
-       not invalid UTF-8, because invalid UTF-8 now means OEM text. `View` keeps the file codec
-       (§7.7).
+       of 7 names right; the other names are lost before the bytes reach xTerminal. A program
+       that writes the ANSI code page is decoded wrongly by the fallback and needs a profile
+       `encoding` entry. S-04 saw this with Python before its profile variable: ANSI 1252 bytes,
+       0 of 7 names as OEM (S04-ci :24).
+     - For captured output, the binary-output rule (§6.3) counts NUL and the control bytes other
+       than CR, LF, TAB, BS and ESC, not invalid UTF-8, because invalid UTF-8 now means OEM text.
+       `View` keeps AQ-45's rule: NUL or invalid sequences in the file's detected codec (§7.7).
      - Open for M1: whether the UTF-8/OEM choice is made per line or per stream; the stdin
        encoding (not measured in M0; it stays UTF-8 unless the profile says otherwise); and a CI
        check whether setting the child console's code page to 65001 makes .NET apps and
        PowerShell write UTF-8. `cmd /c chcp 65001 & dir /b` still wrote OEM bytes (S04-ci :22).
-  3. **Windows opened by `start` escape the job (§7.3).** A new console window that a captured
-     program opens with `start` is shown by the default terminal application, which is not in the
-     per-command job, so Stop does not close it. This is a documented limit (S02-ci :106:
-     WindowsTerminal and OpenConsole "not in job"). Programs started with `start /b` stay in the
-     job.
+  3. **Programs started with `start` stay in the job; a new window's host does not (§7.3).**
+     Programs that a captured program starts with `start`, with or without `/b`, are in the
+     per-command job, so Stop ends them with the tree. The console host of a new window (Windows
+     Terminal and OpenConsole, under the default terminal application) is outside the job
+     (S02-ci :106: `Child(3804)` and `Child(4248)` in the job; WindowsTerminal and OpenConsole
+     "not in job"). Whether that window closes when its program is killed was not tested
+     (S-02.md:144-146). It is an M1 check.
   4. **Quiet hint for silent blocks (§7.3).** A captured block with no output for about 10 s
      (a setting) and no open partial line shows a quiet hint: "No output for a while: Run in
      separate window · Stop". It is a hint only: the block does not enter NeedsInput, and there is
@@ -1418,7 +1424,49 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
       over-size file permanently; `CanRecycle` predicted both (S-11.md:49-50).
 - Rationale: Each item follows the cited M0 evidence. None changes the architecture's structure
   (triage section 1). Where the evidence doesn't settle a point, it is named as open instead of
-  decided.
+  decided. Two numbers are chosen defaults, not measured values, so the owner can revisit them:
+  the 10 s quiet-hint delay of item 4 (a setting; the S-01 `CONIN$` case used a 5 s cap) and the
+  100 ms frame gap of item 7 (the worst gap measured was 90.8 ms).
 - Consequences: Architecture §2.2, §3.6, §4.9, §6.3, §7.3, §7.4, §7.8, §10.6 and §10.8 are
-  updated, together with the D-082 changes (§7.5, §7.6, §10.6). The open points of items 2 and 5
-  are M1 work. The logger items are M2 work.
+  updated, together with the D-082 changes (§7.5, §7.6, §10.6). The open points of items 2 and 5,
+  and the window check of item 3, are M1 work. The logger items are M2 work. Two failed go bars
+  get no fallback here: the S-12 touched-files case (whether a status may write the index is an
+  owner question, S-12.md open point 1) and the keystroke median during the flood (M1 work,
+  triage miss 6).
+
+## D-084: Script commands compile with the installed .NET SDK; Roslyn is not shipped
+- Date: 2026-12-06
+- Status: Accepted (owner answer)
+- Context: Roslyn served only script commands and AI-written commands (D-047, D-050). It adds
+  about 39 MB to a 122 MB app (S-06: Roslyn 26.4 MB, satellites 6.5 MB, `ref\` 6.2 MB) and a
+  module to own. xTerminal's users are .NET developers, who have the SDK installed.
+- Decision:
+  1. Script commands and AI-written commands stay ordinary `.cs` files (§9.3). xTerminal compiles
+     each one with the user's installed .NET SDK (`dotnet build` of a small generated project,
+     SDK 10 or later per D-081) and caches the result. Startup never compiles.
+  2. Roslyn is not shipped. `XTerminal.Scripting` no longer references it.
+  3. The banned-API check becomes an analyzer that runs inside the SDK's compiler.
+  4. Without an SDK, script commands are unavailable and xTerminal says why.
+  5. The C# REPL (D-009, lower priority) loses its built-in Roslyn route. Its approach is decided
+     when it is planned.
+- Evidence: a container measurement (Linux, 4 vCPU, not the owner's PC) of a changed one-file
+  script: about 1.0 s for the first restore, 1.8 s for a cold build, 0.35 s for a warm build with
+  the SDK's build servers running, 0.7 s with node reuse off. Built-in Roslyn was 0.5 s cold and
+  12 ms warm on the owner's PC (S-06). M3 measures the SDK route on the owner's PC.
+- Supersedes: the Roslyn compile route of §9.3 (AQ-35, D-067) and the Roslyn row of §2.2.
+  §9.3 and §2.2 are updated when M3 starts.
+
+## D-085: The C# editor is a separate app after v1
+- Date: 2026-12-06
+- Status: Accepted (owner answer); the editor itself is Proposed
+- Context: The owner wants a C# editor "just short of a full IDE" and can't find a good one.
+  D-007 already planned an IDE that hosts or drives xTerminal.
+- Decision:
+  1. The editor is a separate app in the same family, planned after xTerminal v1 (after M5). It
+     reuses xTerminal's shared parts (Core, UI, the AI harness, the MSBuild logger) and drives
+     xTerminal through the control API (D-007, D-030).
+  2. Expected building blocks, checked when it is planned: an existing C# language server for
+     completion, navigation and refactoring, and netcoredbg (MIT) for debugging. Microsoft's
+     debugger is licensed for Microsoft products only.
+  3. M0-M5 don't change, except that the Editor panel picks a text engine that can grow into the
+     editor app, and opening a diagnostic or stack frame goes to its file and line (AQ-86).

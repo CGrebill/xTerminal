@@ -30,7 +30,7 @@ These are behaviour checks on Windows Server 2025, build 26100, under D-081. The
 | §7.6 Stop ladder (AQ-20, D-067) | Close input, wait 500 ms, then Ctrl+C | The wait makes Stop take 572-614 ms. `npm run dev` only stops when input is closed **and** Ctrl+C is sent (see miss 2). |
 | §7.3 Encoding | "UTF-8 by default" | .NET console apps, Windows PowerShell and pwsh 7 write OEM text: 3 of 7 names come out right. |
 | §7.3 Arguments | `cmd.exe /d /s /c` | The tested form is `cmd.exe /e:ON /v:OFF /d /c ""script" args"`. |
-| §7.3 Job | (silent) | A window opened by `start` is outside the job, so Stop doesn't close it. |
+| §7.3 Job | (silent) | Programs started with `start` (with or without `/b`) are in the job. The console host of a new window (WindowsTerminal, OpenConsole) is outside it; whether that window closes on job kill was not tested. |
 | §10.6 | Startup and memory targets (D-022); "freeze"; "Stop visible" | The startup target is missed. No memory counter is named. "Freeze" and "Stop visible" are not defined. |
 | §7.8 | (no TFM, no failure rule) | The logger must target net10.0. Failure is detected as "no init line on the pipe". Last-known warnings are kept across incremental builds. |
 
@@ -42,7 +42,7 @@ These are behaviour checks on Windows Server 2025, build 26100, under D-081. The
 | --- | --- | --- | --- |
 | 1 | Every spike has a report with owner-PC numbers; each failed bar has its fallback written into the architecture | **Not met** | (a) S-03 has no report at all. (b) No commit since the runs touches `docs/architecture/` (`git show --stat` on 3eada5c, bccdd07, 4af18ad and 9799c4f). (c) Six WinProcess spikes (S-01, S-02, S-04, S-05, S-11, S-16) have no committed owner-PC raw file. **Waived by owner:** the LANG corpus and writing test (D-080), and the tool rows and SDK 8 (D-081, now run in CI). "Testing is done" is not a recorded decision, so it does not waive S-03 or the written fallbacks. |
 | 2 | Shaping AQs for M1 decided | **Met** | "No AQ is open" (roadmap.md:723-726). D-075 accepts the language spec and D-074's details. The superseding entries in section 1 are criterion-1 work. |
-| 3 | §4.4 examples run as headless golden tests on Windows and Linux CI | **Met** | 167 of 167 golden cases pass (LANG.md). The `build-and-test (windows-latest)` and `(ubuntu-latest)` jobs passed on 9799c4f (CI run 47694762156). |
+| 3 | §4.4 examples run as headless golden tests on Windows and Linux CI | **Met** | 167 of 167 golden cases pass (LANG.md). The `build-and-test (windows-latest)` and `(ubuntu-latest)` jobs passed on 9799c4f (CI run 47694762156). Correction: 167 was the count at `a1a5479`; the file on 3eada5c and 9799c4f has 176 cases (D-079 added 9), and CI run 47694762156 passed all 176 (Core.Tests 0 failed, 0 skipped). |
 | 4 | A tagged build produces an installer that installs per-user to a path with spaces, starts, and uninstalls while asking about `data\` | **Partly met** | The CI `installer` job passed on 9799c4f. It covers a silent install to a folder with spaces and non-ASCII characters, start, upgrade, and uninstall with and without `/DELETEDATA` (build/installer/smoke-test.ps1:3-15). Not done: no `v*` tag or release exists on the remote, and `release.yml` is not on `master` (GitHub API 404). The uninstall question (build/installer/xTerminal.iss:97, :124) has only run silently. |
 | 5 | Benchmark harness reports startup and keystroke latency for the skeleton | **Met** | bench/results/latency.owner.md:11: 613 ms startup median. Headless keystroke to frame: 3.34 ms median. |
 
@@ -60,7 +60,7 @@ No more speed testing on the owner's PC is needed for M0.
 | Item | Status |
 | --- | --- |
 | The S-03 question (Q1) | Done. S-03 runs during M1; until it passes, git sign-ins use the separate window (D-082 item 1). It no longer blocks M0. |
-| The fallbacks written into the architecture | Remaining. Q2-Q4 are answered (D-082); the fallbacks are being written as D-083. |
+| The fallbacks written into the architecture | Mostly done. D-083 is recorded and the architecture is updated with the D-082 and D-083 fallbacks. Remaining: the S-12 touched-files miss (miss 13: whether a status may write the index is an owner question, so §7.8 has no fallback yet) and the flood keystroke miss (miss 6: M1 work, no fallback in §6.3 or §10.6). |
 | A redacted owner-PC WinProcess raw file | Optional. Not done. |
 | The CI result copies | Done. Committed in `2efe222`. |
 | One `v*` tag and one interactive uninstall | Remaining. The owner merges to `master` (so `release.yml` is there), pushes the tag, and runs the uninstall that asks about `data\`. |
@@ -92,7 +92,7 @@ The roadmap's M0 section carries the same status.
 - **Fix:** owner question Q2, then a new decision that supersedes the §7.6 timing. Define "Stop visible" in §10.6.
 
 **3. The fallbacks are not written into the architecture (exit criterion 1).**
-- §7.3: Arguments, Encoding, `start` escapes the job, CONIN$ hint, `gh auth login` routing.
+- §7.3: Arguments, Encoding, the `start` window outside the job, CONIN$ hint, `gh auth login` routing.
 - §7.6: ladder timing.
 - §7.8: status-bar slow state; logger TFM and failure rule.
 - §10.6: startup, memory counter, "freeze", the render-complete proxy.
@@ -159,9 +159,9 @@ The roadmap's M0 section carries the same status.
 - **Why it matters:** §7.3 promises the servers survive and are reported as lingering. If they break away from the job, they also escape Stop.
 - **Fix (M1, CI):** run `dotnet build-server shutdown` first, then list VBCSCompiler and MSBuild nodes system-wide with their job membership.
 
-**10. A window opened by `start` escapes Stop.**
-- In CI, WindowsTerminal and OpenConsole are "not in job" (S02-ci line 106).
-- **Fix (M1):** note it in §7.3. Stop can't close windows that `start` opens.
+**10. A window opened by `start`: its console host is outside the job.**
+- In CI, WindowsTerminal and OpenConsole are "not in job" (S02-ci line 106). Both `Child` programs, one started with `start /b` and one with `start` in a new window, are in the job.
+- **Fix (M1):** note it in §7.3. Stop ends the programs; whether the new window closes when its program is killed is not tested, so check it.
 
 **11. AvaloniaEdit and TextMateSharp on Avalonia 12: not run** (S-08.md:8, :77).
 - **Fix (M1):** use the AQ-51 fallback (plain TextBox plus inline highlighting) for the input line now. Check AvaloniaEdit in CI, with its licence check, before the Editor work.
@@ -202,9 +202,18 @@ The roadmap's M0 section carries the same status.
 > Update (2026-12-06): Q2 and Q4 are answered. The Stop timing is D-082 item 2. The memory number
 > is the one Task Manager shows for xTerminal, as a rough aim in round numbers (D-082 item 4). The
 > roadmap's M1 section points to this list.
+>
+> Update (2026-12-06): D-083 records the rules behind most items below, and the architecture
+> states them: the Arguments form, the default decoder, the routing entries and quiet hint, the
+> `start` limit, segments, the "no freeze" definition, the render-complete proxy and the Delete
+> check. It also settles misses 11 and 12 (a plain `TextBox` input until AvaloniaEdit is checked;
+> the Smart App Control test before the first public release). The boxes stay open because the
+> work is still M1 (or later) implementation. Still open as questions: the
+> code-page-65001 check, how `args` match, winget's source agreement and whether a `start` window
+> closes on job kill.
 
 **Process host (§7.3-§7.7)**
-- [ ] Stop ladder: close input and send Ctrl+C together. Force stop after 3 s or on a second Stop (pending Q2).
+- [ ] Stop ladder: close input and send Ctrl+C together. Force stop after 3 s or on a second Stop (D-082 item 2).
 - [ ] The ctrl-signal helper exits 0xC000013A on many runs, on the owner PC (S-02.md:55) and in CI (S02-ci line 33 and the Ladder rows).
   - Switch it to the exact §7.7 recipe: `SetConsoleCtrlHandler(NULL, TRUE)` and no early `FreeConsole`.
   - Require exit 0 on 50-100 CI runs.
@@ -213,7 +222,7 @@ The roadmap's M0 section carries the same status.
 - [ ] §7.3 Arguments row: use the tested `cmd.exe /e:ON /v:OFF /d /c ""script" args"`. It passes 18 of 18 arguments, and real `npm install "is-number@^7"` works (S02-ci line 146).
 - [ ] Default decoder and the code-page-65001 check (miss 7).
 - [ ] Routing entries from the CI matrix (miss 8). Add a silent-block hint after about 10 s with no output and no partial line.
-- [ ] Build-server survival check (miss 9). Document that `start` windows escape Stop (miss 10).
+- [ ] Build-server survival check (miss 9). Check whether a `start` window closes when its program is killed (miss 10).
 - [ ] Separate window:
   - add a "bring to front" case to the integration test (the visible window belongs to WindowsTerminal.exe, outside the job, S-05.md:47);
   - have the owner rerun it once with "Windows Console Host" as the default terminal.

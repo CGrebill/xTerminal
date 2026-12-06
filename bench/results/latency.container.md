@@ -9,7 +9,7 @@ Startup and keystroke latency of the walking-skeleton window (roadmap M0 exit cr
 | Metric | Median | P95 | Min | Max | Target |
 | --- | --- | --- | --- | --- | --- |
 | Startup to first frame | 610 ms | 748 ms | 553 ms | 766 ms | < 500 ms (warm start to input ready) |
-| Working set at first frame | 166.3 MB | 166.6 MB | 166.1 MB | 166.6 MB | < 150 MB (idle, 500 blocks) |
+| Working set at first frame | 166.3 MB | 166.6 MB | 166.1 MB | 166.6 MB | none: not the idle case (the idle aim, about 150 MB, is for one Console with 500 blocks, D-082) |
 
 | Run | Startup | Working set | Exit |
 | --- | --- | --- | --- |
