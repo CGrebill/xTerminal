@@ -1298,3 +1298,122 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
      covered by the CI matrix (D-081), not by the owner's week. A long-running `dotnet run` or
      `dotnet watch` replaces `npm run dev` as the program the owner stops from the input line, and
      a git sign-in (item 1) exercises the separate window.
+
+## D-083: Technical defaults from the M0 results
+- Date: 2026-12-06
+- Status: Accepted (technical defaults chosen by the lead implementer from the M0 evidence; the
+  owner may revisit)
+- Context: The M0 triage (`design/research/m0-triage.md`, section 1 and miss 3) lists architecture
+  rows that the M0 runs show are wrong or silent as written. D-082 answers the owner questions
+  (git sign-in, Stop, startup, memory). This entry covers the engineering rows that are not owner
+  choices. "CI" means GitHub run 47694762206 on `windows-latest` (Windows Server 2025, build
+  26100, D-081). Its raw files are `spikes/WinProcess/results/S0{1,2,4}-ci-windows-latest-20261206.md`
+  and `spikes/S07-MSBuildLogger/results/S07-ci-windows-latest-20261206.md`, cited below as
+  S01-ci, S02-ci, S04-ci and S07-ci. "LIST raw" is
+  `spikes/LIST-UI/results/LIST-windows-20261206-1354.md` (owner's PC). S-08, S-11 and S-16 have
+  no committed raw file; their reports are cited.
+- Decision:
+  1. **`.cmd` and `.bat` arguments (§7.3).** They run as
+     `cmd.exe /e:ON /v:OFF /d /c ""script" args"`, each argument escaped by the tested rule. This
+     replaces `cmd.exe /d /s /c`. Evidence: 18 of 18 test arguments round-trip, including `^`,
+     `%PATH%`, `&`, `|`, `<x>` and non-ASCII text, where the naive launch breaks 7; real
+     `npm install "is-number@^7" --dry-run` works (S02-ci :119-146).
+  2. **Output encoding (§7.3).** A profile `encoding` wins. Without one, output is decoded as
+     UTF-8 when the bytes are valid UTF-8, else with the OEM code page of the child's console.
+     Python gets `PYTHONUTF8=1` from its profile (§7.4, §7.5).
+     - Evidence: git and Python with `PYTHONUTF8=1` write UTF-8 (7 of 7 names). `cmd /c dir`, a
+       .NET console app, Windows PowerShell and pwsh 7 write OEM bytes (S04-ci :21-28). Python
+       without the variable fails with `UnicodeEncodeError` (S04-ci :24).
+     - Limit: the OEM fallback only shows what the OEM code page can hold. Those programs got 3
+       of 7 names right; the other names are lost before the bytes reach xTerminal.
+     - The binary-output rule (§6.3) counts NUL and other control bytes, not invalid UTF-8,
+       because invalid UTF-8 now means OEM text.
+     - Open for M1: whether the UTF-8/OEM choice is made per line or per stream; the stdin
+       encoding (not measured in M0; it stays UTF-8 unless the profile says otherwise); and a CI
+       check whether setting the child console's code page to 65001 makes .NET apps and
+       PowerShell write UTF-8. `cmd /c chcp 65001 & dir /b` still wrote OEM bytes (S04-ci :22).
+  3. **Windows opened by `start` escape the job (§7.3).** A new console window that a captured
+     program opens with `start` is shown by the default terminal application, which is not in the
+     per-command job, so Stop does not close it. This is a documented limit (S02-ci :106:
+     WindowsTerminal and OpenConsole "not in job"). Programs started with `start /b` stay in the
+     job.
+  4. **Quiet hint for silent blocks (§7.3).** A captured block with no output for about 10 s
+     (a setting) and no open partial line shows a quiet hint: "No output for a while: Run in
+     separate window · Stop". It is a hint only: the block does not enter NeedsInput, and there is
+     no pulse or notification. It goes away when output arrives. The 3 s "Waiting for input?" rule
+     for an open partial line is unchanged. Evidence: a program that reads `CONIN$` sits silent
+     until killed (S01-ci :25), and `python` with no arguments writes nothing (S01-ci :78).
+  5. **Shipped routing entries (§7.4)**, from the S-01 matrix (S01-ci :46-78). The harness's
+     "suggested route" column is a heuristic and is not used.
+
+     | Program | Observed | Shipped entry |
+     | --- | --- | --- |
+     | `npm init` | Waits at its questionnaire (:57); `npm init -y` runs captured (:58) | Separate window |
+     | `docker run -it` | Refuses: "stdin is not a terminal" (:64) | Separate window |
+     | `gh auth login` | Waits for the browser sign-in (:67) | Separate window |
+     | `az configure` | Refuses: "no tty available" (:70) | Separate window |
+     | `python` with no arguments | Waits with no output (:78) | Separate window (the `whenNoArguments` row already has it) |
+     | `winget list` | Without `--disable-interactivity` it waits on the source-agreement prompt (:72). With it, it fails at once, asking to accept the agreements (:73). | `appendArgs` stays. How the agreement gets accepted is open (below). |
+
+     - `gh auth status`, `az account show` and `npx` of a missing package fail because nobody is
+       signed in or the package doesn't exist. They stay captured.
+     - The refusal messages "stdin is not a terminal" and "no tty available" become profile
+       detectors (§7.3), so other spellings of these commands still get the "Run in separate
+       window" offer.
+     - Open: how `args` match is not decided by §7.4 or the evidence. The rule must route
+       `npm init` but not `npm init -y`, and must catch `docker run -it` when other options come
+       first or the flags are split (`-i -t`, `--interactive --tty`). Also open: how winget's
+       source-agreement prompt is reached when `--disable-interactivity` is appended (for example a
+       detector for "source agreements were not agreed to" that offers the separate window without
+       the appended flag).
+  6. **MSBuild logger (§7.8, §2.2).**
+     - **TFM.** The logger targets a TFM that every supported SDK's MSBuild loads (D-081 item 2):
+       today `net10.0`, the runtime of SDK 10. A net10.0 and a netstandard2.0 build both load on
+       SDK 10 and SDK 11; a net11.0 build crashes SDK 10 with `MSB1025`, exit -532462766
+       (S07-ci :39-44). net10.0 is chosen over netstandard2.0 because netstandard2.0 adds only
+       .NET Framework MSBuild, which §7.8 never uses (`dotnet build` only), and pulls in
+       `Microsoft.NETCore.Platforms`, whose licence is not yet checked (D-011;
+       `spikes/S07-MSBuildLogger/README.md`:115). The TFM moves only when a supported SDK can no
+       longer load it.
+     - **Failure rule.** The logger writes an init line on the pipe when MSBuild starts it
+       (S07-ci :59). When `dotnet build` exits and no init line arrived, the logger failed,
+       whatever the exit code. The block says so and the build runs again without the logger
+       (console lines and SARIF). Evidence: every load or start failure sent nothing on the pipe,
+       with exit 1 and `MSB1020`, `MSB1021` or `MSB1029` (S07-ci :119-123), or with `MSB1025` and
+       exit -532462766 (S07-ci :41).
+     - **Last-known warnings.** An incremental build does not report again the warnings of a
+       project it skips (S07-ci :111: 0 of 1). The .NET module keeps each project's last-known
+       warnings and shows them, marked as from an earlier build, until that project builds again.
+  7. **Performance terms (§10.6).**
+     - **No UI freeze**: no UI frame gap over 100 ms, and the queue between the process host and
+       the UI stays bounded. Measured at 50 MB/s: longest gap 48.1-90.8 ms; queue high-water
+       2.1-3.5 MB (LIST raw :27, :95-317).
+     - **Stop visible**: the time from Stop to the exit of the root process, for a program that
+       obeys Ctrl+C or end of input; target < 300 ms. A program that ignores both is covered by
+       "tree gone within the ladder timeout" (3 s, D-082 item 2). Ctrl+C alone stopped the tested
+       programs in 69-99 ms to root exit (S02-ci :43-88, the `CtrlCHelper` rows).
+     - **Keystroke latency**: for M1 it is measured as input to render complete (the input event
+       to the composition batch that draws it), the proxy the M0 harness used (S-08.md).
+       Keystroke-to-photon is measured before M4.
+  8. **Long captured text (§6.3).** Captured text is shown in segments (list items of about 500
+     lines), never as one list item as tall as all its lines. A scroll region inside the block is
+     the documented fallback. Evidence: one item at 50 MB/s drew 0 frames/s, 1609 ms median per
+     frame, and grew to 1703.7 MB working set (LIST raw :343); segments and region kept 60
+     frames/s.
+  9. **Input control (§4.9).** The input line starts as a plain `TextBox` with inline highlighting,
+     AQ-51's fallback. AvaloniaEdit and TextMateSharp are checked on Avalonia 12 in CI, with their
+     licence check (D-011), before the Editor work. They were not run in M0 (S-08.md:8, :77).
+  10. **Smart App Control (§10.8).** Before the first public release, the unsigned helpers
+      (D-042) are tested once on a clean Windows 11 VM with Smart App Control enforcement on. The
+      M0 run was in evaluation mode, which says nothing about enforcement (S-16.md:44).
+  11. **Delete to the Recycle Bin (§3.6).** The shell delete is called only when `CanRecycle`
+      says yes. Afterwards the effects service checks that the bin holds the item's `$I` record.
+      If it doesn't, the item is reported as deleted permanently, "Can't be undone", and no undo
+      entry is journaled for it. Evidence: the shell silently deleted a 275-character path and an
+      over-size file permanently; `CanRecycle` predicted both (S-11.md:49-50).
+- Rationale: Each item follows the cited M0 evidence. None changes the architecture's structure
+  (triage section 1). Where the evidence doesn't settle a point, it is named as open instead of
+  decided.
+- Consequences: Architecture §2.2, §3.6, §4.9, §6.3, §7.3, §7.4, §7.8, §10.6 and §10.8 are
+  updated, together with the D-082 changes (§7.5, §7.6, §10.6). The open points of items 2 and 5
+  are M1 work. The logger items are M2 work.

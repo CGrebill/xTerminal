@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Reflects decisions D-001..D-074.** Replaces the terminal-emulator roadmap (obsolete since
+> **Reflects decisions D-001..D-082.** Replaces the terminal-emulator roadmap (obsolete since
 > D-044).
 
 **Status: Accepted (AQ-70, D-067).** The owner adopted milestones M0 to M5 and the slice map in
@@ -70,10 +70,11 @@ flowchart LR
     M3 --> M4["M4<br/>Look, layouts, HUD<br/>and the machine"]
     M4 --> M5["M5<br/>Extensibility and<br/>the IDE door"]
     M5 --> L["Later"]
-    S0["M0 spikes:<br/>S-01..S-08, S-10, S-11,<br/>S-12, S-16, LANG, LIST"] -.gates.-> M1
+    S0["M0 spikes:<br/>S-01, S-02, S-04..S-08, S-10,<br/>S-11, S-12, S-16, LANG, LIST"] -.gates.-> M1
     S0 -.gates.-> M2
     S0 -.gates.-> M3
     S1["S-09, S-15"] -.start of.-> M1
+    S4["S-03"] -.during.-> M1
     S2["S-13"] -.start of.-> M2
     S3["S-14"] -.start of.-> M4
 ```
@@ -95,7 +96,7 @@ core command set comes before polish, and places items §12.3 leaves out. The wh
 
 | Architecture slice | Milestone | Moved elsewhere, and why |
 | --- | --- | --- |
-| 1. Spikes S-01 to S-05, S-08, S-16; `Extensibility` and `Core` skeleton | **M0** | Added to M0: S-06, S-07, S-10, S-11, S-12, Spike LANG, Spike LIST, so script compilation, the MSBuild logger, the model, Recycle Bin undo, git status cost, the grammar and the block list are known before the milestones that need them (AQ-72). The release pipeline starts here (S-16 needs an installer). |
+| 1. Spikes S-01 to S-05, S-08, S-16; `Extensibility` and `Core` skeleton | **M0** | Added to M0: S-06, S-07, S-10, S-11, S-12, Spike LANG, Spike LIST, so script compilation, the MSBuild logger, the model, Recycle Bin undo, git status cost, the grammar and the block list are known before the milestones that need them (AQ-72). The release pipeline starts here (S-16 needs an installer). To **M1**: S-03 runs during M1; until it passes, git sign-ins use the separate window (D-082). |
 | 2. Usable core and first release | **M1** | To **M4** (polish): Glass mode, scheme import, theme packs beyond the defaults, background images and GIFs, expressive motion, named layouts, settings live preview. |
 | 3. Developer wrappers and panels | **M2** | To **M1**: the askpass and `xterminal-bridge` helpers and a basic Editor module, because captured `Run git commit` must not hang in M1 (§12.1) and the stop ladder already needs `xterminal-bridge ctrl-signal` (§7.6). To **M4**: System Monitor, System Info and the chart view (look-and-feel and HUD widgets, not command coverage); OP-10 is adopted, so the chart view stays in M2. |
 | 4. AI | **M3** | Adds the Scripting module, which AI-written commands need (§8.6), and opens hand-written script commands in the same milestone (AQ-34). |
@@ -122,22 +123,23 @@ the architecture's (§12.2).
 
 | Spike | Question (short) | Go bar | If it fails | Gates |
 | --- | --- | --- | --- | --- |
-| **S-01** Captured git without hooks | Does git hang on the invisible `CONIN$`; does `GIT_TERMINAL_PROMPT=0` make it fail fast; do console grandchildren stay windowless? With S-02: a matrix of daily CLIs (git, dotnet, npm/npx, docker, gh, az, winget, pip), recording which refuse, change behaviour or wait without a console (§7.3; AQ-87) | Fast, explained failure; no visible windows; every matrix row has a routing entry | Route affected programs to the separate window; extend profiles | M1 captured `Run` |
-| **S-02** Stop ladder and jobs | `ctrl-signal` reaches only the command's tree for `dotnet run`, `npm run dev`, `python`; suspended start + per-command job nested under `KillOnParentExit`; `dotnet build` twice (build-server survival); `.cmd` escaping (`npm install "pkg@^1"`) (§7.3, §7.6) | Stop visible < 300 ms (§10.6); no orphaned processes; build servers survive | `CreateNewProcessGroup` + CTRL_BREAK; else close stdin → job kill | M1 |
-| **S-03** Askpass and GCM | Win32-OpenSSH honours `SSH_ASKPASS_REQUIRE=force` without a console; GCM dialogs parent to the window (`GCM_MODAL_PARENTHWND`) | `git fetch` over HTTPS and SSH prompts in the block or in a parented GCM dialog | Route those git operations to the separate window | M1, M2 |
-| **S-04** Encodings | Bytes written by `cmd /c dir`, a .NET console app and Python for non-ASCII names under `CreateNoWindow` | Correct text with per-program profile entries | Per-program encoding entries (already the design) | M1 |
+| **S-01** Captured git without hooks | Does git hang on the invisible `CONIN$`; does `GIT_TERMINAL_PROMPT=0` make it fail fast; do console grandchildren stay windowless? With S-02: a matrix of daily CLIs (git, dotnet, npm/npx, docker, gh, az, winget, pip), recording which refuse, change behaviour or wait without a console (§7.3; AQ-87). Rows for programs the owner doesn't use run on CI `windows-latest` (D-081) | Fast, explained failure; no visible windows; every matrix row has a routing entry | Route affected programs to the separate window; extend profiles | M1 captured `Run` |
+| **S-02** Stop ladder and jobs | `ctrl-signal` reaches only the command's tree for `dotnet run`, `npm run dev`, `python`; suspended start + per-command job nested under `KillOnParentExit`; `dotnet build` twice (build-server survival); `.cmd` escaping (`npm install "pkg@^1"`) (§7.3, §7.6). The npm and python rows run on CI `windows-latest` (D-081) | Stop visible < 300 ms (§10.6); no orphaned processes; build servers survive | `CreateNewProcessGroup` + CTRL_BREAK; else close stdin → job kill. The M0 miss (about 0.6 s) is answered by D-082: close input and send Ctrl+C together | M1 |
+| **S-03** Askpass and GCM (runs during M1, D-082) | Win32-OpenSSH honours `SSH_ASKPASS_REQUIRE=force` without a console; GCM dialogs parent to the window (`GCM_MODAL_PARENTHWND`) | `git fetch` over HTTPS and SSH prompts in the block or in a parented GCM dialog | Route those git operations to the separate window. In force from M1 until S-03 passes (D-082) | The in-block sign-in in M1 (not M1's start), M2 |
+| **S-04** Encodings | Bytes written by `cmd /c dir`, a .NET console app and Python for non-ASCII names under `CreateNoWindow`. The Python and pwsh rows run on CI `windows-latest` (D-081) | Correct text with per-program profile entries | Per-program encoding entries (already the design) | M1 |
 | **S-05** Separate window | With Windows Terminal as the default terminal application: exit code and job membership kept (§7.7) | Exit code recorded in the block; Stop works | `hold` wrapper relays the exit code over the child channel | M1 |
 | **S-06** Script commands | Roslyn compile → collectible load context → unload; cold and warm compile latency (Roslyn ReadyToRun); Roslyn size; shipped reference assemblies vs implementation assemblies (§9.3) | Compiles and loads; latency and size recorded; startup never loads Roslyn | Restart hint after N reloads (the default anyway); rely on the cache | M3 |
-| **S-07** MSBuild logger | Which TFM every supported SDK loads; behaviour when it can't load; central vs distributed logger with worker nodes (§7.8) | Per-project progress and `Diagnostic`s from logger events on the installed SDKs | Console-logger canonical lines and SARIF; binlog replay | M2 |
-| **S-08** Avalonia 12 on net11.0 (D-013) | Self-contained R2R startup and memory; AvaloniaEdit and TextMateSharp on Avalonia 12; virtualizing table at the 200k cap; composition mode per process or per window; transparency on the low-latency swap chain; keystroke-to-photon in both modes; in-app blur over Mica/Acrylic (§6.7) | Warm start < 500 ms and idle < 150 MB (D-022 kept, §10.6); keystroke < 16 ms median | Adjust targets; plain `TextBox` input; another table control; AQ-37 options | M1, M4 |
+| **S-07** MSBuild logger | Which TFM every supported SDK loads; behaviour when it can't load; central vs distributed logger with worker nodes (§7.8) | Per-project progress and `Diagnostic`s from logger events on the supported SDKs (today SDK 10 and SDK 11), run side by side on CI `windows-latest` (D-081) | Console-logger canonical lines and SARIF; binlog replay | M2 |
+| **S-08** Avalonia 12 on net11.0 (D-013) | Self-contained R2R startup and memory; AvaloniaEdit and TextMateSharp on Avalonia 12; virtualizing table at the 200k cap; composition mode per process or per window; transparency on the low-latency swap chain; keystroke-to-photon in both modes; in-app blur over Mica/Acrylic (§6.7) | Warm start < 500 ms and idle < 150 MB (D-022 kept, §10.6; D-082 makes them a goal and a rough aim); keystroke < 16 ms median | Adjust targets; plain `TextBox` input; another table control; AQ-37 options | M1, M4 |
 | **S-10** Local model | Gemma 4 E2B-it GGUF (text-only, no vision projector) on Vulkan, partial offload and CPU: time to first token, tokens/s, RAM and VRAM with xTerminal running; per-request grammar through LLamaSharp; whether its `IChatClient` emits tool calls; interactive latency during a chat turn; shortlist accuracy on a first eval set (§8.1, §8.3) | See AQ-73 | CPU fallback; smaller shortlist; plain-text command lines without grammar | M3 |
 | **S-11** Recycle Bin undo | Programmatic restore from the Recycle Bin; does `CanRecycle` predict the shell on UNC, USB, oversized and long paths (§3.6) | Restore works; prediction matches on every tested case | Undo opens the Recycle Bin with the item selected ("assisted"); unknown volumes treated as Destructive | M1 |
 | **S-12** git status cost | `git --no-optional-locks status --porcelain=v2 -z` on a large repository (§7.8) | First items < 300 ms on a 10k-file repo (§10.6) | git's built-in fsmonitor; `--untracked-files=no` for the status-bar count | M2 |
 | **S-16** Install paths | Install to a path with spaces and non-ASCII characters: git commit (editor), git fetch (askpass), `dotnet build` (logger argument), `.cmd` shims; are unsigned NativeAOT helpers blocked by Smart App Control or antivirus (§10.8) | All four work; helpers run | Quote and escape per route; helper self-test routes affected operations to the separate window | M1 |
 | **Spike LANG** Command language | A prototype of the tokenizer, the Vocabulary snapshot, one-word dispatch (kind words, shapes, the existence caches and the collision rule), binder, spelling matcher and strip text (§4.1-§4.5, §4.8; D-070, D-072) against (a) every worked example of §4.4, (b) a corpus of real command lines from the owner's own history, redacted and kept out of the public repo, and (c) the public common-spellings list (AQ-80), including pasted lines with shell operators (AQ-78). Then the owner writes 20 everyday tasks with only completion and the strip to help (the "easy to read, hard to write" check, prior-art.md §4) | Every §4.4 example resolves as documented; no ambiguous line auto-runs; parse + classify < 2 ms; for at least 90% of corpus lines the intended command is the top candidate or in the chooser's top three; the owner completes at least 18 of 20 tasks unaided; no arranged newcomer test (AQ-93, D-071); the corpus and the writing test are dropped (D-080) | Change the grammar rules (AQ-07, AQ-08) or the rename map (AQ-48) before M1, not after | M1 |
-| **Spike LIST** Block list | The Console's block list in Avalonia 12: 500 mixed blocks (text, table, file list) with collapsed and off-screen blocks holding data, not controls; one block ingesting captured text at 50 MB/s while the user types; frame-batched appends (§6.3) | Keystroke < 16 ms median and < 33 ms p99 during the flood; scrolling at 60 fps; idle < 150 MB with 500 blocks (§10.6) | Collapse finished blocks to summaries by default; per-block scroll regions; a custom virtualizing panel | M1 |
+| **Spike LIST** Block list | The Console's block list in Avalonia 12: 500 mixed blocks (text, table, file list) with collapsed and off-screen blocks holding data, not controls; one block ingesting captured text at 50 MB/s while the user types; frame-batched appends (§6.3) | Keystroke < 16 ms median and < 33 ms p99 during the flood; scrolling at 60 fps; idle < 150 MB with 500 blocks (§10.6; a rough aim since D-082) | Collapse finished blocks to summaries by default; per-block scroll regions; a custom virtualizing panel | M1 |
 
 S-09, S-13, S-14 and S-15 run at the start of the milestone that needs them (M1, M2, M4, M1).
+S-03 runs during M1 (D-082).
 
 **Skeleton** (kept, not thrown away; the spike code itself is throwaway):
 
@@ -162,12 +164,29 @@ settled while the API skeleton is built, since built-ins compile against it (§1
 ### Exit criteria
 
 1. Every spike in the table has a report with numbers from the owner's machine, and each failed
-   go bar has its fallback written into the affected architecture section.
+   go bar has its fallback written into the affected architecture section. S-03 is the exception:
+   it runs during M1, with its fallback in force until then (D-082). Rows for programs the owner
+   doesn't use run in CI (D-081).
 2. The shaping AQs that M1 depends on are decided (see "Decisions needed before each milestone").
 3. The skeleton runs the §4.4 examples as headless golden tests on Windows and Linux CI.
 4. A tagged build produces an installer that installs per-user to a path with spaces, starts, and
    uninstalls while asking about `data\`.
 5. The benchmark harness reports startup and keystroke latency for the skeleton window.
+
+### Status (2026-12-06)
+
+The spikes ran on the owner's PC and in CI (D-081). The owner answered the open points (D-082).
+Details and evidence: `m0-triage.md`.
+
+| # | Done | Remaining to close M0 |
+| --- | --- | --- |
+| 1 | Reports with owner-PC numbers for every spike but S-03. The tool rows and SDK 10 and 11 ran in CI (D-081); the CI result copies are committed. The LANG corpus and writing test are dropped (D-080). S-03 moves to M1 (D-082). | The fallbacks written into the architecture (D-083, being written). Optional: a redacted copy of the owner-PC WinProcess raw report. |
+| 2 | Met: no AQ is open (D-075). | Nothing. |
+| 3 | Met: 167 of 167 golden cases pass on Windows and Linux CI. | Nothing. |
+| 4 | The CI `installer` job passes: silent install to a path with spaces, start, upgrade, uninstall. | The owner merges to `master` (so `release.yml` is there), pushes a `v*` tag, and does one interactive uninstall that shows the `data\` question. |
+| 5 | Met: startup and keystroke latency reported for the skeleton. | Nothing. |
+
+No more speed testing on the owner's PC is needed for M0.
 
 ### Key risks
 
@@ -187,7 +206,12 @@ navigate, list, find, copy, move, rename, delete with undo, open and edit files,
 program captured or in a separate window. This is the first installer release.
 
 **Start-of-milestone spikes:** S-09 (screen reader on captured text and tables), S-15 (working
-folders longer than `MAX_PATH`).
+folders longer than `MAX_PATH`). **During M1:** S-03 (askpass and GCM). It gates only the in-block
+sign-in, not M1's start; until it passes, git sign-ins use the separate window (D-082).
+
+**From the M0 results.** The engineering points M0 left for M1 (process host, files, UI and
+performance, language, release) are the checklist in `m0-triage.md` §3. Each cites its evidence.
+They are part of this milestone's scope.
 
 ### Scope
 
@@ -244,11 +268,13 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
 
 - The captured host: launch recipe, base environment, path rules, output text pipeline (escapes
   stripped, never interpreted), stdin line, masking, "Waiting for input?" (§7.3; AQ-20, AQ-21).
-- Program profiles and environment injection (§7.4, §7.5; AQ-23), the stop ladder (§7.6), the
-  separate-window route (§7.7; AQ-22).
+- Program profiles and environment injection (§7.4, §7.5; AQ-23), the stop ladder (§7.6; Stop
+  closes input and sends Ctrl+C together, and the job is terminated after 3 s or on a second Stop,
+  D-082), the separate-window route (§7.7; AQ-22).
 - Helpers `xterminal-askpass.exe` and `xterminal-bridge.exe` (`edit`, `ctrl-signal`, `hold`) on
   the child channel with per-block tokens (§7.7, §10.4; AQ-24). Moved here from slice 3 (see the
-  slice map): with them, `Run git commit` opens the Editor and `Run git fetch` prompts in the block.
+  slice map): with them, `Run git commit` opens the Editor and, once S-03 passes, `Run git fetch`
+  prompts in the block. Until then, git sign-ins use the separate window (D-082).
 - Shipped profile entries from the S-01/S-02 CLI matrix, refusal detectors with "Always for this",
   and a warning before `Run #n InSeparateWindow` repeats a modifying run (§7.3, §7.7):
   Accepted (AQ-87, D-069). `destructive` patterns for `rm`, so `Run rm -rf` asks
@@ -331,22 +357,29 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
 
 ### Exit criteria
 
-1. **Daily-use checklist** (AQ-76): for one working week the owner does all file and folder work
-   and all program runs in xTerminal: navigate projects; list and find files; copy, move, rename
-   and delete, then undo; open and edit files; `Run git commit` (Editor opens), `Run git fetch`
-   (askpass or GCM), `Run dotnet build`, `Run dotnet test`, `Run npm install`, a Python script;
-   search text in files (`Find "TODO"`, AQ-85); stop `npm run dev` with Ctrl+C from
-   the input line (AQ-77); open vim and ssh in a separate window. Every time the owner has
-   to leave xTerminal, an issue is filed and triaged before the release.
+1. **Daily-use checklist** (AQ-76, D-082): for one working week the owner does all file and
+   folder work and all program runs in xTerminal, with the programs they use daily (git, dotnet,
+   `cd` and `ls`): navigate projects with `Navigate` (also typed as `cd`); list and find files
+   with `List` (also typed as `ls`) and `Find`; copy, move, rename and delete, then undo; open
+   and edit files; `Run git commit` (Editor opens); a git sign-in, such as `Run git fetch`,
+   through the separate window (D-082); `Run dotnet build`, `Run dotnet test`; search text in
+   files (`Find "TODO"`, AQ-85); stop a long-running `Run dotnet run` or `Run dotnet watch` with
+   Ctrl+C from the input line (AQ-77). npm, Python, vim and ssh are covered by the CI matrix
+   (D-081), not by the owner's week. Every time the owner has to leave xTerminal, an issue is
+   filed and triaged before the release.
 2. **No hangs:** no captured program blocks forever; Stop always ends the tree (§7.6).
 3. **Language:** all in-scope §4.4 examples pass as golden tests; rendering round-trips
    (`Parse(ToCanonicalText(form, vocabulary)) == form`) for every built-in example, in default words
    and under a renamed test vocabulary; default-word lines resolve to the same ids whatever the user
    has renamed; no ambiguous line runs on Enter (§10.7, D-072).
-4. **Performance** (§10.6, Accepted: AQ-44, D-067): warm start < 500 ms;
-   keystroke < 16 ms median, < 33 ms p99; parse + classify < 2 ms; Enter to block < 50 ms;
-   captured ingest 50 MB/s without a UI freeze; Stop visible < 300 ms; `List` on 10k entries
-   first items < 100 ms; idle < 150 MB with one Console and 500 blocks.
+4. **Performance** (§10.6, Accepted: AQ-44, D-067; D-082): keystroke < 16 ms median, < 33 ms
+   p99; parse + classify < 2 ms; Enter to block < 50 ms; captured ingest 50 MB/s without a UI
+   freeze; Stop visible < 300 ms; `List` on 10k entries first items < 100 ms.
+   - Warm start < 500 ms is a goal, not a release gate. M1 works on it, and the owner decides at
+     the end of M1 whether a small miss ships (D-082).
+   - Idle memory is a rough aim: about 150 MB with one Console and 500 blocks, as Task Manager
+     shows it for xTerminal, in round numbers. Only a clear regression (tens of MB) is a finding
+     (D-082).
 5. **Tests:** the §10.7 layers for language, registry and Vocabulary validation (XT0101-XT0109, XT0201),
    commands, engine, process host (Windows runners), UI (Avalonia.Headless), data durability,
    security and architecture run on every PR.
@@ -360,7 +393,7 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
 
 | Risk | Mitigation |
 | --- | --- |
-| Captured programs hang on invisible prompts | Spiked in M0 (S-01 to S-03); profile hooks; askpass and editor bridge; "Waiting for input?"; Stop always works; `Run #n InSeparateWindow` (§12.1) |
+| Captured programs hang on invisible prompts | Spiked in M0 (S-01, S-02) and in CI (D-081); S-03 during M1, with git sign-ins in the separate window until it passes (D-082); profile hooks; askpass and editor bridge; "Waiting for input?"; Stop always works; `Run #n InSeparateWindow` (§12.1) |
 | Tools behave differently without a TTY (`npx` assumes `--yes`) | Profile notes; approval cards repeat them once the AI arrives (§7.3) |
 | Effects-based preview diverges from the real run | Authoring rule (Exact only without self-dependent queries), digest check, effect-recorder tests (§3.5, §10.7) |
 | M1 is the largest milestone | It ships only what the daily checklist needs; panels are live views of commands, so most cost nothing beyond their command (§6.5) |
@@ -368,7 +401,8 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
 | One-word commands collide with folder names (`build`, `test`) or kind words with values | The command word wins and the strip shows `Navigate build` as the runner-up; a kind word that matches something that exists, or might, opens the chooser (§4.3, language spec) |
 | Renamed words drift from docs and shared lines | Default words are always accepted and are a stable contract; docs, scripts and RPC use default words; saved things store ids (D-072) |
 | Shell habits reach programs as typed (`a && b`, `> out.txt`, `rm -rf` with rm.exe on PATH) | Operator diagnostics (AQ-78); `rm` profile patterns and the `rm` → `Delete` rows (§7.4, AQ-80) |
-| Interactive CLIs refuse or wait without a console | CLI matrix in S-01/S-02; routing entries and refusal detectors (AQ-87) |
+| Interactive CLIs refuse or wait without a console | CLI matrix in S-01/S-02, run in full in CI (D-081); routing entries and refusal detectors (AQ-87) |
+| Warm start stays over 500 ms: an empty Avalonia window already takes about 530 ms on the owner's PC | Phase timestamps in `--startup-probe`, composite ReadyToRun, deferred work; the owner decides at the end of M1 whether a small miss ships (D-082) |
 
 ---
 
@@ -464,8 +498,8 @@ M0.
 2. git works with hooks, conflicts, renames, non-ASCII paths, `safe.directory`, GCM and SSH
    (askpass), and with status refreshes running during a commit (§10.7 wrapper tests).
 3. `Build` yields clickable `Diagnostic`s in the Problems panel, through the logger or its
-   fallback, on the SDKs installed on the owner's machine and on the latest SDK (nightly),
-   including a de-DE MSBuild fixture.
+   fallback, on the supported SDKs (today SDK 10 and SDK 11, D-081) and on the latest SDK
+   (nightly), including a de-DE MSBuild fixture.
 4. `Test` reports live results for MTP and VSTest projects (or the flagged text fallback per
    S-13).
 5. `Status` first items < 300 ms on a 10k-file repository; status-bar refresh never blocks
@@ -729,7 +763,7 @@ approved before the milestone starts; starting without them means building on a 
 | Before | Builds on (decided, D-067 to D-073) | Still to approve (Proposed design, no open AQ) |
 | --- | --- | --- |
 | **M0 skeleton** | AQ-01 (assemblies), AQ-02 (public API names), AQ-03 (command model), AQ-04 (output model), AQ-46 (testing strategy and plan), AQ-70, AQ-71, AQ-72, AQ-73 | The descriptor and id shape of the language spec (`Word`, `Kind`, `UserOnly`, ids as `<module>.<word>[-<kind>]`), since the skeleton builds the §3.2 contracts; Spike LANG prototypes the rest of the spec (D-070, D-072) |
-| **M1** | AQ-05 (effects and preview), AQ-06, AQ-07 and AQ-08 (grammar and resolution, after Spike LANG), AQ-09, AQ-10, AQ-11, AQ-12, AQ-13, AQ-14, AQ-15, AQ-16, AQ-17, AQ-18, AQ-19, AQ-20 to AQ-24 (process host, after S-01 to S-05), AQ-36, AQ-39, AQ-40, AQ-41, AQ-42, AQ-43, AQ-44, AQ-45, AQ-47, AQ-49, AQ-50, AQ-51, AQ-53, AQ-54 (Console names), AQ-55, AQ-60, AQ-61, AQ-62, AQ-63, AQ-64, AQ-67, AQ-76; AQ-37 (focus tracker and target Console only), AQ-66 (taskbar flash); AQ-77 (Ctrl+C in the input, gates exit criterion 1), AQ-78, AQ-79 (paste queue), AQ-80, AQ-82 to AQ-85, AQ-86 (open at line), AQ-87, AQ-92 (D-069); AQ-81 replaced by D-070; AQ-48 (word list), AQ-99 (`Run #n`), AQ-100 (`Watch #n`) (D-073) | The language spec for D-070 and D-072 (grammar, rename map, Vocabulary; it would amend AQ-08, AQ-09 and AQ-10); the settings registry's `UserOnly` mark (D-074 details) |
+| **M1** | AQ-05 (effects and preview), AQ-06, AQ-07 and AQ-08 (grammar and resolution, after Spike LANG), AQ-09, AQ-10, AQ-11, AQ-12, AQ-13, AQ-14, AQ-15, AQ-16, AQ-17, AQ-18, AQ-19, AQ-20 to AQ-24 (process host, after S-01 to S-05; AQ-20's Stop timing is superseded by D-082, and S-03 runs during M1), AQ-36, AQ-39, AQ-40, AQ-41, AQ-42, AQ-43, AQ-44, AQ-45, AQ-47, AQ-49, AQ-50, AQ-51, AQ-53, AQ-54 (Console names), AQ-55, AQ-60, AQ-61, AQ-62, AQ-63, AQ-64, AQ-67, AQ-76; AQ-37 (focus tracker and target Console only), AQ-66 (taskbar flash); AQ-77 (Ctrl+C in the input, gates exit criterion 1), AQ-78, AQ-79 (paste queue), AQ-80, AQ-82 to AQ-85, AQ-86 (open at line), AQ-87, AQ-92 (D-069); AQ-81 replaced by D-070; AQ-48 (word list), AQ-99 (`Run #n`), AQ-100 (`Watch #n`) (D-073) | The language spec for D-070 and D-072 (grammar, rename map, Vocabulary; it would amend AQ-08, AQ-09 and AQ-10); the settings registry's `UserOnly` mark (D-074 details) |
 | **M2** | AQ-26, AQ-27, AQ-28, AQ-29, AQ-59, AQ-74; AQ-79 (Steps), AQ-86 (external editor setting), AQ-88, AQ-89, AQ-95 (D-069); AQ-48 (git, .NET and package words), AQ-96 (`Cancel`) (D-073) | none |
 | **M3** | AQ-30, AQ-31, AQ-32, AQ-34 (script timing), AQ-35, AQ-52, AQ-54 (conversations), AQ-57, AQ-68, AQ-75; AQ-90, AQ-91 (D-069); AQ-93 (D-071) | The AI part of the language spec (default-word prompting, per-id grammar; §8.3); D-074's details (setting rows in `search_commands`, the `Set` grammar, the user-only key list) |
 | **M4** | AQ-25, AQ-37 (HUD parts), AQ-38 (status hues for motion and HUD), AQ-56, AQ-65, AQ-66 (tray and toasts); AQ-94 (D-069); AQ-97 (`Switch effects`), AQ-98 (`Show usage`) (D-073) | none |
@@ -794,7 +828,7 @@ Not scheduled. Each needs a decision or a measured need before it moves into a m
 | winget (COM API), npm and pip (`--json`) wrappers | Captured `Run` covers them until a wrapper earns its place | §7.8, AQ-27 |
 | dotnet-counters and trace panels, EF Core, user-secrets, binlog summary | Later wrapper modules | `ideas/dotnet-integration.md`, §11.2 |
 | `xtp/1` later capabilities (preview, undo tokens, completion, custom item types, language services) | Added by capability flag without breaking v1 | §3.11, §9.4 |
-| Descriptor cache or source generator; lazy plugin loading; composite ReadyToRun | Only if startup measurements need them | §3.1, §9.2, §10.8 |
+| Descriptor cache or source generator; lazy plugin loading | Only if startup measurements need them (composite ReadyToRun is tried in M1, D-082) | §3.1, §9.2, §10.8 |
 | Fig-style completion specs imported into packs | Data packs first | §4.6 |
 | Embedding search for docs retrieval | Keyword search first | `proposals/documentation.md` |
 | Translations of UI strings and docs | English only in v1; strings in resources from day one | AQ-64 |

@@ -43,7 +43,7 @@ decision for part of it.
 | `XTerminal.Modules.UI` | Built-in module UI | n/a | Panels and views of the modules above: Files, Git, .NET Project, Problems, Test Results, Editor, Diff, System Monitor, System Info, AI Chat, Docs, Command Index, and the Activity and Notifications live views (Accepted: AQ-02, D-067); status items. References only `Extensibility.UI` and `Extensibility`. | Decided (D-032: AI chat and other built-in panels on the plugin API) |
 | `XTerminal.UI` | Host infrastructure, Avalonia 12 | n/a | Panel hosts (Tiled, HUD), Console (block list, input editor, strip, running tray), palette, Settings panel host, status bar, pulse overlay, themes, built-in core item views. These are the explicit exceptions to rule 1 in 2.3. | Decided (D-013, D-055); moving Activity and Notifications out to `Modules.UI` Accepted (AQ-02, D-067) |
 | `XTerminal.App` (`xTerminal.exe`) | Executable | composition root | Startup, single instance (5.1), DI wiring, plugin, script and extension discovery, crash recovery (10.9) | Accepted (AQ-19, D-067) |
-| `XTerminal.MSBuild.Logger.dll` | Loaded by the user's MSBuild | T | Custom `-logger:` forwarding build events as JSON lines over a pipe. References nothing of ours. | Accepted (AQ-29, D-067); spike S-07 |
+| `XTerminal.MSBuild.Logger.dll` | `net10.0`, loaded by the user's MSBuild | T | Custom `-logger:` forwarding build events as JSON lines over a pipe. References nothing of ours. Targets a TFM that every supported SDK's MSBuild loads (D-081); a net11.0 build crashes SDK 10 (S-07). | Accepted (AQ-29, D-067); TFM Accepted (D-083) |
 | `xterminal-askpass.exe`, `xterminal-bridge.exe` | Helper exes, NativeAOT, one project published twice | X, T | Askpass prints the user's answer to a prompt (git, ssh). Bridge modes: `edit` (git editor), `ctrl-signal`, `hold`, `mcp`. They share a source-linked message file with the app, not an assembly. | Accepted (AQ-24, D-067) |
 | `xterminal-elevated.exe` | Elevated helper, NativeAOT | X, T | Fixed catalog of privileged operations (D-052) | Decided (D-052); catalog Accepted (AQ-25, D-067) |
 
@@ -75,7 +75,7 @@ flowchart BT
     UI["XTerminal.UI (Avalonia 12)"]
     APP["xTerminal.exe (composition root)"]
     HELP["askpass / bridge / elevated helpers"]
-    LOG["MSBuild logger (own TFM)"]
+    LOG["MSBuild logger (net10.0)"]
 
     EXTUI --> EXT
     COREA --> EXT

@@ -240,7 +240,7 @@ public interface IUndoAction                         // serializable: type id + 
 
 | Effect | Journaled inverse | Status |
 | --- | --- | --- |
-| Delete (Recycle Bin, the default) | Restore from the Recycle Bin (spike S-11). Only when `IRecycleBin.CanRecycle` holds at bind and preview time (below). | Decided (D-050); precondition Accepted (AQ-05, D-067) |
+| Delete (Recycle Bin, the default) | Restore from the Recycle Bin (spike S-11). Only when `IRecycleBin.CanRecycle` holds at bind and preview time, and the bin holds the item's `$I` record after the delete (below). | Decided (D-050); precondition Accepted (AQ-05, D-067); `$I` check Accepted (D-083) |
 | Delete permanently | None; the command is `Destructive` | Accepted (AQ-05, D-067) |
 | Copy | Delete the created copies to the Recycle Bin, if unchanged (hash; metadata for cloud placeholders) | Accepted (AQ-05, D-067) |
 | Move, Rename | Move back, if the target is unchanged | Accepted (AQ-05, D-067) |
@@ -258,7 +258,14 @@ asks `IRecycleBin.CanRecycle(path, size)` while binding and previewing. If it fa
 safety becomes `Destructive`, so the strip and preview say "permanent: \\server\share has no
 Recycle Bin" and the confirmation and D-012 "always approve" rules apply on their own. The delete
 call itself never lets the shell fall back to a permanent delete or show its own dialog; a
-failure becomes a per-item `ErrorItem`. Spike S-11 covers UNC, USB, oversized and long paths.
+failure becomes a per-item `ErrorItem`.
+
+**Check after the delete** (Accepted, D-083). S-11 showed the shell deleting a 275-character path
+and an over-size file permanently, with no error. So the shell delete is called only when
+`CanRecycle` says yes, and afterwards the effects service checks that the bin holds the item's
+`$I` record. If it doesn't, the item is reported as "Deleted permanently: can't be undone" and no
+undo entry is journaled for it. `CanRecycle` predicted both S-11 cases; whether long paths can be
+recycled at all is checked in S-15.
 
 **Cloud placeholders** (OneDrive, Dropbox): undo preconditions use metadata (file id, size,
 last-write time) instead of a content hash, and undo blobs are not saved for them, so neither

@@ -45,3 +45,7 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   with SDK 10 and SDK 11 side by side. Reports go to the job summary and a 30-day artifact.
 - The first `spikes.yml` run (47694762206): raw reports in `spikes/WinProcess/results/` and
   `spikes/S07-MSBuildLogger/results/`, and a "CI result" section in spikes S-01, S-02, S-04 and S-07.
+- Decisions D-080 to D-083 on the M0 results: no LANG history corpus or writing test (D-080), tool
+  matrices in CI and supported SDKs only (D-081), the owner's answers on git sign-in, Stop, startup,
+  memory and the M1 checklist (D-082), and the architecture fallbacks for the M0 misses (D-083). The
+  roadmap's M0 status and M1 checklist and `m0-triage.md` follow them.

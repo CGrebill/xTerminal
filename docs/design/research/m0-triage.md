@@ -1,6 +1,6 @@
 # M0 results triage
 
-> Status: owner questions open (2026-12-06). Written by an automated review of the M0 owner-PC and CI results; numbers cite the raw files. Decisions are recorded in [decisions.md](../decisions.md), not here.
+> Status: Owner questions answered (D-082), 2026-12-06. Written by an automated review of the M0 owner-PC and CI results; numbers cite the raw files. Decisions are recorded in [decisions.md](../decisions.md), not here.
 
 **Basis.** This triage reads HEAD `9799c4f` on `claude/wizardly-rubin-n3bok6`. The task named `3eada5c`, which holds the owner-PC runs. Three commits followed it: `bccdd07` (D-080), `4af18ad` (D-081) and `9799c4f` (`spikes.yml`).
 
@@ -54,6 +54,18 @@ These are behaviour checks on Windows Server 2025, build 26100, under D-081. The
 - push one `v*` tag and do one interactive uninstall.
 
 No more speed testing on the owner's PC is needed for M0.
+
+**Update after D-082 (2026-12-06).** The list above is kept as the record. Where each item stands now:
+
+| Item | Status |
+| --- | --- |
+| The S-03 question (Q1) | Done. S-03 runs during M1; until it passes, git sign-ins use the separate window (D-082 item 1). It no longer blocks M0. |
+| The fallbacks written into the architecture | Remaining. Q2-Q4 are answered (D-082); the fallbacks are being written as D-083. |
+| A redacted owner-PC WinProcess raw file | Optional. Not done. |
+| The CI result copies | Done. Committed in `2efe222`. |
+| One `v*` tag and one interactive uninstall | Remaining. The owner merges to `master` (so `release.yml` is there), pushes the tag, and runs the uninstall that asks about `data\`. |
+
+The roadmap's M0 section carries the same status.
 
 ## 2. Misses, ranked
 
@@ -187,6 +199,10 @@ No more speed testing on the owner's PC is needed for M0.
 
 ## 3. Open engineering points for M1
 
+> Update (2026-12-06): Q2 and Q4 are answered. The Stop timing is D-082 item 2. The memory number
+> is the one Task Manager shows for xTerminal, as a rough aim in round numbers (D-082 item 4). The
+> roadmap's M1 section points to this list.
+
 **Process host (§7.3-§7.7)**
 - [ ] Stop ladder: close input and send Ctrl+C together. Force stop after 3 s or on a second Stop (pending Q2).
 - [ ] The ctrl-signal helper exits 0xC000013A on many runs, on the owner PC (S-02.md:55) and in CI (S02-ci line 33 and the Ladder rows).
@@ -249,12 +265,16 @@ No more speed testing on the owner's PC is needed for M0.
 
 ## 4. Owner questions
 
+The owner answered all five on 2026-12-06. Each answer became an item of D-082.
+
 **Q1. Git sign-in prompts (S-03).**
 One planned check was never done: can `git fetch` ask for your SSH passphrase, or show the Git Credential Manager sign-in, from inside xTerminal? Choose one:
 - (a) Do that check on your PC before M1, with your real SSH key and GitHub sign-in.
 - (b) For now, open those git commands in a separate window, and test the in-block prompt during M1.
 
 **Recommended: (b).** A separate window is a safe default. So far only a basic name-and-password prompt against a test server has been shown to work.
+
+**Answer: (b).** Became D-082 item 1: git operations that need a sign-in use the separate window; S-03 runs during M1, and the in-block prompt replaces the separate window only once it passes.
 
 **Q2. What Stop does.**
 When you press Stop, should xTerminal:
@@ -265,6 +285,8 @@ Either way it force-stops after 3 s, or when you press Stop a second time.
 
 **Recommended: (a).** It meets the 300 ms goal. The CI run also showed that `npm run dev` needs both steps together to stop.
 
+**Answer: (a)**, both steps at once. Became D-082 item 2: Stop closes input and sends Ctrl+C together; the job is terminated after 3 s or on a second Stop. It supersedes the §7.6 timing of AQ-20 (D-067).
+
 **Q3. Startup goal.**
 On your PC an empty window opens in about 0.54 s, and the current app in about 0.61 s. Your goal is under 0.5 s. Choose one:
 - (a) Keep 0.5 s as a hard goal that blocks the first release.
@@ -272,10 +294,14 @@ On your PC an empty window opens in about 0.54 s, and the current app in about 0
 
 **Recommended: (b).** Most of the time is spent by the empty window itself, so the fixes need measuring first.
 
+**Answer: (b).** Became D-082 item 3: warm start < 500 ms stays the goal, not a release gate. M1 works on it, and the owner decides at the end of M1 whether a small miss ships.
+
 **Q4. Which memory number counts.**
 The goal is under 150 MB when idle with 500 results in a Console. One Windows count gives 162-194 MB (over), another gives 137-158 MB (mostly under). Should the goal use the number Task Manager shows for xTerminal?
 
 **Recommended: yes.** It is the number you will see. That exact number wasn't measured yet. We will add it, and use the stricter count until then.
+
+**Answer:** a rough estimate is enough; the number need not be exact to the MB. Became D-082 item 4: idle memory is a rough aim of about 150 MB with one Console and 500 blocks, read as the number Task Manager shows for xTerminal, in round numbers. Only a clear regression (tens of MB) is a finding. It supersedes the precision of D-022's memory row and §10.6.
 
 **Q5. Your M1 test week.**
 The M1 checklist has you run `npm install`, `npm run dev` and a Python script for a week, but you don't use npm or Python (D-081). Should we:
@@ -283,6 +309,8 @@ The M1 checklist has you run `npm install`, `npm run dev` and a Python script fo
 - test npm and Python automatically on the cloud Windows machine instead, where they already run?
 
 **Recommended: yes.** Please tell us which programs you run most.
+
+**Answer: yes.** The owner's daily programs are git, dotnet, `cd` and `ls`. Became D-082 item 5: the M1 checklist uses git, dotnet, `Navigate` and `List`; a long-running `dotnet run` or `dotnet watch` is the program stopped from the input line; a git sign-in exercises the separate window. npm, Python, vim and ssh are covered by the CI matrix (D-081).
 
 ## 5. Report errors
 

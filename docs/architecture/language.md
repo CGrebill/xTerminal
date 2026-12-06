@@ -482,7 +482,7 @@ write".
 
 | Feature | Design | Status |
 | --- | --- | --- |
-| Control | A real Avalonia text control, so IME and UI Automation come with it. AvaloniaEdit (MIT) is the candidate, shared with the Editor module (D-059); its Avalonia 12 / net11.0 support is unverified (spike S-08), with a plain `TextBox` plus inline highlighting runs as the fallback. | Accepted (AQ-51, D-067) |
+| Control | A real Avalonia text control, so IME and UI Automation come with it. The input line starts as a plain `TextBox` with inline highlighting, AQ-51's fallback. AvaloniaEdit (MIT) stays the candidate, shared with the Editor module (D-059): S-08 did not check it on Avalonia 12, so it is checked in CI, with its licence check (D-011), before the Editor work. | Accepted (AQ-51, D-067); plain `TextBox` first Accepted (D-083) |
 | Keys | Arrows, Ctrl+arrows, Home/End, Shift selection, Ctrl+Z. No vi/emacs modes; keybindings come from the registry so keymaps stay possible. | Decided (D-023) |
 | Enter / Shift+Enter | Enter runs or opens the chooser. Shift+Enter inserts a newline **within one command** (multi-line quoted values such as commit messages). | Decided (D-023); semantics Accepted (AQ-12, D-067) |
 | Paste of several command lines | Not run as a sequence (D-047). The lines become a visible **queue**: line 1 in the input, each Enter fills the next one, one command per line. Also offered: save them as a Steps entry, and, from M3, `Create command ‹Name› From` the lines. | Accepted (AQ-12, D-067); queue and steps Accepted (AQ-79, D-069) |

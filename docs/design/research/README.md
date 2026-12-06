@@ -36,4 +36,4 @@ numbers and the result against the spike's bar. Container numbers are not go-bar
 | [spikes/S-16.md](spikes/S-16.md) | S-16: install paths | Run on Windows; NativeAOT helper not built |
 | [spikes/LIST.md](spikes/LIST.md) | Spike LIST (S-18): the Console block list | Run on Windows; keystroke median and memory near or over the bar |
 | [spikes/LANG.md](spikes/LANG.md) | Spike LANG (S-17): the command language | Golden sample run on Windows 11; history corpus and writing test dropped (D-080) |
-| [m0-triage.md](m0-triage.md) | M0 results triage: misses, M1 checklist, owner questions | Owner questions open |
+| [m0-triage.md](m0-triage.md) | M0 results triage: misses, M1 checklist, owner questions | Owner questions answered (D-082); M1 engineering points in §3 |
