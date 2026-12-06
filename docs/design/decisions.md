@@ -1249,3 +1249,21 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
      line auto-runs, parse and classify under 2 ms.
 - Consequence: Spike LANG passes M0 on the golden sample (D-078, D-079). Misses found in daily use
   are fixed in the Vocabulary defaults or the spelling packs, not by reopening the grammar.
+
+## D-081: Tool matrices run in CI; build integration supports supported SDKs only
+- Date: 2026-12-06
+- Status: Accepted (owner answer)
+- Context: The M0 run on the owner's PC skipped the S-01, S-02 and S-04 rows for npm, npx, docker,
+  az, pip and python, because they aren't installed there, and S-07 had no SDK 8. The owner
+  doesn't use those tools and doesn't want to install them. .NET 8 and .NET 9 reached end of
+  support on 10 November 2026.
+- Decision:
+  1. Behaviour checks for programs the owner doesn't use run on GitHub's `windows-latest`
+     runner, which has them installed. They are behaviour checks (hangs, windows, encodings,
+     routing), not speed bars. Speed and latency bars still come from the owner's machine (D-022).
+  2. xTerminal's build integration (the MSBuild logger, architecture §7.8) supports the .NET SDKs
+     that Microsoft supports: today SDK 10 and SDK 11. An SDK leaves the test matrix when its
+     support ends, as Windows 10 did (D-068). Older SDKs are not tested and may not load the
+     logger.
+  3. The S-07 matrix runs in CI with SDK 10 and SDK 11 side by side. Each SDK's build starts with
+     a clean MSBuild environment, so one SDK's variables never leak into another's build.
