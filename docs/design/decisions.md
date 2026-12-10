@@ -1497,3 +1497,28 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
      decided (the owner's own choice; the review wrongly listed them as design-added).
 - Consequences: The roadmap, `architecture/results-and-ui.md` (rendering modes) and the settings
   list drop Performance mode when next edited; M4's HUD row becomes floating panels in the window.
+
+## D-087: Owner answers on the bloat review (second part)
+- Date: 2026-12-10
+- Status: Accepted (owner answers)
+- Context: Follows D-086. The owner answered the questions on outside connections and extras on
+  2026-12-10. "Compare runs" (OP-04) and "Copy as tool command" (OP-17) are still open.
+- Decision:
+  1. **Outside connections in v1:** declarative packs, C# script commands (D-084), in-process
+     plugins, and the `xtp/1` control API for driving xTerminal from another app (the editor app,
+     D-085), plus `--input`. **After v1:** third-party out-of-process extensions over `xtp/1`, MCP
+     in (the assistant using MCP servers' tools) and MCP out (other AIs using xTerminal's
+     commands). The `xtp/1` contract is still versioned and kept stable from v1, so extensions
+     can be added later without a new protocol. Supersedes D-030's "first version" for layer 2
+     extensions and MCP.
+  2. **Cut:** community cheat sheets and curated library packs (part of D-018); `.xtblocks` files
+     and the CSV, JSON, Markdown and HTML exporters (OP-06 slice 5). The `BlockRecord` format
+     stays for session restore. Copy and drag keep their text, JSON and CSV formats.
+  3. **Kept:** the Command Index "All Commands" tab (D-057), and the opt-in global hotkey that
+     brings the window forward (OP-19).
+  4. **Merged:** Activity and Notifications become one Activity panel with a filter: running and
+     recent commands plus the history of pulses, finished background commands and AI requests
+     (D-059, D-015).
+- Consequences: The roadmap's M5 exit list loses the sample out-of-process extension and both
+  MCP items; the panels list loses Notifications as a separate panel; OP-06 keeps only the
+  restore format. These docs follow when next edited.
