@@ -51,6 +51,20 @@ public sealed class ReviewCasesOpen
         Assert.Empty(result.Choices);
     }
 
+    // D-078 item 2: the two quoting rules can find the same number of operators, or even the same operators, at
+    // different places. Parts are offered only when both find the same operators at the same places.
+    [Theory]
+    [InlineData("Run git \"x\\\" && y\" || echo")]
+    [InlineData("Run a \"b\\\" && c\" && d")]
+    public void Operators_the_two_quoting_rules_place_differently_open_the_chooser_with_no_parts(string line)
+    {
+        Interpretation result = ReviewHost.Interpret(line);
+
+        Assert.Equal(EnterAction.Chooser, result.Enter);
+        Assert.Equal(ChooserReason.ShellOperators, result.ChooserReason);
+        Assert.Empty(result.Choices);
+    }
+
     // D-078 item 3: 1> and 2> join AQ-78's operator list.
     [Theory]
     [InlineData("Run dotnet build 2> err.txt")]

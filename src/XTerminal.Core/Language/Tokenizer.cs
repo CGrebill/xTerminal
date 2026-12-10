@@ -171,17 +171,24 @@ internal static class Argv
 {
     public static List<string> Split(string text) => [.. SplitQuoted(text).Select(a => a.Text)];
 
-    /// <summary>Splits like <see cref="Split"/>, and says for each argument whether a quote character took part in it.</summary>
-    public static List<(string Text, bool Quoted)> SplitQuoted(string text)
+    /// <summary>Splits like <see cref="Split"/>, and says for each argument whether a quote character took part in it
+    /// and where in the text it starts.</summary>
+    public static List<(string Text, bool Quoted, int Start)> SplitQuoted(string text)
     {
-        var args = new List<(string Text, bool Quoted)>();
+        var args = new List<(string Text, bool Quoted, int Start)>();
         var current = new StringBuilder();
         bool inQuotes = false;
         bool any = false;
         bool quoted = false;
+        int start = 0;
         for (int i = 0; i < text.Length; i++)
         {
             char c = text[i];
+            if (!any && (inQuotes || !char.IsWhiteSpace(c)))
+            {
+                start = i;
+            }
+
             if (c == '\\')
             {
                 int slashes = 0;
@@ -235,7 +242,7 @@ internal static class Argv
             {
                 if (any)
                 {
-                    args.Add((current.ToString(), quoted));
+                    args.Add((current.ToString(), quoted, start));
                     current.Clear();
                     any = false;
                     quoted = false;
@@ -250,7 +257,7 @@ internal static class Argv
 
         if (any)
         {
-            args.Add((current.ToString(), quoted));
+            args.Add((current.ToString(), quoted, start));
         }
 
         return args;

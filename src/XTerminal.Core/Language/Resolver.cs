@@ -90,12 +90,14 @@ internal sealed partial class Resolver
         }
 
         // Operators are looked for with both quoting rules: the language's, and the argv rules a Run tail is split by.
+        // The rules agree only when they find the same operators at the same places, not just the same number.
         Line line = Tokenizer.Split(typed);
-        int operators = line.Tokens.Count(Tokenizer.IsOperator);
-        int argvOperators = Argv.SplitQuoted(typed).Count(a => !a.Quoted && Tokenizer.IsOperator(a.Text));
-        if (operators > 0 || argvOperators > 0)
+        List<(string Text, int Start)> operators = [.. line.Tokens.Where(Tokenizer.IsOperator).Select(t => (t.Text, t.Start))];
+        List<(string Text, int Start)> argvOperators =
+            [.. Argv.SplitQuoted(typed).Where(a => !a.Quoted && Tokenizer.IsOperator(a.Text)).Select(a => (a.Text, a.Start))];
+        if (operators.Count > 0 || argvOperators.Count > 0)
         {
-            return Operators(line, rulesAgree: operators == argvOperators);
+            return Operators(line, rulesAgree: operators.SequenceEqual(argvOperators));
         }
 
         Token head = line.Tokens[0];
