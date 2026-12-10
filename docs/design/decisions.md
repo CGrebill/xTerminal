@@ -1470,3 +1470,30 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
      debugger is licensed for Microsoft products only.
   3. M0-M5 don't change, except that the Editor panel picks a text engine that can grow into the
      editor app, and opening a diagnostic or stack frame goes to its file and line (AQ-86).
+
+## D-086: Owner answers on the bloat review (first part)
+- Date: 2026-12-10
+- Status: Accepted (owner answers)
+- Context: A review of planned features and dependencies looked for weight like Roslyn's (D-084).
+  The owner answered its questions on 2026-12-10. Questions on outside connections (D-030) and
+  the remaining extras are still open.
+- Decision:
+  1. **GPU engine optional.** The AI's Vulkan engine (about 55 MB) is an optional installer
+     component. Without it the assistant runs on the CPU engine. Its size is stated in the
+     installer and the release notes.
+  2. **One drawing path: Glass.** xTerminal ships only the better-looking Glass path (desktop
+     blur behind the window). The separate Performance mode is dropped. M0 measured no typing or
+     memory gap between the paths on the owner's PC (LIST-UI results). Where Windows turns
+     transparency off, the window falls back as D-014 describes (Mica, Acrylic, tint, opaque).
+     Supersedes D-014's choice of setting.
+  3. **Floating panels inside the window first.** M4 builds panels that float over xTerminal's
+     own window, alongside the Tiled layout inside it (D-055 stays: panels tile inside the
+     window). The desktop-wide HUD (separate top-level windows, tray, global show/hide hotkey)
+     moves to Later. Supersedes D-055's timing of HUD mode, not its concept.
+  4. **No colour-scheme import.** Importing Windows Terminal and iTerm2 schemes is cut: program
+     colours are stripped (D-044), so a 16-colour palette has nothing to colour. Themes are JSON
+     packs. Supersedes that part of D-025.
+  5. **System Monitor stays.** The live CPU, GPU, RAM, disk and network graphs stay as D-059
+     decided (the owner's own choice; the review wrongly listed them as design-added).
+- Consequences: The roadmap, `architecture/results-and-ui.md` (rendering modes) and the settings
+  list drop Performance mode when next edited; M4's HUD row becomes floating panels in the window.
