@@ -45,7 +45,8 @@ public sealed class TextLineStore
                 line = line[..MaxLineBytes];
             }
 
-            if (_pages.Count == 0 || _pageUsed + line.Length > _pages[^1].Length)
+            // A blank line after a full 1 MB page would pack offset 1 << 20, which does not fit in the offset field.
+            if (_pages.Count == 0 || _pageUsed + line.Length > _pages[^1].Length || _pageUsed > _mask)
             {
                 var size = _pages.Count == 0 ? _firstPageSize : Math.Min(_maxPageSize, _pages[^1].Length * 2);
                 _pages.Add(new byte[Math.Max(size, line.Length)]);
