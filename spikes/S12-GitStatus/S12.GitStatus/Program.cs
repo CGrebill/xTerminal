@@ -18,6 +18,20 @@ for (var i = 0; i < args.Length; i++)
     }
 }
 
+// The changed scenario writes untracked files into Module000 to Module009 (100 files a folder), and each row
+// reports the first run apart from the statistics over the other runs.
+if (options.Files < 1000)
+{
+    Console.Error.WriteLine("--files must be at least 1000 (the changed scenario uses 10 folders of 100 files).");
+    return 2;
+}
+
+if (options.Runs < 2)
+{
+    Console.Error.WriteLine("--runs must be at least 2 (the first run is reported on its own, the statistics use the rest).");
+    return 2;
+}
+
 options.Out ??= Path.Combine(Spike.FindSpikeDir(), "results", $"S12-{(OperatingSystem.IsWindows() ? "windows" : "linux")}-{DateTime.UtcNow:yyyyMMdd-HHmm}.md");
 var report = await Spike.RunAsync(options).ConfigureAwait(false);
 Directory.CreateDirectory(Path.GetDirectoryName(options.Out)!);

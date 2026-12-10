@@ -5,10 +5,12 @@ using XTerminal.Spikes.List.Ui;
 namespace XTerminal.Spikes.List.Measure;
 
 /// <summary>
-/// The UI side of the flood: once per frame, drains every queued chunk into the running block's line store
-/// (§6.3 frame-batched appends). When a block reaches the per-block cap (§6.3, default 64 MB) it is finished
-/// and dropped, and a new flooded block starts, so the UI stays under fill load for the whole run. (In the app
-/// the text past the cap would go on into an overflow file and the UI would have nothing more to do.)
+/// The UI side of the flood: once per frame, drains the chunks that were queued when the frame began into the
+/// running block's line store (§6.3 frame-batched appends). Chunks queued while it drains wait for the next
+/// frame, so a drain always ends, however fast the program writes. When a block reaches the per-block cap
+/// (§6.3, default 64 MB) it is finished and dropped, and a new flooded block starts, so the UI stays under fill
+/// load for the whole run. (In the app the text past the cap would go on into an overflow file and the UI would
+/// have nothing more to do.)
 /// </summary>
 public sealed class FloodDriver : IDisposable
 {
@@ -46,8 +48,10 @@ public sealed class FloodDriver : IDisposable
     public void Drain()
     {
         var start = Stopwatch.GetTimestamp();
-        while (Source.TryDequeue(out var chunk))
+        var owed = Source.QueuedBytes;
+        while (owed > 0 && Source.TryDequeue(out var chunk))
         {
+            owed -= chunk.Length;
             if (_block.Text!.Bytes >= _capBytes)
             {
                 _block.IsRunning = false;
