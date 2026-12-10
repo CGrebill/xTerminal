@@ -47,12 +47,14 @@ special_word  = "Here" | "Last" | "Selection" | "Clipboard" | "Home" | "Desktop"
 fused_role    = role_word , special_word ;                 (* written without a space *)
 value         = special_word | block_ref | assignment | quoted | location | path_like | pattern
               | number , [ unit ] | url | word ;
-block_ref     = [ console_name ] , "#" , digits , [ "-#" , digits ] ;   (* #12, Logs#12, #12-#15 *)
+block_ref     = [ console_name ] , "#" , digits , [ "-#" , digits ] ;   (* #12, Logs#12, #12-#15; the # unquoted *)
 location      = path_like , ":" , digits ;                 (* src\a.cs:3 *)
-assignment    = name , "=" , [ any ] ;                     (* NAME=value, unquoted *)
-quoted        = '"' , { any - '"' | '""' } , '"' ;         (* may span lines; "" is a literal quote *)
-path_like     = token containing \ / : or starting with . or ~ ;   (* a dot alone never makes a token path-like *)
-pattern       = token containing * or ? ;                  (* only for PathPattern parameters *)
+assignment    = name , "=" , [ any ] ;                     (* NAME=value, the = unquoted: Set A="b c", Set "A"=b *)
+quoted        = '"' , { any - '"' | '""' } , '"' ;         (* may span lines; "" is a literal quote; special
+                                                              characters inside are text: "#"12, "*".cs (D-079) *)
+path_like     = token containing \ / : or starting with . or ~ ;   (* a dot alone never makes a token path-like;
+                                                              ~ first means Home, quoted or not: "~\My Docs" (D-079) *)
+pattern       = token containing an unquoted * or ? ;      (* only for PathPattern parameters *)
 program_form  = "Run" , [ "program" ] , ( word | executable_path ) , raw_tail , [ "InSeparateWindow" ] ;
 raw_tail      = the rest of the line as raw text, split by CommandLineToArgvW rules ;
 unparsed      = anything with no runnable candidate → chooser from the search index ;
@@ -68,7 +70,7 @@ unparsed      = anything with no runnable candidate → chooser from the search 
 | Fused roles | A token that is exactly role word + special word is split: `ToHere` = `To Here`. Only the fixed special-word list fuses, so `Tomato` never splits. Displayed fused, as in the owner's `Copy src ToHere`. | Accepted (AQ-07, D-067) |
 | Option words | Bare whole words (`Overwrite`, `IncludeHidden`, `Permanently`). Valued options take the next value: `Depth 3`. No dashes, no single letters (D-045). An option can't equal a kind word of its command word or a special word (XT0104). `Test`'s options are `Matching` (the same word as `Find`'s) and the keywords `Failed` and `Changed`; `Last` stays a special word only (C12). | Decided (D-045); valued form Accepted (AQ-07, D-067); new rules Accepted (D-075) |
 | Keywords | Per-command closed words that beat values (`Navigate Up`, `Stop All`, `Discard All`, `Test Failed`). A command may declare two words for one keyword: `Import environment VisualStudio` also accepts `Developer`. Special words and keywords can't be renamed for now (4.5). | Accepted (AQ-07, D-067); two-word keywords Accepted (D-075) |
-| Quoting | Double quotes only; `""` inside is a literal quote. No backslash escapes, so Windows paths stay literal. **A quoted token is always a literal value**, never a keyword or kind word, and it is offered to every value reading, not only `Text`. | Accepted (AQ-07, D-067) |
+| Quoting | Double quotes only; `""` inside is a literal quote. No backslash escapes, so Windows paths stay literal. **A quoted token is always a literal value**, never a keyword or kind word, and it is offered to every value reading, not only `Text`. A token that a quote only partly covers (`"U"p`) is never a command word, kind, role, option, keyword or operator either (D-078). **Special characters need no quotes, and quotes turn them off:** a token's special shape (block reference `#n`, pattern `*` or `?`, assignment `=`) comes only from its unquoted characters. `Run #14` and `Find *.cs` need no quotes; `Undo "#"12` is the text `#12`, `Find "*".cs` is the same as `Find "*.cs"`, and `Set A="b c"` and `Set "A"=b` are assignments. Known limit (LANG.md item 12, open): value types see only the text and whether it is quoted, so a token that mixes quoted and unquoted special characters is read as a whole. `Find "*"?.cs` is the pattern `*?.cs`, and `Find "a=b"*` searches contents for `a=b*`. **A path with spaces goes in quotes as a whole**, and in a path value a leading `~` followed by `\`, `/` or nothing still means Home: `Open "~/My Docs/Document.docx"`, `"~\My Docs"`, `~"\My Docs"`. A quoted `"~"` is the same as `~`, also where `~` is the `Home` keyword (`Navigate "~"`) or a spelling row's literal `~` (`cd "~"`). The rest of the path is kept as typed. The first separator after `~` is stored as `\` (`~/src` and `Home\src` store the same form); this is an implementation default the owner hasn't confirmed against D-079's "kept as typed" (LANG.md item 8, open). A folder named `~` is written `.\~`. Inside quotes `%NAME%` stays literal, and a special word is a folder of that name (`"Home\src"` is `.\Home\src`). | Accepted (AQ-07, D-067); partly quoted tokens Accepted (D-078); special characters and `~` Accepted (D-079) |
 | Keyword beats value | A bare word matching a kind word, keyword, option or role of the command word is that word. To pass it as a value, quote it or give a path form: `Navigate "Up"`, `Navigate .\Up`, `Delete ".\branch"`. | Accepted (AQ-07, D-067); kind words added, Accepted (D-075) |
 | Token rules | A dot never makes a token path-like on its own: `Microsoft.Extensions.Logging` and `dotnet.defaultConfiguration` are words. `Branch` accepts `/` (`Switch feature/login`, `Delete branch release/1.2`). `PackageId` and `SettingKey` accept dots. `FilePath`, `FolderPath` and `FileOrFolder` accept quoted tokens (`Delete "My Folder"`). | Accepted (D-075) |
 | Globbing, variables | No implicit globbing: `*.cs` is a `PathPattern` only for parameters that accept patterns. No environment-variable expansion except inside `Run` arguments; expansion in path values follows AQ-61 (accepted, D-067; 3.3). Special words cover the common cases. | Accepted (AQ-07, D-067) |
@@ -94,7 +96,7 @@ unparsed      = anything with no runnable candidate → chooser from the search 
 | Word | Meaning |
 | --- | --- |
 | `Here` | The session's current folder |
-| `Last` | The items of the most recent block in this session whose state counts as **completed** (5.2) and that produced items. Live-view refreshes never count. Bound to that block's id, so later blocks can't change it. The strip names it: "Last = #12, 34 files". |
+| `Last` | The items of the most recent block in this session whose state counts as **completed** (5.2) and that produced items. Live-view refreshes never count. Bound to that block's id, so later blocks can't change it. The strip names it: `Last (#12, 14 files)`, the form of 4.8 (D-078). |
 | `Selection` | The selected items in the last-focused result view: a block in this Console or a live panel (Files, Git) bound to it |
 | `Clipboard` | Typed items if the clipboard holds xTerminal's private format (6.1), else its file list, else its text. Approval needed for non-user invokers (3.8). |
 | `Home`, `Desktop`, `Downloads` | Known folders via `IKnownFolders` |
@@ -109,7 +111,7 @@ apart (XT0103). Status: Accepted (D-075).
 | --- | --- | --- |
 | None | no positional argument | readings whose subject defaults (`Build` → Here's project) |
 | BlockRef | `#n`, `Name#n`, `#n-#m` **only**; never `Last` or `Selection` | `BlockRef`, ranges |
-| Assignment | unquoted `NAME=value` | `EnvAssignment` |
+| Assignment | `NAME=value` with the `=` unquoted (D-079) | `EnvAssignment` |
 | Location | `path:line` | `FileLocation` |
 | Path | Path-like tokens, bare words, and patterns containing `*` or `?`. Quoted tokens are accepted by `FilePath`, `FolderPath`, `FileOrFolder`, `ProjectPath` and executable paths. **`PathPattern` declines them.** | `FilePath`, `FolderPath`, `FileOrFolder`, `PathPattern`, `ProjectPath`, executable paths |
 | Number | digits with an optional unit | `Number`, `Size`, `Duration` |
@@ -132,7 +134,7 @@ apart (XT0103). Status: Accepted (D-075).
 - **No tie in `Find`.** `Find`'s name reading takes a `PathPattern`, so a bare word or a pattern
   means names. `PathPattern` declines quoted tokens and `SearchText` takes quoted tokens only, so
   a quoted token means contents: `Find "TODO"` has exactly one reading, and `Find "*.cs"`
-  searches contents for the literal text `*.cs`.
+  searches contents for the literal text `*.cs`. So does `Find "*".cs`: a quoted `*` is text (D-079).
 - **No tie in `Watch`.** Keyword beats value: a token that is a command word starts the
   CommandLine reading (`Watch Test`). A path form forces the project reading (`Watch .\Test`).
 - **Items dispatch is static.** Value types declare `ConvertsFrom<TItem>`. For each registered
@@ -207,7 +209,7 @@ public interface ICommandLanguage
     ParseResult Parse(string text, ParseContext ctx);                        // synchronous, < 2 ms
     BindResult Bind(ParseCandidate candidate, ParseContext ctx);            // → BoundCommand or diagnostics
     ValueTask<CompletionList> CompleteAsync(string text, int caret, ParseContext ctx, CancellationToken ct);
-    string ToCanonicalText(CommandForm form, ParseContext ctx);             // user's words; round-trips (4.10)
+    RenderResult ToCanonicalText(CommandForm form, ParseContext ctx);       // user's words; round-trips or fails (4.10, D-078)
 }
 ```
 
@@ -450,7 +452,8 @@ The classifier runs on every keystroke from `ParseResult.Tokens`; there is no re
 
 ### 4.8 The interpretation strip
 
-Status: Accepted (AQ-08, D-067); the reading names and default words beside renamed ones Accepted (D-075).
+Status: Accepted (AQ-08, D-067); the reading names and default words beside renamed ones Accepted (D-075);
+the reversibility words Accepted (D-078).
 
 A one-to-three-line area under the input, updated on every keystroke. It never runs anything.
 
@@ -461,8 +464,9 @@ A one-to-three-line area under the input, updated on every keystroke. It never r
 ```
 
 It names the reading in the user's words (`▸ Delete · folder bin (C:\src\app\bin) · Modifies ·
-Undoable · Preview`, `▸ Delete branch · feature · Modifies`) with each bound value resolved
-(`Here (C:\src\app)`, `Last (#12, 14 files)`), safety, undo and preview availability, the
+Undoable · Preview`, `▸ Delete branch · feature · Modifies · Undoable · Preview`) with each bound value resolved
+(`Here (C:\src\app)`, `Last (#12, 14 files)`), safety, reversibility for commands that change things
+(`Undoable` or `Can't be undone`, D-078), preview availability, the
 elevation shield, binding diagnostics at the token, kind hints and cross-word hints (4.1), the
 teaching line for spellings, the argv chips of a `Run` tail, the runner-up (`folder build here:
 Navigate build`, C10), and the hint "start the line with `?` to ask the assistant" when nothing
@@ -478,7 +482,7 @@ write".
 
 | Feature | Design | Status |
 | --- | --- | --- |
-| Control | A real Avalonia text control, so IME and UI Automation come with it. AvaloniaEdit (MIT) is the candidate, shared with the Editor module (D-059); its Avalonia 12 / net11.0 support is unverified (spike S-08), with a plain `TextBox` plus inline highlighting runs as the fallback. | Accepted (AQ-51, D-067) |
+| Control | A real Avalonia text control, so IME and UI Automation come with it. The input line starts as a plain `TextBox` with inline highlighting, AQ-51's fallback. AvaloniaEdit (MIT) stays the candidate, shared with the Editor module (D-059): S-08 did not check it on Avalonia 12, so it is checked in CI, with its licence check (D-011), before the Editor work. | Accepted (AQ-51, D-067); plain `TextBox` first Accepted (D-083) |
 | Keys | Arrows, Ctrl+arrows, Home/End, Shift selection, Ctrl+Z. No vi/emacs modes; keybindings come from the registry so keymaps stay possible. | Decided (D-023) |
 | Enter / Shift+Enter | Enter runs or opens the chooser. Shift+Enter inserts a newline **within one command** (multi-line quoted values such as commit messages). | Decided (D-023); semantics Accepted (AQ-12, D-067) |
 | Paste of several command lines | Not run as a sequence (D-047). The lines become a visible **queue**: line 1 in the input, each Enter fills the next one, one command per line. Also offered: save them as a Steps entry, and, from M3, `Create command ‹Name› From` the lines. | Accepted (AQ-12, D-067); queue and steps Accepted (AQ-79, D-069) |
@@ -499,7 +503,9 @@ Saved things store ids, not words (D-072). There are two **id forms** (C3):
 
 Text is **rendered** from an id form in the user's current words whenever it's shown. Rendering
 must round-trip: `ToCanonicalText` checks that `Parse(render)` yields the same form, and otherwise
-adds the kind word, quotes the value or uses `.\`. Fills for the AI's `?` and approval cards
+adds the kind word, writes a Home path as `~\…` (quoted when needed: `Navigate "~\My Docs"`, or
+`Navigate ~\src` while `.\Home\src` exists; D-079), quotes the value or uses `.\`. When no text parses
+back, the result fails and the caller reports it; nothing is stored as text that reads differently (D-078). Fills for the AI's `?` and approval cards
 always keep explicit kind words. Status: Decided (D-072: saved things store ids); the forms below
 Accepted (D-075).
 

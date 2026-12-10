@@ -55,25 +55,26 @@ public interface IRunningProcess : IAsyncDisposable
     PipeReader RawStandardOutput { get; }              // for wrappers that parse bytes
     ValueTask WriteLineAsync(string line, bool secret = false);   // newline from the profile
     ValueTask CloseInputAsync();
-    ValueTask StopAsync(StopLevel level);              // Graceful | Interrupt | Kill (the ladder)
+    ValueTask StopAsync(StopLevel level);              // Graceful | Interrupt | Kill; Stop sends Graceful and Interrupt together (7.6, D-082)
     Task<ProcessExit> Exited { get; }                  // exit code, mapped status, duration, lingering processes
 }
 ```
 
 ### 7.3 The captured host (Windows)
 
-**Launch.** Status: Accepted (AQ-20, D-067), pending spikes S-01 to S-04.
+**Launch.** Status: Accepted (AQ-20, D-067). Spikes S-01, S-02 and S-04 ran in M0; the Arguments,
+Job and Encoding rows follow their results (D-083).
 
 | Step | Choice | Why |
 | --- | --- | --- |
 | Resolve | PATH + PATHEXT from the **session's environment snapshot** (base environment + overlay, below), or an explicit path | Per-session environment overlay |
-| Arguments | `ProcessStartInfo.ArgumentList` only. `.cmd`/`.bat` run via `cmd.exe /d /s /c`, with arguments escaped by one documented, tested rule for cmd.exe (the post-"BatBadBut" escaping language runtimes use); only what that rule can't express (newlines) is refused, with an explanation. So `npm install "react@^18"` works. A profile may map a known shim to its real program (`npm` → `node <npm-cli.js>`). `.ps1` runs via `pwsh -NoProfile -File` when present. | PowerShell's argument-passing lesson (prior-art.md §1.6); npm, npx, pnpm, yarn and code are `.cmd` shims |
+| Arguments | `ProcessStartInfo.ArgumentList` only. `.cmd`/`.bat` run via `cmd.exe /e:ON /v:OFF /d /c ""script" args"`, with each argument escaped by one documented, tested rule for cmd.exe (the post-"BatBadBut" escaping language runtimes use); only what that rule can't express (newlines) is refused, with an explanation. So `npm install "react@^18"` works. A profile may map a known shim to its real program (`npm` → `node <npm-cli.js>`). `.ps1` runs via `pwsh -NoProfile -File` when present. Accepted (D-083). | PowerShell's argument-passing lesson (prior-art.md §1.6); npm, npx, pnpm, yarn and code are `.cmd` shims. S-02: 18 of 18 test arguments (`^`, `%PATH%`, `&`, `\|`, non-ASCII) round-trip, and real `npm install "is-number@^7"` works |
 | Console | Pipes + `CreateNoWindow`: Windows gives each child its own **invisible** console. xTerminal **never reads, renders or parses** it; it exists only because Windows creates one. `StartDetached` is rejected for console tools because console grandchildren may pop windows. | process-hosting.md option A |
-| Job | `StartSuspended` → assign to a **per-command job object** → resume. The per-command job does **not** have `KILL_ON_JOB_CLOSE`; it is terminated only by Stop, Stop All, closing the Console or exiting the app. .NET 11's `KillOnParentExit` (itself a shared kill-on-close job, process-hosting.md §5.3) is the single app-level crash backstop, and per-command jobs nest under it. | Nothing escapes Stop; build servers survive the block that started them; one backstop, not two |
+| Job | `StartSuspended` → assign to a **per-command job object** → resume. The per-command job does **not** have `KILL_ON_JOB_CLOSE`; it is terminated only by Stop, Stop All, closing the Console or exiting the app. .NET 11's `KillOnParentExit` (itself a shared kill-on-close job, process-hosting.md §5.3) is the single app-level crash backstop, and per-command jobs nest under it. Programs that the program starts with `start`, with or without `/b`, stay in the job, so Stop ends them. **Limit:** the console host of a new window (Windows Terminal and OpenConsole, under the default terminal application) is outside the job. Whether that window closes when its program is killed was not tested; it is an M1 check (S-02; Accepted, D-083). | Stop reaches the whole tree, including programs started with `start`; only a new window's console host is outside it; build servers survive the block that started them; one backstop, not two |
 | Completion | A captured command completes when its **root process exits**, followed by a bounded drain of the pipes (default 250 ms, a setting), never on pipe EOF alone. Descendants still running (build servers, `npm run dev` children) are reported ("2 background processes still running: VBCSCompiler") and left alive unless the user presses Stop or the profile says `killLingering`; their later output is dropped. | Grandchildren that inherit the pipe would otherwise keep a block running forever |
 | Lifetime | Profile `lifetime`: `attached` (default for console tools), `detached` (GUI-subsystem programs, detected from the PE header, plus entries such as `code`), `separate` (separate window). Detached and separate-window programs are created outside the backstop job (breakaway, with a separate non-killing job so Stop still works). Their block completes at launch ("Started Visual Studio Code, pid 1234") with a Stop action. They outlive xTerminal (AQ-60, D-067). | `Run code .` must not wait for the editor or die with xTerminal by accident |
 | Reading | stdout and stderr read **concurrently** (Jupyter's deadlock) as raw chunks, never `OutputDataReceived` (line-based, swallows prompts and `\r`) | process-hosting.md §5.1 |
-| Encoding | Explicit: UTF-8 by default, per-program override (OEM/ANSI) in the profile, for stdin as well as stdout and stderr; the profile's `newline` (default `\r\n`) ends stdin lines. Never .NET's default, which comes from the parent's console code page, and a GUI app has none. | process-hosting.md §5.1 |
+| Encoding | Explicit, never .NET's default (which comes from the parent's console code page, and a GUI app has none). A profile `encoding` (UTF-8, OEM or ANSI) wins. Without one, stdout and stderr are decoded as UTF-8 when the bytes are valid UTF-8, else with the OEM code page of the child's console; text the OEM code page can't hold is lost before xTerminal sees it. A program that writes the ANSI code page needs a profile `encoding` entry, or the fallback decodes it wrongly (S-04: Python before its profile variable). stdin uses the profile's encoding, else UTF-8 (not measured in M0). The profile's `newline` (default `\r\n`) ends stdin lines. Open for M1: whether the UTF-8/OEM choice is per line or per stream, the stdin default, and a CI check whether setting the child console to code page 65001 makes .NET apps and PowerShell write UTF-8. Accepted (D-083). | process-hosting.md §5.1. S-04: git and Python with `PYTHONUTF8=1` write UTF-8; cmd, .NET console apps, Windows PowerShell and pwsh 7 write OEM bytes (3 of 7 test names survive); Python without `PYTHONUTF8=1` writes ANSI 1252 bytes |
 | Environment | Base environment + session overlay + profile `env` + the injected set for this route (7.5) | Below |
 
 **Base environment.** xTerminal is long-lived (single instance, often tray-resident), so it never
@@ -127,9 +128,10 @@ flowchart LR
 | What is recorded | Nothing typed into a running program's stdin is persisted: the block shows each answer as `‹input›`, and it is never written to history, session restore, logs or AI context. This carries D-038's echo-off rule over to a world where xTerminal can't see echo state. |
 | Masking | If the open line matches `password\|passphrase\|token\|PIN\|key` (editable in the profile), the box is masked. Every stdin line also has a "mask this input" toggle, because a pattern misses prompts such as localised ones. |
 | "Waiting for input?" | After 3 s of silence with an open partial line, a labelled hint appears and the block enters NeedsInput (6.6, AQ-38). A guess, not a signal: a program that reads `CONIN$` directly never sees the line box, so the hint also offers `Run #n InSeparateWindow`. |
-| End of input | "Close input (EOF)" action; also ladder step 1. |
+| No output for a while | After about 10 s (a setting) with no output and no open partial line, a quiet hint shows "No output for a while: Run in separate window · Stop". A hint only: the block stays Running (no NeedsInput, no pulse, no notification), and the hint goes away when output arrives. It covers programs that read `CONIN$` and REPLs that print nothing on a pipe. Accepted (D-083). |
+| End of input | "Close input (EOF)" action; Stop also closes input, together with Ctrl+C (7.6, D-082). |
 | Single-key, full-screen or paging programs | Routed to a separate window by their profile, or `Run #n InSeparateWindow` on the block |
-| Interactive CLIs that refuse or change behaviour without a console (`docker login`, `gh auth login`, `npm init`, `npm create`) | Routed before the run by `programs.json` entries with `args`, from the S-01/S-02 matrix of daily CLIs. A few profile detectors recognise well-known non-TTY refusal messages; the block then offers "Run in separate window" and "Always for this", which writes a user override to `data\programs.json`. The Docs say plainly that captured runs behave as the tool does in CI. Accepted (AQ-87, D-069). |
+| Interactive CLIs that refuse or change behaviour without a console (`npm init`, `docker run -it`, `gh auth login`, `az configure`) | Routed before the run by `programs.json` entries with `args`, from the S-01/S-02 matrix of daily CLIs (the shipped entries are in 7.4). Not tested, so no entry ships: `npm create`, and `docker login` without stored credentials (in CI it reused the runner's credentials and ran captured). A few profile detectors recognise well-known non-TTY refusal messages ("stdin is not a terminal", "no tty available"); the block then offers "Run in separate window" and "Always for this", which writes a user override to `data\programs.json`. The Docs say plainly that captured runs behave as the tool does in CI. Accepted (AQ-87, D-069); shipped entries and detectors Accepted (D-083). |
 | Tools that assume non-interactive defaults on a pipe | Profile `note` (e.g. `npx` assumes `--yes`); the approval card repeats it for AI runs |
 
 ### 7.4 Program profiles: one table (D-048)
@@ -145,7 +147,7 @@ grants ("always allow") never go here; they go to the policy store (8.4). Status
     "env": { "GIT_PAGER": "cat", "GIT_TERMINAL_PROMPT": "0", "GIT_FLUSH": "1",
              "GIT_ASKPASS": "{askpass}", "SSH_ASKPASS": "{askpass}", "SSH_ASKPASS_REQUIRE": "force",
              "GIT_EDITOR": "\"{bridge}\" edit", "GIT_SEQUENCE_EDITOR": "\"{bridge}\" edit",
-             "GCM_MODAL_PARENTHWND": "{hwnd}" },
+             "GCM_MODAL_PARENTHWND": "{hwnd}" },   // askpass and GCM: in force once S-03 passes (7.5, D-082)
     "queryEnv": { "GIT_OPTIONAL_LOCKS": "0" },
     "readOnly":    [["status"], ["log"], ["diff"], ["show"], ["branch", "--list"]],
     "denyArgs":    ["--output", "-o", "--ext-diff", "--exec", "--textconv"],
@@ -158,17 +160,35 @@ grants ("always allow") never go here; they go to the policy store (8.4). Status
   { "program": "ssh", "mode": "separate" },                                  // D-051
   { "program": "netsh|python|node|pwsh|cmd", "whenNoArguments": true, "mode": "separate" },  // REPLs; other interactive CLIs: AQ-87
   { "program": "dotnet", "args": ["fsi"], "mode": "separate" },
+  { "program": "npm", "args": ["init"], "mode": "separate" },              // not `npm init -y`, which runs captured; S-01 matrix (D-083)
+  { "program": "docker", "args": ["run", "-it"], "mode": "separate" },
+  { "program": "gh", "args": ["auth", "login"], "mode": "separate" },
+  { "program": "az", "args": ["configure"], "mode": "separate" },
   { "program": "code|devenv|notepad", "lifetime": "detached" },
   { "program": "sudo", "mode": "separate", "note": "until tested" },
   { "program": "python", "env": { "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1" } },
-  { "program": "winget", "appendArgs": ["--disable-interactivity"] },
+  { "program": "winget", "appendArgs": ["--disable-interactivity"] },       // never waits; source-agreement prompt: open (below)
   { "program": "npx", "note": "assumes --yes when stdin is a pipe" }
 ]
 ```
 
+**Shipped routing entries.** Status: Accepted (D-083), from the S-01 matrix run in CI (D-081).
+
+| Program | Without a console | Route |
+| --- | --- | --- |
+| `npm init` | Waits at its questionnaire; `npm init -y` runs | Separate window |
+| `docker run -it` | Refuses: "stdin is not a terminal" | Separate window |
+| `gh auth login` | Waits for the browser sign-in | Separate window |
+| `az configure` | Refuses: "no tty available" | Separate window |
+| `python` with no arguments | Waits, prints nothing | Separate window (`whenNoArguments`) |
+| `winget list` | Waits on the source-agreement prompt; with the appended `--disable-interactivity` it fails at once, asking to accept the agreements | Captured with `appendArgs`. **Open:** how the user reaches the agreement prompt (for example a detector that offers the separate window without the appended flag). |
+
+`gh auth status`, `az account show` and `npx` of a missing package fail only because nobody is
+signed in or the package doesn't exist, so they stay captured.
+
 | Field | Used by |
 | --- | --- |
-| `mode` (`captured` default, or `separate`), `whenNoArguments`, `args` | Routing (ISE/Eshell lesson: route instead of refusing; any fixed list is partial, so it's user-editable) |
+| `mode` (`captured` default, or `separate`), `whenNoArguments`, `args` | Routing (ISE/Eshell lesson: route instead of refusing; any fixed list is partial, so it's user-editable). How `args` match is **open** (D-083): the rule must route `npm init` but not `npm init -y`, and catch `docker run -it` when other options come first or the flags are split (`-i -t`, `--interactive --tty`). Until it is decided, the refusal detectors (7.3) catch what the entries miss. |
 | `lifetime` (`attached`, `detached`, `separate`), `killLingering` | Process lifetime and block completion (7.3) |
 | `env`, `queryEnv`, `encoding`, `newline`, `appendArgs` | Every captured or machine launch of that program; `queryEnv` only for read-only wrapper queries |
 | `readOnly`, `denyArgs`, `destructive` | Shipped classification for `Run <program>` (8.4). Shipped `destructive` patterns cover the common deleting tools that can be on PATH (`rm` with recursive or force flags), so `Run rm -rf build` gets the inline Destructive confirm with its Invocation preview (3.8; Accepted: AQ-23, D-067). `readOnly` patterns are **argument-aware**: any argument in `denyArgs` (writes a file, runs another program) drops the match to Modifies, so `git diff --output=x` is not read-only. |
@@ -182,16 +202,24 @@ grants ("always allow") never go here; they go to the policy store (8.4). Status
 | --- | --- | --- | --- |
 | `GIT_PAGER` | `cat` | No pager, ever | Accepted (AQ-23, D-067) |
 | `GIT_TERMINAL_PROMPT` | `0` | Turns an invisible-console prompt hang into a fast error | Accepted (AQ-23, D-067) |
-| `GIT_ASKPASS`, `SSH_ASKPASS` | Full path of `xterminal-askpass.exe`, **no arguments** (git and ssh run it with the prompt as its only argument) | In-block prompt | Accepted (AQ-24, D-067) |
-| `SSH_ASKPASS_REQUIRE` | `force` | Askpass even without DISPLAY (spike S-03) | Accepted (AQ-23, D-067) |
+| `GIT_ASKPASS`, `SSH_ASKPASS` | Full path of `xterminal-askpass.exe`, **no arguments** (git and ssh run it with the prompt as its only argument) | In-block prompt | Accepted (AQ-24, D-067); in force once S-03 passes (D-082) |
+| `SSH_ASKPASS_REQUIRE` | `force` | Askpass even without DISPLAY (spike S-03) | Accepted (AQ-23, D-067); in force once S-03 passes (D-082) |
 | `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR` | `"…\xterminal-bridge.exe" edit` (git runs the editor through its shell, so an argument is fine) | Opens the file in the Editor (D-059), waits | Accepted (AQ-24, D-067) |
 | `GIT_OPTIONAL_LOCKS` | `0`, for wrapper queries only | `git status` never takes `index.lock`, so status refreshes can't collide with writes or trigger a refresh loop | Accepted (AQ-28, D-067) |
-| `GCM_MODAL_PARENTHWND` | Main window HWND | Credential Manager dialogs parent to xTerminal; `GCM_INTERACTIVE` left unset so its GUI works | Accepted (AQ-23, D-067) |
+| `GCM_MODAL_PARENTHWND` | Main window HWND | Credential Manager dialogs parent to xTerminal; `GCM_INTERACTIVE` left unset so its GUI works | Accepted (AQ-23, D-067); in force once S-03 passes (D-082) |
 | `PYTHONUNBUFFERED`, `PYTHONUTF8` | `1` | Prompts flush; UTF-8 before Python 3.15 | Accepted (AQ-23, D-067) |
 | `GIT_FLUSH` | `1` | Live streaming | Accepted (AQ-23, D-067) |
 | `NO_COLOR` | `1` | Plain text | Accepted (AQ-21, D-067) |
 | `TERM`, `FORCE_COLOR` | Not set | Keeps tools on their pipe defaults; forcing brings cursor sequences | Accepted (AQ-21, D-067) |
 | `XTERMINAL_BRIDGE_PIPE`, `XTERMINAL_BRIDGE_TOKEN` | Pipe name and a **per-block** token | Helper callbacks correlated to the block | Accepted (AQ-24, D-067) |
+
+**Git sign-in until S-03 passes.** Status: Accepted (D-082). S-03 did not run in M0. Until it
+passes in M1, git operations that need a sign-in (HTTPS credentials, an SSH passphrase, the Git
+Credential Manager dialog) use the separate window (7.7). The askpass bridge replaces the separate
+window only once S-03 passes. How xTerminal knows that an operation needs a sign-in is an M1
+point. So far the evidence covers only `GIT_TERMINAL_PROMPT=0`, which turns a missing HTTPS
+credential into a fast failure ("terminal prompts disabled", S-01) that a profile detector can
+match to offer the separate window.
 
 **Routes.** The injected set applies to the captured and machine routes only. Separate-window
 programs get the base environment, the session overlay and the profile `env` without the askpass,
@@ -203,24 +231,28 @@ there.
 ```mermaid
 stateDiagram-v2
     [*] --> Running
-    Running --> InputClosed: Stop / Ctrl+C: close stdin
-    InputClosed --> Signalled: after 500 ms: bridge ctrl-signal<br/>(CTRL_C to group 0 of the child's own console)
+    Running --> Signalled: Stop / Ctrl+C: close stdin and,<br/>at the same time, bridge ctrl-signal<br/>(CTRL_C to group 0 of the child's own console)
     Signalled --> Killed: after 3 s, or a second Stop:<br/>TerminateJobObject (whole tree)
-    InputClosed --> Exited: process exits
     Signalled --> Exited: process exits
     Killed --> Exited
     Exited --> [*]
 ```
 
-- Timings are settings. The signal step relies on each `CreateNoWindow` child having its **own**
-  console, so group 0 reaches only that command's tree (spike S-02). Fallback: `CreateNewProcessGroup`
-  + CTRL_BREAK; second fallback: skip straight to the job.
+- Stop closes stdin and sends Ctrl+C at the same time; there is no wait between them. The job is
+  terminated after 3 s, or at once on a second Stop (D-082 item 2, which supersedes the 500 ms
+  wait of AQ-20). Timings are settings. In S-02, Ctrl+C alone stopped the tested programs in about
+  70-100 ms; the old 500 ms wait made Stop take about 0.6 s.
+- The signal step relies on each `CreateNoWindow` child having its **own** console, so group 0
+  reaches only that command's tree. S-02 confirmed it: a sibling tree stayed alive. Fallback:
+  `CreateNewProcessGroup` + CTRL_BREAK; second fallback: skip straight to the job.
 - Wrappers use the same ladder; git gets the graceful steps so it can clean up `index.lock`.
-- `.cmd` shims (`npm run dev`) put cmd.exe in the tree, which is expected (untested) to ask
-  "Terminate batch job (Y/N)?" on the invisible console, so for them the ladder may always end in
-  the job kill. Spike S-02 checks it; a profile shim mapping (7.3) avoids it.
+- `.cmd` shims (`npm run dev`) put cmd.exe in the tree. On Ctrl+C alone, cmd.exe asks
+  "Terminate batch job (Y/N)?" on the invisible console and waits. With input closed as well, it
+  stops (S-02 in CI, measured with the old sequential ladder). This is why Stop does both. The
+  simultaneous form is measured in M1. A profile shim mapping (7.3) avoids cmd.exe altogether.
 - The block shows "Stopping… [Force stop]" so the user can skip ahead.
-- Status: Accepted (AQ-20, D-067).
+- "Stop visible" (10.6) is measured from Stop to the root process's exit (D-083).
+- Status: Accepted (AQ-20, D-067); timing superseded by D-082 item 2.
 
 ### 7.7 Separate-window escape hatch, Editor handoff and helper executables
 
@@ -372,12 +404,13 @@ Accepted (AQ-28, D-067).
 
 **.NET project and build** (D-009 priorities: project awareness, smart CLI, rich output, AI with
 .NET context). Out-of-process only; never in-process MSBuild (it ties the app to "SDK ≤ app
-runtime"). Status: Accepted (AQ-29, D-067).
+runtime"). Status: Accepted (AQ-29, D-067); the logger's TFM, failure rule and last-known warnings
+Accepted (D-083).
 
 | Capability | Mechanism | Items |
 | --- | --- | --- |
 | Project awareness | Upward search for `.sln`, `.slnx`, `.csproj`, `global.json`; `dotnet msbuild -getProperty:… -getItem:PackageReference` JSON, cached by file timestamps; SDKs via hostfxr environment info | `ProjectInfo`, `SdkInfo`, status item |
-| `Build` | `dotnet build -tl:off -v:m -clp:NoSummary;ForceNoAlign;DisableConsoleColor -logger:XTerminal.MSBuild.Logger.dll;pipe=<name>`; the logger forwards JSON lines. The minimal console logger stays on and is captured in parallel; its canonical `file(l,c): error CODE` lines are parsed only when no logger events arrive, and deduplicated otherwise. `-p:ErrorLog=<tmp>.sarif,version=2.1` is a second structured source for compiler diagnostics that needs no custom DLL. If the logger assembly can't load, MSBuild is expected to refuse to build at all (spike S-07), so that failure is detected and the build re-run without the logger. Binlog only with `KeepLog` (it contains environment variables). Build-server reuse is kept or turned off by measurement, and the dotnet profile documents the choice. | Per-project progress lanes, `Diagnostic` |
+| `Build` | `dotnet build -tl:off -v:m -clp:NoSummary;ForceNoAlign;DisableConsoleColor -logger:XTerminal.MSBuild.Logger.dll;pipe=<name>`; the logger forwards JSON lines. The minimal console logger stays on and is captured in parallel; its canonical `file(l,c): error CODE` lines are parsed only when no logger events arrive, and deduplicated otherwise. `-p:ErrorLog=<tmp>.sarif,version=2.1` is a second structured source for compiler diagnostics that needs no custom DLL. The logger targets a TFM that every supported SDK's MSBuild loads (D-081): today `net10.0` (a net11.0 logger crashes SDK 10 with `MSB1025`, S-07). If the logger can't load or start, MSBuild exits without building (S-07). **Failure rule:** when `dotnet build` exits and no init line arrived on the pipe, the logger failed, whatever the exit code; the block says so and the build runs again without the logger. An incremental build doesn't repeat the warnings of projects it skips, so the module keeps each project's last-known warnings, marked as from an earlier build, until that project builds again (D-083). Binlog only with `KeepLog` (it contains environment variables). Build-server reuse is kept or turned off by measurement, and the dotnet profile documents the choice. | Per-project progress lanes, `Diagnostic` |
 | `Test` | Optional `Matching <TestFilter>`, the keyword `Failed` (re-run the failed tests) and `Changed` (OP-09); a `TestResult` converts to a `TestFilter`, so `Test Matching ‹name›` and `Test Failed` are ordinary actions (AQ-89). MTP projects (detected from `global.json` / `DOTNET_TEST_RUNNER`): build, then the server-mode JSON-RPC client per test app, live; fallback: the captured text summary plus exit code, flagged tier 3 (`--report-trx` needs a package most MTP projects don't have). VSTest: `--logger trx` into a temp folder, parsed at the end. | `TestResult` |
 | `Run`, `Watch` (project readings) | Captured (it's the user's program, so it gets a stdin line); Watch gets a status item from text lines (tier 3, flagged fragile). A GUI project is `detached` (7.3). `Run` takes `Profile <name>` (a `launchSettings.json` profile, `--launch-profile`) and `Environment NAME=value` for that run only, both shown in the strip. `Watch` sets dotnet watch's restart-on-rude-edit environment variable (name to verify) instead of needing a key press. Follow mode (6.3) keeps live logs readable. Accepted (AQ-29, D-067). | `TextOutput` |
 | `Clean`, `Publish`, `Restore`, `Create project`; SDKs in `Show system` | CLI with JSON where available | Diagnostics, `SdkInfo` |

@@ -1,6 +1,8 @@
 # Code layout
 
-> **Planned.** No code exists yet. This page summarises the assemblies and dependency rules of
+> **In progress (M0).** `XTerminal.Extensibility`, `XTerminal.Core`, `XTerminal.UI` and
+> `XTerminal.App` exist; the other assemblies are created when a milestone needs them (D-076).
+> This page summarises the assemblies and dependency rules of
 > [architecture §2](../architecture/modules.md), which is the source. Where they differ, §2 wins.
 > The assembly split is Accepted (AQ-01, D-067).
 
@@ -58,6 +60,26 @@ Checked by architecture tests (architecture §10.7).
 
 ## Folders
 
-Each assembly will be its own project. The folder and solution layout (for example where
-projects and test projects live) is **not decided yet**. Record it in `design/decisions.md` when
-the solution is created in M0.
+Decided in D-076:
+
+| Path | Holds |
+| --- | --- |
+| `xTerminal.slnx` | The one solution |
+| `src/<AssemblyName>/` | One project per assembly above, created only when a milestone needs it (D-048) |
+| `tests/<AssemblyName>.Tests/` | One test project per assembly (xUnit v3) |
+| `tests/XTerminal.Architecture.Tests/` | The dependency rules above, checked on compiled assemblies |
+| `spikes/<Spike>/` | Throwaway M0 spike code; never referenced by `src/`, never shipped; reports go to `design/research/spikes/` |
+| `bench/` | Benchmark harness (BenchmarkDotNet, startup and keystroke latency) |
+| `build/` | Installer script and release tooling |
+| `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.editorconfig` | Shared build settings, pinned package versions, pinned SDK, code style |
+
+Today `src/` holds `XTerminal.Extensibility`, `XTerminal.Core`, `XTerminal.UI` (the walking-skeleton
+Console, the theme and a read-only demo registry) and `XTerminal.App` (`xTerminal.exe`), and
+`tests/` holds `XTerminal.Core.Tests`, `XTerminal.UI.Tests` (Avalonia headless) and
+`XTerminal.Architecture.Tests`. `bench/` holds `XTerminal.Benchmarks` (BenchmarkDotNet) and
+`XTerminal.Latency` (startup and headless keystroke latency); see [bench/README.md](../../bench/README.md).
+`build/` holds the publish scripts (`publish.ps1`, `publish.sh`) and `build/installer/` the Inno Setup
+script and its build and smoke-test scripts; see [building.md](building.md).
+Like the test projects, the bench projects may reference `XTerminal.UI` and Core internals; the
+"only App references UI" rule covers `src/`. They aren't test projects, so `dotnet test` doesn't run
+them.

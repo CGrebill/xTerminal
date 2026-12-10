@@ -1,0 +1,219 @@
+# Spike behaviour checks on GitHub's windows-latest runner (D-081). The owner's PC lacks npm, npx, docker, az, pip and
+# python, so the S-01, S-02 and S-04 rows for them run here; S-07 runs here with SDK 10 and SDK 11 side by side.
+# Behaviour evidence only (hangs, windows, encodings, routing, which logger loads): hosted-runner times are not go-bar
+# numbers; speed and latency bars come from the owner's machine (D-022). Reports go to the job summary and an artifact.
+# S-05 (separate window, default terminal), S-11 (Recycle Bin on UNC and USB) and S-16 (install paths, Smart App
+# Control) need the owner's desktop and are not run here. See spikes/WinProcess/README.md, "CI run".
+name: Spikes
+
+on:
+  push:
+    paths:
+      - "spikes/WinProcess/**"
+      - "spikes/S07-MSBuildLogger/**"
+      - ".github/workflows/spikes.yml"
+  pull_request:
+    paths:
+      - "spikes/WinProcess/**"
+      - "spikes/S07-MSBuildLogger/**"
+      - ".github/workflows/spikes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  # S-01 (CLI matrix), S-02 (stop ladder for python and npm run dev, real npm install) and S-04 (python encodings).
+  # The harness's other rows (git, dotnet, the child) run too: they are harmless and give a second machine.
+  tools:
+    name: Tool matrix (S-01, S-02, S-04)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      # A missing tool is recorded, never a failure. Each probe has stdin closed and a 60 s cap.
+      - name: Runner image and tools
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\spikes'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $lines = @(
+            '# Tools on the runner',
+            '',
+            "Image: $env:ImageOS $env:ImageVersion. OS: $([Environment]::OSVersion.VersionString).",
+            '',
+            '| Tool | Path | Version (first line) |',
+            '| --- | --- | --- |')
+          foreach ($tool in 'node', 'npm', 'npx', 'docker', 'az', 'python', 'pip', 'gh', 'git', 'winget', 'dotnet', 'pwsh') {
+            $found = Get-Command $tool -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $found) { $lines += "| $tool | not found | |"; continue }
+            try {
+              $psi = [System.Diagnostics.ProcessStartInfo]::new('cmd.exe')
+              foreach ($a in '/d', '/c', "$tool --version") { $psi.ArgumentList.Add($a) }
+              $psi.UseShellExecute = $false
+              $psi.RedirectStandardInput = $true
+              $psi.RedirectStandardOutput = $true
+              $psi.RedirectStandardError = $true
+              $p = [System.Diagnostics.Process]::Start($psi)
+              $p.StandardInput.Close()
+              $out = $p.StandardOutput.ReadToEndAsync()
+              $err = $p.StandardError.ReadToEndAsync()
+              if ($p.WaitForExit(60000)) {
+                $text = ($out.Result + "`n" + $err.Result).Trim()
+                $first = ($text -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 1)
+                $version = "$first (exit $($p.ExitCode))"
+              } else {
+                $p.Kill($true)
+                $version = 'no answer within 60 s (killed)'
+              }
+            } catch {
+              $version = "error: $($_.Exception.Message)"
+            }
+            $lines += "| $tool | ``$($found.Source)`` | $($version -replace '\|', '\|') |"
+          }
+          $lines += ''
+          $lines += '.NET SDKs: ' + ((dotnet --list-sdks) -join '; ')
+          $lines | Set-Content -Path (Join-Path $dir 'tools.md') -Encoding utf8
+          $lines | Write-Output
+          exit 0
+
+      - name: Publish the harness (self-contained, ReadyToRun)
+        id: publish
+        timeout-minutes: 15
+        run: dotnet publish spikes/WinProcess/WinProcess.csproj -c Release -r win-x64 --self-contained -p:PublishReadyToRun=true -o spikes/WinProcess/private/publish
+
+      # The harness steps drop CI and GITHUB_ACTIONS: tools that detect CI may behave differently from a developer's
+      # PC. GITHUB_TOKEN and GH_TOKEN are never passed: gh and az run logged out. Each spike writes its own report
+      # (and a .log beside it), so a hang loses only that one. Step timeouts are above the sum of the rows' caps.
+      - name: Self-test
+        timeout-minutes: 5
+        run: |
+          Remove-Item Env:CI, Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
+          spikes\WinProcess\private\publish\WinProcess.exe selftest --out "$env:GITHUB_WORKSPACE\artifacts\spikes\WinProcess-selftest.md"
+
+      - name: S-01 captured programs without a console
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        timeout-minutes: 25
+        run: |
+          Remove-Item Env:CI, Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
+          spikes\WinProcess\private\publish\WinProcess.exe s01 --out "$env:GITHUB_WORKSPACE\artifacts\spikes\WinProcess-s01.md"
+
+      - name: S-04 encodings
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          Remove-Item Env:CI, Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
+          spikes\WinProcess\private\publish\WinProcess.exe s04 --out "$env:GITHUB_WORKSPACE\artifacts\spikes\WinProcess-s04.md"
+
+      - name: S-02 stop ladder and jobs
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        timeout-minutes: 35
+        run: |
+          Remove-Item Env:CI, Env:GITHUB_ACTIONS -ErrorAction SilentlyContinue
+          spikes\WinProcess\private\publish\WinProcess.exe s02 --out "$env:GITHUB_WORKSPACE\artifacts\spikes\WinProcess-s02.md"
+
+      - name: Write the job summary
+        if: always()
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\spikes'
+          $parts = @("> Behaviour evidence from GitHub's windows-latest runner (D-081). Times are not go-bar numbers; those come from the owner's machine (D-022). Full reports and logs: artifact ``spikes-tools-$env:GITHUB_RUN_NUMBER``.", '')
+          foreach ($name in 'tools.md', 'WinProcess-selftest.md', 'WinProcess-s01.md', 'WinProcess-s04.md', 'WinProcess-s02.md') {
+            $path = Join-Path $dir $name
+            if (Test-Path $path) { $parts += Get-Content -Raw -Path $path -Encoding utf8 } else { $parts += "**$name was not written** (see the step log)." }
+            $parts += ''
+          }
+          $text = $parts -join "`n"
+          # A step summary is capped at 1 MiB.
+          if ([Text.Encoding]::UTF8.GetByteCount($text) -gt 900KB) {
+            $text = $text.Substring(0, 250000) + "`n`n**Truncated.** The full reports are in the artifact.`n"
+          }
+          $text | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          exit 0
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spikes-tools-${{ github.run_number }}
+          path: artifacts/spikes/
+          retention-days: 30
+          if-no-files-found: warn
+          overwrite: true
+
+  # S-07 with the two SDKs Microsoft supports (D-081 item 2): SDK 10 and SDK 11 side by side in a private install
+  # folder, so SDKs preinstalled on the image (8.0, 9.0, other 10.0 bands) never enter the matrix. The runner gives
+  # each SDK's build a clean MSBuild environment (D-081 item 3).
+  s07:
+    name: MSBuild logger matrix (S-07)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}\dotnet
+        with:
+          dotnet-version: 10.0.x
+          global-json-file: global.json
+
+      - name: Installed SDKs
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\spikes'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $sdks = dotnet --list-sdks
+          $sdks
+          @('# .NET SDKs on the runner', '', "Image: $env:ImageOS $env:ImageVersion. ``dotnet``: ``$((Get-Command dotnet).Source)``.", '') +
+            ($sdks | ForEach-Object { "- $_" }) | Set-Content -Path (Join-Path $dir 'sdks.md') -Encoding utf8
+
+      # Through pwsh, not Windows PowerShell: the runner writes progress to stderr, and pwsh never turns a native
+      # command's stderr into an error.
+      - name: Spike S-07
+        timeout-minutes: 25
+        run: ./spikes/S07-MSBuildLogger/run.ps1 -Out "$env:GITHUB_WORKSPACE\artifacts\spikes\S07-windows-ci.md" -Note "GitHub Actions windows-latest ($env:ImageOS $env:ImageVersion), run $env:GITHUB_RUN_ID, D-081"
+
+      - name: Write the job summary
+        if: always()
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:GITHUB_WORKSPACE 'artifacts\spikes'
+          $parts = @("> Behaviour evidence from GitHub's windows-latest runner (D-081): which logger loads on which SDK. Times are not go-bar numbers. Full report: artifact ``spikes-s07-$env:GITHUB_RUN_NUMBER``.", '')
+          foreach ($name in 'sdks.md', 'S07-windows-ci.md') {
+            $path = Join-Path $dir $name
+            if (Test-Path $path) { $parts += Get-Content -Raw -Path $path -Encoding utf8 } else { $parts += "**$name was not written** (see the step log)." }
+            $parts += ''
+          }
+          $text = $parts -join "`n"
+          # A step summary is capped at 1 MiB.
+          if ([Text.Encoding]::UTF8.GetByteCount($text) -gt 900KB) {
+            $text = $text.Substring(0, 250000) + "`n`n**Truncated.** The full report is in the artifact.`n"
+          }
+          $text | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          exit 0
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spikes-s07-${{ github.run_number }}
+          path: artifacts/spikes/
+          retention-days: 30
+          if-no-files-found: warn
+          overwrite: true

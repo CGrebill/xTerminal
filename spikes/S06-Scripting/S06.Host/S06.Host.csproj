@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike S-06 (roadmap M0): script commands. Stand-in for the app: it compiles scripts through S06.Compiler
+       (the only Roslyn reference), loads them into collectible load contexts and measures. Throwaway code; never
+       referenced by src/, not in xTerminal.slnx. Run it with run.ps1 (Windows) or run.sh (Linux). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>XTerminal.Spikes.S06.Host</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\S06.Contracts\S06.Contracts.csproj" />
+    <ProjectReference Include="..\S06.Compiler\S06.Compiler.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\scripts\*.cs" Link="scripts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Architecture §9.3: ship the pinned runtime's reference assemblies and the API's reference assembly in ref\.
+       Copied from the targeting pack the build already resolved, so no SDK is needed at run time. -->
+  <Target Name="S06CopyReferenceAssemblies" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <_S06FrameworkRef Include="@(ReferencePath)" Condition="'%(ReferencePath.FrameworkReferenceName)' == 'Microsoft.NETCore.App'" />
+      <_S06ContractsRef Include="@(ReferencePath->'%(ReferenceAssembly)')" Condition="'%(ReferencePath.Filename)' == 'S06.Contracts'" />
+      <None Include="@(_S06FrameworkRef);@(_S06ContractsRef)" Link="ref\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+</Project>

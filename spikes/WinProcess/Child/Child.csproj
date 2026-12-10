@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The purpose-built child program of the WinProcess spike: prompts, ignores Ctrl+C, spawns
+       grandchildren that keep the pipe open, opens CONIN$, writes OEM bytes, and doubles as the
+       ctrl-signal helper, git editor and askpass. Throwaway code. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>XTerminal.Spikes.WinProcess.Child</RootNamespace>
+    <AssemblyName>Child</AssemblyName>
+  </PropertyGroup>
+</Project>

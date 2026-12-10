@@ -1,0 +1,143 @@
+// Inputs of the golden cases that use the `app` fixture and no user layer (tests/XTerminal.Core.Tests/Language/LanguageGolden.json).
+// Generated for Spike LANG. A label after a tab is the id the case expects on top; unlabelled cases expect a chooser or a diagnostic.
+Copy src ToHere	files.copy
+Copy a.txt b.txt	files.copy
+Copy Last
+Navigate Up	core.navigate
+Navigate src	core.navigate
+Navigate srcx
+Delete bin	files.delete
+Delete bin Permanently	files.delete
+Delete branch feature	git.delete-branch
+Delete feature
+build	project.build
+List	files.list
+List src Tree IncludeHidden	files.list
+View notes.txt	files.view
+View src
+Find README	files.find
+Find *.cs	files.find
+Find "TODO" In src Matching *.cs	files.find-text
+Find package Serilog	packages.find-package
+Show history	core.show-history
+Show
+Show changes	git.status
+Status	git.status
+Commit "Fix login"	git.commit
+Switch feature/login	git.switch
+Switch mode HUD	ui.switch-mode
+Stage src\a.cs:3	git.stage
+Build	project.build
+Test Matching Login	project.test
+Test Failed	project.test
+Run	project.run-project
+Run npm install	core.run-program
+Run .\build.cmd	core.run-program
+npm install	core.run-program
+Run #14	console.run
+Watch Test	core.watch
+Watch #12	console.watch
+Undo #12	core.undo
+Set NAME=value	environment.set
+Set dotnet.defaultConfiguration Release	settings.set
+git status	git.status
+git status -sb	core.run-program
+git rebase -i main	core.run-program
+cd ..	core.navigate
+rm -rf build	files.delete
+Copy src ToHere Preview	files.copy
+Help	docs.help
+Help Delete branch	docs.help
+how do I undo my last commit
+? delete the bin folders
+Find "*.cs"	files.find-text
+Delete \\server\share\x	files.delete
+Copy Last ToHere	files.copy
+Copy #12	console.copy
+Copy src To
+Copy src Tomato	files.copy
+copy C:\templates\web tohere	files.copy
+.\build	core.navigate
+..	core.navigate
+C:\src	core.navigate
+notes.md	files.open
+find /i "x" a.txt	core.run-program
+a && b
+dotnet build && dotnet test
+Run git log | more
+Run git status > out.txt
+Run msbuild -clp:NoSummary;ForceNoAlign	core.run-program
+Run git commit -m "a && b"	core.run-program
+Run git commit -m "fix \"x\""	core.run-program
+Run dotnet test --filter "Name~A|B"	core.run-program
+Run git commit -m 'fix'	core.run-program
+Run npm run $env:TARGET	core.run-program
+Run npm run $TARGET	core.run-program
+Show branch	git.show-branches
+Delete branches feature	git.delete-branch
+Show log	git.show-commits
+Delete branch release/1.2	git.delete-branch
+Add Microsoft.Extensions.Logging	packages.add
+Compare	git.compare
+Compare src\a.cs	git.compare
+Compare a.txt notes.txt	files.compare
+Compare #12 #14	console.compare
+Commit "Say ""hi"""	git.commit
+Navig src
+Stauts
+frobnicate
+diff
+Erase bin	files.delete
+Compile	project.build
+Rerun #14	console.run
+Abort	git.cancel
+set NAME=value	environment.set
+Remove notes.txt
+Add src\a.cs
+Restore a.cs
+Update
+git commit -m "Fix login"	git.commit
+git add src\a.cs	git.stage
+git checkout feature	git.switch
+git switch feature	git.switch
+git checkout -b topic	git.create-branch
+git branch -d feature	git.delete-branch
+git branch -D feature	core.run-program
+git log	git.show-commits
+git push	git.push
+git push --force	core.run-program
+git merge --abort	git.cancel
+dotnet build	project.build
+dotnet test --filter Login	project.test
+dotnet add package Serilog	packages.add
+dotnet --info	system.show-system
+cd src	core.navigate
+cd -	core.navigate
+cd ~	core.navigate
+cd Program Files	core.navigate
+ls	files.list
+ls -a	files.list
+dir	files.list
+tree	files.list
+cat notes.txt	files.view
+rm notes.txt	files.delete
+del notes.txt	files.delete
+rm -r bin	files.delete
+rmdir /s bin	files.delete
+Remove-Item -Recurse bin	files.delete
+mkdir out	files.create-folder
+cls	console.clear
+grep -r TODO	files.find-text
+find . -name *.cs	files.find
+where git	core.find-program
+notepad notes.txt	editor.edit
+top	system.show-usage
+history	core.show-history
+export NAME=value	environment.set
+$env:NAME="value"	environment.set
+exit	console.close
+man Delete	docs.help
+sudo git push
+touch a.md
+mklink link target
+mklink a b && dir

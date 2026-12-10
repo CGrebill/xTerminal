@@ -1,0 +1,74 @@
+<!-- The Console (architecture §6.1), walking-skeleton version: the block list, the input line and, under it,
+     the interpretation strip. The input is a plain TextBox for now (AQ-51 fallback); the input editor comes
+     in M1. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:XTerminal.UI"
+             x:Class="XTerminal.UI.ConsoleView">
+  <UserControl.Styles>
+    <Style Selector="Border.block">
+      <Setter Property="Background" Value="{DynamicResource Xt.Surface1}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Xt.Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Xt.Radius}" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.rail">
+      <Setter Property="Width" Value="3" />
+      <Setter Property="Background" Value="{DynamicResource Xt.TextMuted}" />
+    </Style>
+    <Style Selector="Border.rail.run">
+      <Setter Property="Background" Value="{DynamicResource Xt.Accent}" />
+    </Style>
+    <Style Selector="Border.rail.choose">
+      <Setter Property="Background" Value="{DynamicResource Xt.NeedsInput}" />
+    </Style>
+    <Style Selector="Border.rail.problem">
+      <Setter Property="Background" Value="{DynamicResource Xt.Failure}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource Xt.TextMuted}" />
+    </Style>
+    <Style Selector="TextBox#Input">
+      <Setter Property="FontFamily" Value="{DynamicResource Xt.Font.Code}" />
+      <Setter Property="FontSize" Value="{DynamicResource Xt.FontSize.Code}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="*,Auto,Auto" Margin="12">
+    <ScrollViewer x:Name="BlockScroller" Grid.Row="0">
+      <ItemsControl x:Name="BlockList">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="ui:ConsoleBlock">
+            <Border Classes="block">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Classes="rail"
+                        Classes.run="{Binding IsWouldRun}"
+                        Classes.choose="{Binding IsChooser}"
+                        Classes.problem="{Binding IsDiagnostic}" />
+                <StackPanel Margin="10,6" Spacing="2">
+                  <TextBlock Text="{Binding Header}" FontFamily="{DynamicResource Xt.Font.Code}" />
+                  <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Body}" Classes="muted" TextWrapping="Wrap" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <Border Grid.Row="1" Margin="0,6,0,0" Padding="8,4" CornerRadius="{DynamicResource Xt.Radius}"
+            Background="{DynamicResource Xt.Surface2}" BorderBrush="{DynamicResource Xt.Border}" BorderThickness="1">
+      <DockPanel>
+        <TextBlock x:Name="Here" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0" Classes="muted"
+                   FontFamily="{DynamicResource Xt.Font.Code}" />
+        <TextBox x:Name="Input" AcceptsReturn="False" BorderThickness="0" Background="Transparent"
+                 PlaceholderText="Type a command, for example Status or Navigate src" />
+      </DockPanel>
+    </Border>
+
+    <TextBlock x:Name="Strip" Grid.Row="2" Margin="8,6,8,0" Classes="muted" TextWrapping="Wrap" />
+  </Grid>
+</UserControl>

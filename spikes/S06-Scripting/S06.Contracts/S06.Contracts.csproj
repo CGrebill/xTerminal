@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike S-06: a stand-in for XTerminal.Extensibility, the only API scripts compile against.
+       Throwaway code; never referenced by src/. Its reference assembly is copied to the host's ref\ folder. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>XTerminal.Spikes.S06.Contracts</RootNamespace>
+  </PropertyGroup>
+</Project>

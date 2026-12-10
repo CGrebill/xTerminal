@@ -1,0 +1,3558 @@
+{
+  "$comment": [
+    "Language golden tests (architecture §10.7, roadmap M0 exit criterion 3). Read by LanguageGoldenTests.",
+    "fixtures: a fake Here. Paths are Windows paths, handled lexically (case-insensitive, \\ and / separators), never with System.IO.Path, so the suite runs on Linux.",
+    "  entries: relative to here unless absolute; a trailing \\ marks a folder; a folder holding *.csproj, *.fsproj, *.sln or *.slnx holds a project.",
+    "  unknown: path prefixes whose existence is unknown (cold cache, network share). programs: names on PATH. packages: references of Here's project.",
+    "  blocks: Console blocks; Last is the newest completed block with items. base: inherit a fixture; lists are added, scalars replaced.",
+    "vocabularies: user layers in the data\\vocabulary.json shape (§4.5). Built-in packs come from Packs/*.jsonc.",
+    "cases[].basis: spec = stated by the cited section; derived = follows from a stated rule. A missing expect field is not asserted.",
+    "expect.enter: run | chooser | complete (missing argument, completion opens) | noRun (anything but a run or an AI request) | ask (? line).",
+    "expect.top / runnerUp / chooser.candidates: unbound id forms (§4.10): id, args (exact, values as written), options (only the listed keys; false also matches absent).",
+    "  Keywords fill options as true. top.source: command | userSpelling | pluginSpelling | builtInSpelling | existingPath | program | fuzzy | searchIndex.",
+    "  top.missing: required parameters not bound. text: the candidate's explicit form in default words. Candidate args in a chooser are matched as a subset.",
+    "expect.chooser: reason (collision | tie | noPlainReading | fuzzy | searchIndex | shellOperators | teaching), ordered, exact (only these candidates), rememberOffered, excludes, footer (fragments of the chooser's footer text).",
+    "expect.diagnostics: each needs a diagnostic with that code meeting every constraint: suggestions (whole lines in default words, exact and in order), contains (message text). absentDiagnostics: codes that must not appear.",
+    "expect.strip: line = exact first strip line; contains = fragments of any strip line. arrow = the exact 'typed → Canonical' text; noArrow / hasArrow.",
+    "  top.spelling: the match text of the spelling row used, as written in its pack or layer ('git commit -m {Message}', 'cd ..'), or the word spelling ('Erase').",
+    "expect.confirm: Enter goes to the Destructive confirmation instead of running; enter 'run' without it means a plain run. ai: the text sent to the assistant. teach: fragment of the teaching text. noOperatorArgv: no candidate passes a shell operator as an argument."
+  ],
+  "fixtures": {
+    "app": {
+      "here": "C:\\src\\app",
+      "home": "C:\\Users\\me",
+      "repository": true,
+      "entries": [
+        "src\\",
+        "src\\a.cs",
+        "src\\Program.cs",
+        "bin\\",
+        "obj\\",
+        "build\\",
+        "tests\\",
+        "docs\\",
+        "Program Files\\",
+        "notes.txt",
+        "notes.md",
+        "a.txt",
+        "README.md",
+        "app.csproj",
+        "build.cmd",
+        "C:\\templates\\web\\",
+        "C:\\Users\\me\\"
+      ],
+      "unknown": [
+        "\\\\server\\share\\"
+      ],
+      "branches": [
+        "main",
+        "feature",
+        "feature/login",
+        "release/1.2"
+      ],
+      "programs": [
+        "git",
+        "npm",
+        "dotnet",
+        "msbuild",
+        "notepad",
+        "find",
+        "where",
+        "cmd"
+      ],
+      "packages": [
+        "Serilog"
+      ],
+      "blocks": [
+        {
+          "id": 12,
+          "state": "completed",
+          "items": 14,
+          "itemType": "FileEntry"
+        },
+        {
+          "id": 14,
+          "state": "running",
+          "items": 0
+        }
+      ]
+    },
+    "app-with-up-folder": {
+      "base": "app",
+      "entries": [
+        "Up\\"
+      ]
+    },
+    "app-with-up-unknown": {
+      "base": "app",
+      "unknown": [
+        "Up"
+      ]
+    },
+    "app-with-branch-folder": {
+      "base": "app",
+      "entries": [
+        "branch\\"
+      ]
+    },
+    "app-with-test-project": {
+      "base": "app",
+      "entries": [
+        "Test\\",
+        "Test\\Test.csproj"
+      ]
+    },
+    "run-tie": {
+      "base": "app",
+      "entries": [
+        "app\\",
+        "app\\app.csproj"
+      ],
+      "programs": [
+        "app"
+      ]
+    },
+    "app-home-docs": {
+      "base": "app",
+      "entries": [
+        "C:\\Users\\me\\My Docs\\",
+        "C:\\Users\\me\\My Docs\\Document.docx",
+        "~\\"
+      ]
+    },
+    "no-repository": {
+      "here": "C:\\temp",
+      "home": "C:\\Users\\me",
+      "repository": false,
+      "entries": [
+        "notes.txt"
+      ],
+      "unknown": [],
+      "branches": [],
+      "programs": [
+        "git"
+      ],
+      "packages": [],
+      "blocks": []
+    }
+  },
+  "vocabularies": {
+    "user-layer": {
+      "version": 1,
+      "commands": {
+        "git.status": {
+          "name": "Changes",
+          "spellings": [
+            {
+              "match": "gs",
+              "arrow": "never"
+            }
+          ]
+        },
+        "project.build": {
+          "spellings": [
+            {
+              "match": "rel",
+              "args": {
+                "Configuration": "Release"
+              }
+            }
+          ]
+        }
+      },
+      "words": {
+        "Trash": "Delete"
+      },
+      "kinds": {
+        "branch": {
+          "name": "line"
+        }
+      },
+      "options": {
+        "Overwrite": {
+          "name": "Replace"
+        }
+      }
+    },
+    "renamed-delete": {
+      "version": 1,
+      "commands": {
+        "files.delete": {
+          "name": "Trash"
+        },
+        "git.delete-branch": {
+          "name": "Trash"
+        }
+      },
+      "options": {
+        "Permanently": {
+          "name": "Forever"
+        }
+      }
+    },
+    "shell-pack-off": {
+      "version": 1,
+      "packs": {
+        "teaching.shell": {
+          "enabled": false
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "copy-src-tohere",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Copy src ToHere",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "src"
+            ],
+            "Destination": "Here"
+          },
+          "safety": "Modifies"
+        }
+      }
+    },
+    {
+      "name": "copy-two-files",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Copy a.txt b.txt",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "a.txt"
+            ],
+            "Destination": "b.txt"
+          }
+        }
+      }
+    },
+    {
+      "name": "copy-last-missing-destination",
+      "source": "4.4; 4.2 missing argument",
+      "basis": "derived",
+      "fixture": "app",
+      "input": "Copy Last",
+      "expect": {
+        "enter": "complete",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "Last"
+            ]
+          },
+          "missing": [
+            "Destination"
+          ]
+        },
+        "diagnostics": [
+          {
+            "code": "MissingArgument",
+            "suggestions": [
+              "Copy Last ToHere",
+              "Copy #12"
+            ]
+          }
+        ]
+      },
+      "note": "Last is #12 in the fixture, so the spec's `Copy #n` hint is `Copy #12`. No selection, so Enter opens completion (4.2)."
+    },
+    {
+      "name": "navigate-up",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Navigate Up",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {},
+          "options": {
+            "Up": true
+          }
+        }
+      }
+    },
+    {
+      "name": "navigate-up-collision",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app-with-up-folder",
+      "input": "Navigate Up",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "collision",
+          "ordered": false,
+          "exact": true,
+          "candidates": [
+            {
+              "id": "core.navigate",
+              "args": {},
+              "options": {
+                "Up": true
+              }
+            },
+            {
+              "id": "core.navigate",
+              "args": {
+                "Target": "Up"
+              }
+            }
+          ],
+          "rememberOffered": false
+        }
+      }
+    },
+    {
+      "name": "navigate-up-unknown-existence",
+      "source": "4.2 existence; 4.3 Enter rule",
+      "basis": "spec",
+      "fixture": "app-with-up-unknown",
+      "input": "Navigate Up",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "collision",
+          "ordered": false,
+          "exact": true,
+          "candidates": [
+            {
+              "id": "core.navigate",
+              "args": {},
+              "options": {
+                "Up": true
+              }
+            },
+            {
+              "id": "core.navigate",
+              "args": {
+                "Target": "Up"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "navigate-quoted-up",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app-with-up-folder",
+      "input": "Navigate \"Up\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": "Up"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigate-dot-up",
+      "source": "4.1 keyword beats value",
+      "basis": "spec",
+      "fixture": "app-with-up-folder",
+      "input": "Navigate .\\Up",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": ".\\Up"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigate-src",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Navigate src",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": "src"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigate-missing-folder",
+      "source": "4.4",
+      "basis": "derived",
+      "fixture": "app",
+      "input": "Navigate srcx",
+      "expect": {
+        "enter": "noRun",
+        "diagnostics": [
+          {
+            "code": "NotFound",
+            "suggestions": [
+              "Navigate src"
+            ]
+          }
+        ]
+      },
+      "note": "Spec: an inline diagnostic with fuzzy folder suggestions. Suggestions are whole lines in default words."
+    },
+    {
+      "name": "delete-bin",
+      "source": "4.4; 4.8 strip",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Delete bin",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "bin"
+            ]
+          },
+          "safety": "Modifies"
+        },
+        "strip": {
+          "line": "▸ Delete · folder bin (C:\\src\\app\\bin) · Modifies · Undoable · Preview"
+        }
+      }
+    },
+    {
+      "name": "delete-bin-permanently",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Delete bin Permanently",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "bin"
+            ]
+          },
+          "options": {
+            "Permanently": true
+          },
+          "safety": "Destructive"
+        },
+        "confirm": true
+      },
+      "note": "Inline confirm with preview: Enter goes to the Destructive confirmation, never straight to the run."
+    },
+    {
+      "name": "delete-branch-feature",
+      "source": "4.4; 4.8 strip (D-078)",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Delete branch feature",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.delete-branch",
+          "args": {
+            "Name": "feature"
+          },
+          "safety": "Modifies"
+        },
+        "strip": {
+          "line": "▸ Delete branch · feature · Modifies · Undoable · Preview"
+        }
+      }
+    },
+    {
+      "name": "delete-feature-kind-hint",
+      "source": "4.4; 4.1 kind hint",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Delete feature",
+      "expect": {
+        "enter": "noRun",
+        "diagnostics": [
+          {
+            "code": "KindHint",
+            "suggestions": [
+              "Delete branch feature"
+            ],
+            "contains": "No file or folder"
+          }
+        ]
+      }
+    },
+    {
+      "name": "delete-branch-collision",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app-with-branch-folder",
+      "input": "Delete branch",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "collision",
+          "ordered": false,
+          "exact": false,
+          "candidates": [
+            {
+              "id": "files.delete",
+              "args": {
+                "Targets": [
+                  "branch"
+                ]
+              }
+            },
+            {
+              "id": "git.delete-branch",
+              "args": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "build-command-word-wins",
+      "source": "4.4; 4.8 strip; C10",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "build",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.build",
+          "args": {},
+          "source": "command"
+        },
+        "runnerUp": {
+          "id": "core.navigate",
+          "args": {
+            "Target": "build"
+          }
+        },
+        "strip": {
+          "contains": [
+            "folder build here: Navigate build"
+          ]
+        }
+      }
+    },
+    {
+      "name": "list",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "List",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.list",
+          "args": {}
+        }
+      }
+    },
+    {
+      "name": "list-src-tree-hidden",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "List src Tree IncludeHidden",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.list",
+          "args": {
+            "Folder": "src"
+          },
+          "options": {
+            "Tree": true,
+            "IncludeHidden": true
+          }
+        }
+      }
+    },
+    {
+      "name": "view-file",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "View notes.txt",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.view",
+          "args": {
+            "File": "notes.txt"
+          }
+        }
+      }
+    },
+    {
+      "name": "view-folder-hint",
+      "source": "4.4; 4.1 cross-word hints",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "View src",
+      "expect": {
+        "enter": "noRun",
+        "diagnostics": [
+          {
+            "code": "CrossWordHint",
+            "suggestions": [
+              "List src"
+            ],
+            "contains": "src is a folder"
+          }
+        ]
+      }
+    },
+    {
+      "name": "find-name",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Find README",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.find",
+          "args": {
+            "Pattern": "README"
+          }
+        }
+      }
+    },
+    {
+      "name": "find-pattern",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Find *.cs",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.find",
+          "args": {
+            "Pattern": "*.cs"
+          }
+        }
+      }
+    },
+    {
+      "name": "find-text-in-matching",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Find \"TODO\" In src Matching *.cs",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.find-text",
+          "args": {
+            "Text": "TODO",
+            "Folder": "src"
+          },
+          "options": {
+            "Matching": "*.cs"
+          }
+        }
+      }
+    },
+    {
+      "name": "find-package",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Find package Serilog",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "packages.find-package",
+          "args": {
+            "Query": "Serilog"
+          }
+        }
+      }
+    },
+    {
+      "name": "show-history",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Show history",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.show-history",
+          "args": {}
+        }
+      }
+    },
+    {
+      "name": "show-bare",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Show",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "noPlainReading",
+          "ordered": false,
+          "exact": true,
+          "candidates": [
+            {
+              "id": "core.show-history"
+            },
+            {
+              "id": "git.show-commits"
+            },
+            {
+              "id": "git.show-branches"
+            },
+            {
+              "id": "docs.show-commands"
+            },
+            {
+              "id": "system.show-usage"
+            },
+            {
+              "id": "system.show-system"
+            },
+            {
+              "id": "app.show-updates"
+            }
+          ]
+        }
+      },
+      "note": "Every Show kind the test registry declares; the spec gives no order."
+    },
+    {
+      "name": "show-changes-spelling",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Show changes",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.status",
+          "args": {},
+          "source": "builtInSpelling",
+          "spelling": "Show changes"
+        },
+        "arrow": "Show changes → Status"
+      }
+    },
+    {
+      "name": "status",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Status",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.status",
+          "args": {}
+        }
+      }
+    },
+    {
+      "name": "status-outside-repository",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "no-repository",
+      "input": "Status",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.status",
+          "args": {}
+        }
+      },
+      "note": "It runs and says so in its block; the language does not check for a repository."
+    },
+    {
+      "name": "commit-message",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Commit \"Fix login\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.commit",
+          "args": {
+            "Message": "Fix login"
+          }
+        }
+      }
+    },
+    {
+      "name": "switch-branch-with-slash",
+      "source": "4.4; 4.1 token rules",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Switch feature/login",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.switch",
+          "args": {
+            "Branch": "feature/login"
+          }
+        }
+      }
+    },
+    {
+      "name": "switch-mode-hud",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Switch mode HUD",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "ui.switch-mode",
+          "args": {
+            "Mode": "HUD"
+          }
+        }
+      }
+    },
+    {
+      "name": "stage-location",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Stage src\\a.cs:3",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.stage",
+          "args": {
+            "Targets": [
+              "src\\a.cs:3"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "build",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Build",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.build",
+          "args": {}
+        }
+      }
+    },
+    {
+      "name": "test-matching",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Test Matching Login",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.test",
+          "args": {},
+          "options": {
+            "Matching": "Login"
+          }
+        }
+      }
+    },
+    {
+      "name": "test-failed",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Test Failed",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.test",
+          "args": {},
+          "options": {
+            "Failed": true
+          }
+        }
+      }
+    },
+    {
+      "name": "run-project",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.run-project",
+          "args": {}
+        }
+      }
+    },
+    {
+      "name": "run-program-word",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run npm install",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "npm",
+            "Arguments": [
+              "install"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "run-executable-path",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run .\\build.cmd",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": ".\\build.cmd"
+          }
+        }
+      }
+    },
+    {
+      "name": "bare-program",
+      "source": "4.4; 4.3 bare program",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "npm install",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "npm",
+            "Arguments": [
+              "install"
+            ]
+          },
+          "source": "program"
+        },
+        "arrow": "npm install → Run npm install"
+      }
+    },
+    {
+      "name": "run-recorded-tie",
+      "source": "4.4; 4.2 recorded tie",
+      "basis": "spec",
+      "fixture": "run-tie",
+      "input": "Run app",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "tie",
+          "ordered": true,
+          "exact": true,
+          "candidates": [
+            {
+              "id": "project.run-project",
+              "args": {
+                "Project": "app"
+              },
+              "text": "Run project app"
+            },
+            {
+              "id": "core.run-program",
+              "args": {
+                "Program": "app"
+              },
+              "text": "Run program app"
+            }
+          ],
+          "rememberOffered": false
+        }
+      }
+    },
+    {
+      "name": "run-tie-forced-project",
+      "source": "4.2 recorded tie",
+      "basis": "spec",
+      "fixture": "run-tie",
+      "input": "Run project app",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.run-project",
+          "args": {
+            "Project": "app"
+          }
+        }
+      }
+    },
+    {
+      "name": "run-tie-forced-program",
+      "source": "4.2 recorded tie",
+      "basis": "spec",
+      "fixture": "run-tie",
+      "input": "Run program app",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "app"
+          }
+        }
+      }
+    },
+    {
+      "name": "run-tie-forced-path",
+      "source": "4.2 recorded tie",
+      "basis": "spec",
+      "fixture": "run-tie",
+      "input": "Run .\\app",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.run-project",
+          "args": {
+            "Project": ".\\app"
+          }
+        }
+      }
+    },
+    {
+      "name": "run-block-running",
+      "source": "4.4; 4.8 strip",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run #14",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "console.run",
+          "args": {
+            "Block": "#14"
+          }
+        },
+        "strip": {
+          "contains": [
+            "stops #14, then runs it again"
+          ]
+        }
+      }
+    },
+    {
+      "name": "watch-command-line",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Watch Test",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.watch",
+          "args": {
+            "Command": "Test"
+          }
+        }
+      }
+    },
+    {
+      "name": "watch-project-path",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app-with-test-project",
+      "input": "Watch .\\Test",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.watch",
+          "args": {
+            "Project": ".\\Test"
+          }
+        }
+      }
+    },
+    {
+      "name": "watch-block",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Watch #12",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "console.watch",
+          "args": {
+            "Block": "#12"
+          }
+        }
+      }
+    },
+    {
+      "name": "undo-block",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Undo #12",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.undo",
+          "args": {
+            "Target": "#12"
+          }
+        }
+      }
+    },
+    {
+      "name": "set-assignment",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Set NAME=value",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "environment.set",
+          "args": {
+            "Assignment": "NAME=value"
+          }
+        }
+      }
+    },
+    {
+      "name": "set-setting",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Set dotnet.defaultConfiguration Release",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "settings.set",
+          "args": {
+            "Key": "dotnet.defaultConfiguration",
+            "Value": "Release"
+          }
+        }
+      }
+    },
+    {
+      "name": "git-status-spelling",
+      "source": "4.4; 4.3 runner-up",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git status",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.status",
+          "args": {},
+          "source": "builtInSpelling",
+          "spelling": "git status"
+        },
+        "arrow": "git status → Status",
+        "runnerUp": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "git",
+            "Arguments": [
+              "status"
+            ]
+          },
+          "text": "Run git status"
+        }
+      }
+    },
+    {
+      "name": "git-status-leftover-flag",
+      "source": "4.4; 4.5 leftover tokens",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git status -sb",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "git",
+            "Arguments": [
+              "status",
+              "-sb"
+            ]
+          },
+          "source": "program"
+        },
+        "diagnostics": [
+          {
+            "code": "NoDescriptiveForm",
+            "contains": "-sb"
+          }
+        ]
+      },
+      "note": "The spec's block note is 'No descriptive form for `-sb`; ran git directly.'"
+    },
+    {
+      "name": "git-rebase-interactive",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git rebase -i main",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "git",
+            "Arguments": [
+              "rebase",
+              "-i",
+              "main"
+            ]
+          },
+          "source": "program"
+        }
+      }
+    },
+    {
+      "name": "cd-dotdot",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "cd ..",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {},
+          "options": {
+            "Up": true
+          },
+          "source": "builtInSpelling",
+          "spelling": "cd .."
+        },
+        "arrow": "cd .. → Navigate Up"
+      }
+    },
+    {
+      "name": "rm-rf-build",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "rm -rf build",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "build"
+            ]
+          },
+          "options": {
+            "Permanently": false
+          },
+          "source": "builtInSpelling",
+          "safety": "Modifies"
+        },
+        "arrow": "rm -rf build → Delete build",
+        "diagnostics": [
+          {
+            "code": "FlagWithoutMeaning",
+            "contains": "-f"
+          }
+        ]
+      },
+      "note": "Recycle Bin, never Permanently; -f is accepted with no meaning, with a note (4.5)."
+    },
+    {
+      "name": "copy-preview",
+      "source": "4.4; 3.5",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Copy src ToHere Preview",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "src"
+            ],
+            "Destination": "Here"
+          },
+          "options": {
+            "Preview": true
+          }
+        }
+      }
+    },
+    {
+      "name": "help",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Help",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "docs.help",
+          "args": {}
+        }
+      }
+    },
+    {
+      "name": "help-command-with-kind",
+      "source": "4.4",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Help Delete branch",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "docs.help",
+          "args": {
+            "Command": "Delete branch"
+          }
+        }
+      }
+    },
+    {
+      "name": "search-index-sentence",
+      "source": "4.4; 4.3 nothing runnable",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "how do I undo my last commit",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "searchIndex",
+          "ordered": false,
+          "exact": false,
+          "candidates": [
+            {
+              "id": "core.undo"
+            }
+          ]
+        },
+        "strip": {
+          "contains": [
+            "to ask the assistant"
+          ]
+        }
+      }
+    },
+    {
+      "name": "ai-request",
+      "source": "4.4; 4.3 ? lines",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "? delete the bin folders",
+      "expect": {
+        "enter": "ask",
+        "ai": "delete the bin folders"
+      },
+      "note": "What the assistant puts in the input (`Delete **\\bin Preview`) is the AI harness's job, not the language's."
+    },
+    {
+      "name": "find-quoted-pattern-is-text",
+      "source": "4.2 no tie in Find",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Find \"*.cs\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.find-text",
+          "args": {
+            "Text": "*.cs"
+          }
+        }
+      }
+    },
+    {
+      "name": "delete-unknown-existence-single-reading",
+      "source": "4.2 existence",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Delete \\\\server\\share\\x",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "\\\\server\\share\\x"
+            ]
+          }
+        }
+      },
+      "note": "Existence is consulted only for collisions and the Run tie; the run validates."
+    },
+    {
+      "name": "copy-last-tohere",
+      "source": "4.4 hint; 4.1 special words",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Copy Last ToHere",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "Last"
+            ],
+            "Destination": "Here"
+          }
+        }
+      }
+    },
+    {
+      "name": "copy-block",
+      "source": "4.4 hint; 9.6 Copy readings",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Copy #12",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "console.copy",
+          "args": {
+            "Block": "#12"
+          }
+        }
+      }
+    },
+    {
+      "name": "copy-missing-destination-chip",
+      "source": "4.2 missing argument",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Copy src To",
+      "expect": {
+        "enter": "complete",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "src"
+            ]
+          },
+          "missing": [
+            "Destination"
+          ]
+        },
+        "strip": {
+          "contains": [
+            "Copy src To ‹Destination›"
+          ]
+        }
+      }
+    },
+    {
+      "name": "fused-role-only-special-words",
+      "source": "4.1 fused roles",
+      "basis": "derived",
+      "fixture": "app",
+      "input": "Copy src Tomato",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "src"
+            ],
+            "Destination": "Tomato"
+          }
+        }
+      }
+    },
+    {
+      "name": "strip-copy-lowercase",
+      "source": "4.8 strip; 4.1 case",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "copy C:\\templates\\web tohere",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "C:\\templates\\web"
+            ],
+            "Destination": "Here"
+          }
+        },
+        "strip": {
+          "line": "▸ Copy · folder C:\\templates\\web · To Here (C:\\src\\app) · Modifies · Undoable · Preview"
+        }
+      }
+    },
+    {
+      "name": "delete-quoted-kind-word-is-literal",
+      "source": "4.1 quoting",
+      "basis": "derived",
+      "fixture": "app-with-branch-folder",
+      "input": "Delete \"branch\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "branch"
+            ]
+          }
+        }
+      },
+      "note": "A quoted token is never a kind word (4.1 Quoting, 4.3 step 2 'unquoted kind word')."
+    },
+    {
+      "name": "delete-quoted-path-form",
+      "source": "4.1 keyword beats value",
+      "basis": "spec",
+      "fixture": "app-with-branch-folder",
+      "input": "Delete \".\\branch\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              ".\\branch"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "dot-path-reaches-folder",
+      "source": "C10; 4.3 bare path",
+      "basis": "spec",
+      "fixture": "app",
+      "input": ".\\build",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": ".\\build"
+          },
+          "source": "existingPath"
+        }
+      }
+    },
+    {
+      "name": "bare-dotdot-navigates",
+      "source": "4.3 bare path",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "..",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": ".."
+          },
+          "source": "existingPath"
+        }
+      }
+    },
+    {
+      "name": "bare-absolute-folder-navigates",
+      "source": "4.3 bare path",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "C:\\src",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": "C:\\src"
+          },
+          "source": "existingPath"
+        }
+      }
+    },
+    {
+      "name": "bare-file-opens",
+      "source": "4.3 bare path",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "notes.md",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.open",
+          "args": {
+            "Target": "notes.md"
+          },
+          "source": "existingPath"
+        }
+      }
+    },
+    {
+      "name": "test-command-word-beats-folder",
+      "source": "C10",
+      "basis": "derived",
+      "fixture": "app-with-test-project",
+      "input": "Test",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.test",
+          "args": {},
+          "source": "command"
+        },
+        "runnerUp": {
+          "id": "core.navigate",
+          "args": {
+            "Target": "Test"
+          }
+        }
+      },
+      "note": "Same rule as `build`: the fixture has a folder `Test`."
+    },
+    {
+      "name": "command-fails-program-wins",
+      "source": "4.3 source precedence",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "find /i \"x\" a.txt",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "find",
+            "Arguments": [
+              "/i",
+              "x",
+              "a.txt"
+            ]
+          },
+          "source": "program"
+        }
+      },
+      "note": "The Find reading doesn't bind, so the valid program reading is top; the strip says why."
+    },
+    {
+      "name": "operators-a-and-b",
+      "source": "4.1 sequencing; AQ-78",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "a && b",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "shellOperators",
+          "ordered": false,
+          "exact": false,
+          "candidates": []
+        },
+        "diagnostics": [
+          {
+            "code": "ShellOperators"
+          }
+        ],
+        "noOperatorArgv": true
+      }
+    },
+    {
+      "name": "operators-translations",
+      "source": "4.1 sequencing; 4.3 Otherwise; AQ-78",
+      "basis": "derived",
+      "fixture": "app",
+      "input": "dotnet build && dotnet test",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "shellOperators",
+          "ordered": true,
+          "exact": false,
+          "candidates": [
+            {
+              "id": "project.build"
+            },
+            {
+              "id": "project.test"
+            }
+          ]
+        },
+        "diagnostics": [
+          {
+            "code": "ShellOperators"
+          }
+        ],
+        "noOperatorArgv": true
+      }
+    },
+    {
+      "name": "operators-pipe-in-run-tail",
+      "source": "4.1 Run arguments",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run git log | more",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "shellOperators",
+          "ordered": false,
+          "exact": false,
+          "candidates": []
+        },
+        "diagnostics": [
+          {
+            "code": "ShellOperators"
+          }
+        ],
+        "noOperatorArgv": true
+      }
+    },
+    {
+      "name": "operators-redirect-in-run-tail",
+      "source": "4.1 Run arguments",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run git status > out.txt",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "shellOperators",
+          "ordered": false,
+          "exact": false,
+          "candidates": []
+        },
+        "diagnostics": [
+          {
+            "code": "ShellOperators"
+          }
+        ],
+        "noOperatorArgv": true
+      }
+    },
+    {
+      "name": "operator-inside-token-passes",
+      "source": "4.1 Run arguments",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run msbuild -clp:NoSummary;ForceNoAlign",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "msbuild",
+            "Arguments": [
+              "-clp:NoSummary;ForceNoAlign"
+            ]
+          }
+        },
+        "absentDiagnostics": [
+          "ShellOperators"
+        ]
+      }
+    },
+    {
+      "name": "quoted-operator-passes",
+      "source": "4.1 Run arguments",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run git commit -m \"a && b\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "git",
+            "Arguments": [
+              "commit",
+              "-m",
+              "a && b"
+            ]
+          }
+        },
+        "absentDiagnostics": [
+          "ShellOperators"
+        ]
+      }
+    },
+    {
+      "name": "run-argv-escaped-quote",
+      "source": "4.1 Run arguments",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run git commit -m \"fix \\\"x\\\"\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "git",
+            "Arguments": [
+              "commit",
+              "-m",
+              "fix \"x\""
+            ]
+          }
+        }
+      },
+      "note": "CommandLineToArgvW rules apply only to the Run tail; the language itself has no backslash escapes."
+    },
+    {
+      "name": "run-argv-pipe-inside-quotes",
+      "source": "4.1 Run arguments",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run dotnet test --filter \"Name~A|B\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "dotnet",
+            "Arguments": [
+              "test",
+              "--filter",
+              "Name~A|B"
+            ]
+          }
+        },
+        "absentDiagnostics": [
+          "ShellOperators"
+        ]
+      }
+    },
+    {
+      "name": "run-single-quotes-warn",
+      "source": "4.1 Run arguments",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run git commit -m 'fix'",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "git",
+            "Arguments": [
+              "commit",
+              "-m",
+              "'fix'"
+            ]
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "SingleQuotes"
+          }
+        ]
+      }
+    },
+    {
+      "name": "run-env-syntax-warns",
+      "source": "4.1 Run arguments; AQ-61",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run npm run $env:TARGET",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "npm",
+            "Arguments": [
+              "run",
+              "$env:TARGET"
+            ]
+          }
+        },
+        "diagnostics": [
+          {
+            "code": "LiteralEnvSyntax"
+          }
+        ]
+      }
+    },
+    {
+      "name": "run-dollar-name-no-warning",
+      "source": "4.1 Run arguments",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run npm run $TARGET",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "npm",
+            "Arguments": [
+              "run",
+              "$TARGET"
+            ]
+          }
+        },
+        "absentDiagnostics": [
+          "LiteralEnvSyntax"
+        ]
+      }
+    },
+    {
+      "name": "kind-other-number",
+      "source": "4.1 Number",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Show branch",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.show-branches",
+          "args": {}
+        }
+      }
+    },
+    {
+      "name": "kind-other-number-delete",
+      "source": "4.1 Number",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Delete branches feature",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.delete-branch",
+          "args": {
+            "Name": "feature"
+          }
+        }
+      }
+    },
+    {
+      "name": "kind-spelling-log",
+      "source": "4.5 words row",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Show log",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.show-commits",
+          "args": {}
+        }
+      }
+    },
+    {
+      "name": "delete-branch-with-slash",
+      "source": "4.1 token rules",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Delete branch release/1.2",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.delete-branch",
+          "args": {
+            "Name": "release/1.2"
+          }
+        }
+      }
+    },
+    {
+      "name": "dotted-word-is-not-a-path",
+      "source": "4.1 token rules",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Add Microsoft.Extensions.Logging",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "packages.add",
+          "args": {
+            "Package": "Microsoft.Extensions.Logging"
+          }
+        }
+      }
+    },
+    {
+      "name": "compare-none",
+      "source": "4.2 distinct signatures",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Compare",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.compare",
+          "args": {}
+        }
+      }
+    },
+    {
+      "name": "compare-one-path",
+      "source": "4.2 distinct signatures",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Compare src\\a.cs",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.compare",
+          "args": {
+            "Path": "src\\a.cs"
+          }
+        }
+      }
+    },
+    {
+      "name": "compare-two-paths",
+      "source": "4.2 distinct signatures",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Compare a.txt notes.txt",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.compare",
+          "args": {
+            "Left": "a.txt",
+            "Right": "notes.txt"
+          }
+        }
+      }
+    },
+    {
+      "name": "compare-two-blocks",
+      "source": "4.2 distinct signatures",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Compare #12 #14",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "console.compare",
+          "args": {
+            "Left": "#12",
+            "Right": "#14"
+          }
+        }
+      }
+    },
+    {
+      "name": "quoted-doubled-quote",
+      "source": "4.1 quoting",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Commit \"Say \"\"hi\"\"\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.commit",
+          "args": {
+            "Message": "Say \"hi\""
+          }
+        }
+      }
+    },
+    {
+      "name": "abbreviation-never-runs",
+      "source": "4.1 abbreviations; 4.3 not fuzzy",
+      "basis": "derived",
+      "fixture": "app",
+      "input": "Navig src",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "fuzzy",
+          "ordered": false,
+          "exact": false,
+          "candidates": [
+            {
+              "id": "core.navigate",
+              "args": {
+                "Target": "src"
+              }
+            }
+          ],
+          "rememberOffered": true
+        }
+      }
+    },
+    {
+      "name": "typo-opens-chooser",
+      "source": "4.3 not fuzzy; C11",
+      "basis": "derived",
+      "fixture": "app",
+      "input": "Stauts",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "fuzzy",
+          "ordered": false,
+          "exact": false,
+          "candidates": [
+            {
+              "id": "git.status"
+            }
+          ],
+          "rememberOffered": true
+        }
+      }
+    },
+    {
+      "name": "unknown-word",
+      "source": "4.3 nothing runnable",
+      "basis": "derived",
+      "fixture": "app",
+      "input": "frobnicate",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "searchIndex",
+          "ordered": false,
+          "exact": true,
+          "candidates": [],
+          "footer": [
+            "Show commands",
+            "F1"
+          ]
+        },
+        "strip": {
+          "contains": [
+            "to ask the assistant"
+          ]
+        }
+      },
+      "note": "An empty index result names Show commands and F1 in the chooser; the `?` hint is documentation, not a trigger."
+    },
+    {
+      "name": "search-only-synonym",
+      "source": "4.3 nothing runnable; 9.6 search-only",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "diff",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "searchIndex",
+          "ordered": false,
+          "exact": false,
+          "candidates": [
+            {
+              "id": "git.compare"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "word-spelling-erase",
+      "source": "4.5 word spelling; 9.6",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Erase bin",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "bin"
+            ]
+          },
+          "source": "builtInSpelling",
+          "spelling": "Erase"
+        }
+      }
+    },
+    {
+      "name": "word-spelling-compile",
+      "source": "9.6",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Compile",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.build",
+          "args": {},
+          "source": "builtInSpelling",
+          "spelling": "Compile"
+        }
+      }
+    },
+    {
+      "name": "word-spelling-rerun-block",
+      "source": "9.6; AQ-99",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Rerun #14",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "console.run",
+          "args": {
+            "Block": "#14"
+          },
+          "source": "builtInSpelling",
+          "spelling": "Rerun"
+        }
+      }
+    },
+    {
+      "name": "word-spelling-abort",
+      "source": "9.6; AQ-96",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Abort",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.cancel",
+          "args": {},
+          "source": "builtInSpelling",
+          "spelling": "Abort"
+        }
+      }
+    },
+    {
+      "name": "set-lowercase-native",
+      "source": "4.1 sequencing; C7",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "set NAME=value",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "environment.set",
+          "args": {
+            "Assignment": "NAME=value"
+          },
+          "source": "command"
+        },
+        "noArrow": true
+      }
+    },
+    {
+      "name": "cross-word-remove-file",
+      "source": "4.1 cross-word hints",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Remove notes.txt",
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "CrossWordHint",
+            "suggestions": [
+              "Delete notes.txt"
+            ]
+          }
+        ]
+      },
+      "note": "Asserts the hint only; the spec doesn't say what Enter does."
+    },
+    {
+      "name": "cross-word-add-path",
+      "source": "4.1 cross-word hints",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Add src\\a.cs",
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "CrossWordHint",
+            "suggestions": [
+              "Stage src\\a.cs"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cross-word-restore-file",
+      "source": "4.1 cross-word hints",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Restore a.cs",
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "CrossWordHint",
+            "suggestions": [
+              "Discard a.cs"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "cross-word-bare-update",
+      "source": "4.1 cross-word hints",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Update",
+      "expect": {
+        "diagnostics": [
+          {
+            "code": "CrossWordHint",
+            "suggestions": [
+              "Update All",
+              "Show updates"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "git-commit-m",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git commit -m \"Fix login\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.commit",
+          "args": {
+            "Message": "Fix login"
+          },
+          "source": "builtInSpelling",
+          "spelling": "git commit -m {Message}"
+        }
+      }
+    },
+    {
+      "name": "git-add",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git add src\\a.cs",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.stage",
+          "args": {
+            "Targets": [
+              "src\\a.cs"
+            ]
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "git-checkout",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git checkout feature",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.switch",
+          "args": {
+            "Branch": "feature"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "git-switch",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git switch feature",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.switch",
+          "args": {
+            "Branch": "feature"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "git-checkout-b",
+      "source": "4.5 teaching rows; AQ-88",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git checkout -b topic",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.create-branch",
+          "args": {
+            "Name": "topic"
+          },
+          "options": {
+            "Switch": true
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "git-branch-d",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git branch -d feature",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.delete-branch",
+          "args": {
+            "Name": "feature"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "git-branch-capital-d-not-mapped",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git branch -D feature",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "git",
+            "Arguments": [
+              "branch",
+              "-D",
+              "feature"
+            ]
+          },
+          "source": "program"
+        }
+      },
+      "note": "Flags match case-sensitively: -D must not reach the -d row."
+    },
+    {
+      "name": "git-log",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git log",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.show-commits",
+          "args": {},
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "git-push",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git push",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.push",
+          "args": {},
+          "options": {
+            "Force": false
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "git-push-force-not-mapped",
+      "source": "4.5 teaching rows; AQ-80b",
+      "basis": "derived",
+      "fixture": "app",
+      "input": "git push --force",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "git",
+            "Arguments": [
+              "push",
+              "--force"
+            ]
+          },
+          "source": "program"
+        }
+      },
+      "note": "No row in any layer maps to an option that raises safety to Destructive."
+    },
+    {
+      "name": "git-merge-abort",
+      "source": "4.5 teaching rows; AQ-96",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "git merge --abort",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.cancel",
+          "args": {},
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "dotnet-build",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "dotnet build",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.build",
+          "args": {},
+          "source": "builtInSpelling"
+        },
+        "arrow": "dotnet build → Build"
+      }
+    },
+    {
+      "name": "dotnet-test-filter",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "dotnet test --filter Login",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.test",
+          "args": {},
+          "options": {
+            "Matching": "Login"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "dotnet-add-package",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "dotnet add package Serilog",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "packages.add",
+          "args": {
+            "Package": "Serilog"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "dotnet-info",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "dotnet --info",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "system.show-system",
+          "args": {},
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "cd-folder-appended",
+      "source": "4.5 teaching rows; 4.5 appended tokens",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "cd src",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": "src"
+          },
+          "source": "builtInSpelling"
+        },
+        "arrow": "cd src → Navigate src"
+      }
+    },
+    {
+      "name": "cd-dash",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "cd -",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {},
+          "options": {
+            "Back": true
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "cd-tilde",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "cd ~",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {},
+          "options": {
+            "Home": true
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "cd-greedy-final-path",
+      "source": "4.5 greedy Navigate path",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "cd Program Files",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": "Program Files"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "ls",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "ls",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.list",
+          "args": {},
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "ls-a-flag",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "ls -a",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.list",
+          "args": {},
+          "options": {
+            "IncludeHidden": true
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "dir",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "dir",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.list",
+          "args": {},
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "tree",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "tree",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.list",
+          "args": {},
+          "options": {
+            "Tree": true
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "cat",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "cat notes.txt",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.view",
+          "args": {
+            "File": "notes.txt"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "rm-file",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "rm notes.txt",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "notes.txt"
+            ]
+          },
+          "options": {
+            "Permanently": false
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "del-file",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "del notes.txt",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "notes.txt"
+            ]
+          },
+          "options": {
+            "Permanently": false
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "rm-r-folder",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "rm -r bin",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "bin"
+            ]
+          },
+          "options": {
+            "Permanently": false
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "rmdir-s-folder",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "rmdir /s bin",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "bin"
+            ]
+          },
+          "options": {
+            "Permanently": false
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "remove-item-recurse",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Remove-Item -Recurse bin",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "bin"
+            ]
+          },
+          "options": {
+            "Permanently": false
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "mkdir",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "mkdir out",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.create-folder",
+          "args": {
+            "Name": "out"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "cls",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "cls",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "console.clear",
+          "args": {},
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "grep-r",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "grep -r TODO",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.find-text",
+          "args": {
+            "Text": "TODO"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "find-dot-name-beats-find-exe",
+      "source": "4.5 teaching rows; Windows name clash",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "find . -name *.cs",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.find",
+          "args": {
+            "Pattern": "*.cs"
+          },
+          "source": "builtInSpelling"
+        }
+      },
+      "note": "find.exe is on PATH in the fixture; the explicit row outranks the program."
+    },
+    {
+      "name": "where-program",
+      "source": "4.5 teaching rows; 9.6 program-name rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "where git",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.find-program",
+          "args": {
+            "Program": "git"
+          },
+          "source": "builtInSpelling"
+        },
+        "runnerUp": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "where",
+            "Arguments": [
+              "git"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "notepad-file",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "notepad notes.txt",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "editor.edit",
+          "args": {
+            "File": "notes.txt"
+          },
+          "source": "builtInSpelling"
+        },
+        "runnerUp": {
+          "id": "core.run-program",
+          "args": {
+            "Program": "notepad",
+            "Arguments": [
+              "notes.txt"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "top",
+      "source": "4.5 teaching rows; AQ-98",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "top",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "system.show-usage",
+          "args": {},
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "history",
+      "source": "4.5 teaching rows; C9",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "history",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.show-history",
+          "args": {},
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "export-assignment",
+      "source": "4.5 teaching rows; C7",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "export NAME=value",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "environment.set",
+          "args": {
+            "Assignment": "NAME=value"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "powershell-env-assignment",
+      "source": "4.5 teaching rows; C7",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "$env:NAME=\"value\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "environment.set",
+          "args": {
+            "Assignment": "NAME=value"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "exit",
+      "source": "4.5 teaching rows; C9",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "exit",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "console.close",
+          "args": {},
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "man",
+      "source": "4.5 teaching rows",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "man Delete",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "docs.help",
+          "args": {
+            "Command": "Delete"
+          },
+          "source": "builtInSpelling"
+        }
+      }
+    },
+    {
+      "name": "sudo-teaches",
+      "source": "4.5 teaching rows; AQ-80a",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "sudo git push",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "teaching",
+          "ordered": false,
+          "exact": false,
+          "candidates": []
+        },
+        "teach": "admin rights"
+      },
+      "note": "Teaching-only rows explain and suggest in the chooser and never run."
+    },
+    {
+      "name": "touch-teaches",
+      "source": "4.5 teaching rows; AQ-80a",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "touch a.md",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "teaching",
+          "ordered": false,
+          "exact": false,
+          "candidates": []
+        },
+        "teach": "Edit"
+      }
+    },
+    {
+      "name": "cmd-builtin-candidate",
+      "source": "4.5 cmd candidate; AQ-62",
+      "basis": "derived",
+      "fixture": "app",
+      "input": "mklink link target",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "ordered": false,
+          "exact": false,
+          "candidates": [
+            {
+              "id": "core.run-program",
+              "args": {
+                "Program": "cmd"
+              }
+            }
+          ]
+        }
+      },
+      "note": "An explicit, never auto-run `Run cmd /d /c <line>` candidate. Candidate args are matched as a subset."
+    },
+    {
+      "name": "cmd-candidate-not-for-operators",
+      "source": "4.5 cmd candidate; AQ-78",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "mklink a b && dir",
+      "expect": {
+        "enter": "chooser",
+        "chooser": {
+          "reason": "shellOperators",
+          "ordered": false,
+          "exact": false,
+          "candidates": [],
+          "excludes": [
+            {
+              "id": "core.run-program",
+              "args": {
+                "Program": "cmd"
+              }
+            }
+          ]
+        },
+        "noOperatorArgv": true
+      }
+    },
+    {
+      "name": "user-word",
+      "source": "4.5 Vocabulary",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "user-layer",
+      "input": "Changes",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.status",
+          "args": {},
+          "source": "command"
+        },
+        "noArrow": true
+      }
+    },
+    {
+      "name": "default-word-still-accepted",
+      "source": "4.5 Vocabulary; D-072",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "user-layer",
+      "input": "Status",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.status",
+          "args": {},
+          "source": "command"
+        }
+      }
+    },
+    {
+      "name": "user-spelling-arrow-never",
+      "source": "4.5 Vocabulary",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "user-layer",
+      "input": "gs",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.status",
+          "args": {},
+          "source": "userSpelling",
+          "spelling": "gs"
+        },
+        "noArrow": true
+      }
+    },
+    {
+      "name": "user-spelling-fixed-args",
+      "source": "4.5 Vocabulary; 4.10",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "user-layer",
+      "input": "rel",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "project.build",
+          "args": {},
+          "options": {
+            "Configuration": "Release"
+          },
+          "source": "userSpelling",
+          "spelling": "rel"
+        },
+        "hasArrow": true
+      }
+    },
+    {
+      "name": "user-word-spelling",
+      "source": "4.5 Vocabulary",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "user-layer",
+      "input": "Trash bin",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "bin"
+            ]
+          },
+          "source": "userSpelling",
+          "spelling": "Trash"
+        }
+      }
+    },
+    {
+      "name": "user-kind-word",
+      "source": "4.5 Vocabulary",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "user-layer",
+      "input": "Delete line feature",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.delete-branch",
+          "args": {
+            "Name": "feature"
+          }
+        }
+      }
+    },
+    {
+      "name": "default-kind-word-still-accepted",
+      "source": "4.5 Vocabulary",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "user-layer",
+      "input": "Delete branch feature",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "git.delete-branch",
+          "args": {
+            "Name": "feature"
+          }
+        }
+      }
+    },
+    {
+      "name": "user-option-word",
+      "source": "4.5 Vocabulary",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "user-layer",
+      "input": "Copy a.txt b.txt Replace",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "a.txt"
+            ],
+            "Destination": "b.txt"
+          },
+          "options": {
+            "Overwrite": true
+          }
+        }
+      }
+    },
+    {
+      "name": "default-option-word-still-accepted",
+      "source": "4.5 Vocabulary",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "user-layer",
+      "input": "Copy a.txt b.txt Overwrite",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.copy",
+          "args": {
+            "Targets": [
+              "a.txt"
+            ],
+            "Destination": "b.txt"
+          },
+          "options": {
+            "Overwrite": true
+          }
+        }
+      }
+    },
+    {
+      "name": "renamed-words-show-defaults",
+      "source": "4.5 Vocabulary; 4.8 strip",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "renamed-delete",
+      "input": "Trash bin Forever",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "bin"
+            ]
+          },
+          "options": {
+            "Permanently": true
+          },
+          "safety": "Destructive"
+        },
+        "confirm": true,
+        "strip": {
+          "contains": [
+            "Trash (default: Delete)",
+            "Forever (default: Permanently)"
+          ]
+        }
+      }
+    },
+    {
+      "name": "renamed-default-line-same-id",
+      "source": "4.5 Vocabulary; D-072",
+      "basis": "spec",
+      "fixture": "app",
+      "vocabulary": "renamed-delete",
+      "input": "Delete bin Permanently",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.delete",
+          "args": {
+            "Targets": [
+              "bin"
+            ]
+          },
+          "options": {
+            "Permanently": true
+          },
+          "safety": "Destructive"
+        },
+        "confirm": true
+      }
+    },
+    {
+      "name": "pack-switched-off",
+      "source": "4.5 Vocabulary; packs",
+      "basis": "derived",
+      "fixture": "app",
+      "vocabulary": "shell-pack-off",
+      "input": "cd src",
+      "expect": {
+        "enter": "noRun"
+      },
+      "note": "`cd` is not a command word and not a program in the fixture, so nothing runs."
+    },
+    {
+      "name": "open-quoted-home-path-with-spaces",
+      "source": "4.1 quoting; D-079 item 2",
+      "basis": "spec",
+      "fixture": "app-home-docs",
+      "input": "Open \"~/My Docs/Document.docx\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.open",
+          "args": {
+            "Target": "Home\\My Docs/Document.docx"
+          }
+        },
+        "strip": {
+          "contains": [
+            "(C:\\Users\\me\\My Docs\\Document.docx)"
+          ]
+        }
+      },
+      "note": "The owner's line. A quoted ~ still means Home; the separators after ~\\ are kept as typed."
+    },
+    {
+      "name": "view-quoted-home-path-with-spaces",
+      "source": "4.1 quoting; D-079 item 2",
+      "basis": "derived",
+      "fixture": "app-home-docs",
+      "input": "View \"~\\My Docs\\Document.docx\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.view",
+          "args": {
+            "File": "Home\\My Docs\\Document.docx"
+          }
+        }
+      }
+    },
+    {
+      "name": "navigate-quoted-home-path-with-spaces",
+      "source": "4.1 quoting; D-079 item 2",
+      "basis": "spec",
+      "fixture": "app-home-docs",
+      "input": "Navigate \"~\\My Docs\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": "Home\\My Docs"
+          }
+        }
+      },
+      "note": "Renders back as `Navigate \"~\\My Docs\"`: `\"Home\\My Docs\"` would be the folder .\\Home\\My Docs."
+    },
+    {
+      "name": "navigate-folder-named-tilde",
+      "source": "4.1 quoting; D-079 item 2",
+      "basis": "spec",
+      "fixture": "app-home-docs",
+      "input": "Navigate .\\~",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "core.navigate",
+          "args": {
+            "Target": ".\\~"
+          }
+        }
+      }
+    },
+    {
+      "name": "undo-quoted-hash-is-text",
+      "source": "4.1 quoting; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Undo \"#\"12",
+      "expect": {
+        "enter": "noRun"
+      },
+      "note": "The # is inside quotes, so the token is the text #12, which no Undo reading takes."
+    },
+    {
+      "name": "run-quoted-hash-is-not-a-block",
+      "source": "4.1 quoting; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Run \"#\"14",
+      "expect": {
+        "enter": "noRun"
+      },
+      "note": "Not a block replay: the strip doesn't say \"stops #14\"."
+    },
+    {
+      "name": "find-partly-quoted-pattern-is-text",
+      "source": "4.2 no tie in Find; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Find \"*\".cs",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "files.find-text",
+          "args": {
+            "Text": "*.cs"
+          }
+        }
+      },
+      "note": "The same as `Find \"*.cs\"`: the * is inside quotes, so it is text, which means contents."
+    },
+    {
+      "name": "set-quoted-name-assignment",
+      "source": "4.4; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Set \"A\"=b",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "environment.set",
+          "args": {
+            "Assignment": "A=b"
+          }
+        }
+      },
+      "note": "The = is unquoted, so this is an assignment."
+    },
+    {
+      "name": "set-quoted-value-assignment",
+      "source": "4.4; D-079 item 1",
+      "basis": "spec",
+      "fixture": "app",
+      "input": "Set A=\"b c\"",
+      "expect": {
+        "enter": "run",
+        "top": {
+          "id": "environment.set",
+          "args": {
+            "Assignment": "A=b c"
+          }
+        }
+      }
+    }
+  ]
+}

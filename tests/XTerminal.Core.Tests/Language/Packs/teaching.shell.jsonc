@@ -1,0 +1,41 @@
+// Fixture pack for the language golden tests, in the shape of architecture §4.5.
+// Rows follow the §4.5 shell rows. Unmatched trailing tokens are appended to the expansion
+// (`cd src` → `Navigate src`). `cd` with a multi-word folder binds one greedy final path; that is
+// the binder's Navigate rule (§4.5), not a pattern feature.
+// INVENTED: "accepted" lists flags accepted with no meaning, each with the note shown (§4.5
+// "flags marked as accepted with no meaning, with a visible note"). "teach" rows explain and
+// suggest, never run (AQ-80a). `$env:{Assignment}` captures the rest of one token; how a pack
+// writes an in-token capture is still open.
+{ "pack": "teaching.shell", "title": "Shell spellings", "arrow": "always",
+  "spellings": [
+    { "match": "cd ..",                "id": "core.navigate", "args": { "Up": true } },
+    { "match": "cd -",                 "id": "core.navigate", "args": { "Back": true } },
+    { "match": "cd ~",                 "id": "core.navigate", "args": { "Home": true } },
+    { "match": "cd",                   "id": "core.navigate" },
+    { "match": "ls|dir|gci",           "id": "files.list", "flags": { "-a|-Force": "IncludeHidden" },
+      "accepted": { "-l": "List always shows details." } },
+    { "match": "tree",                 "id": "files.list", "args": { "Tree": true } },
+    { "match": "cat|type|more|less",   "id": "files.view" },
+    // One row family for files and folders. Bundled single-letter flags are expanded first
+    // (`-rf` → `-r -f`). Never maps to Permanently (AQ-80b).
+    { "match": "rm|del|rmdir|Remove-Item", "id": "files.delete",
+      "accepted": { "-r|-R|-Recurse|/s": "Delete always removes a folder with its contents.",
+                    "-f|-Force|/q": "Delete always uses the Recycle Bin; use Permanently to skip it." } },
+    { "match": "mkdir|md",             "id": "files.create-folder" },
+    { "match": "cls",                  "id": "console.clear" },
+    { "match": "grep -r {Text}",       "id": "files.find-text" },
+    { "match": "findstr /s {Text}",    "id": "files.find-text" },
+    { "match": "rg {Text}",            "id": "files.find-text" },
+    { "match": "find . -name {Pattern}", "id": "files.find" },
+    { "match": "which|where {Program}", "id": "core.find-program" },
+    { "match": "nano|notepad {File}",  "id": "editor.edit" },
+    { "match": "top|htop",             "id": "system.show-usage" },
+    { "match": "history",              "id": "core.show-history" },
+    { "match": "export {Assignment}",  "id": "environment.set" },
+    { "match": "$env:{Assignment}",    "id": "environment.set" },
+    { "match": "exit",                 "id": "console.close" },
+    { "match": "man {Command}",        "id": "docs.help" },
+    { "match": "sudo",   "teach": "xTerminal asks for admin rights itself when a command needs them." },
+    { "match": "touch",  "teach": "To create a file, open it in the Editor: Edit <file>." },
+    { "match": "source", "teach": "Scripts don't change this Console's state. To set a variable: Set NAME=value." }
+  ] }

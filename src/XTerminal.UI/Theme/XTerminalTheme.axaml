@@ -1,0 +1,61 @@
+<!-- The dark theme (architecture §6.7, design/design-language.md): every visual value is a token (D-056).
+     Dark only (D-054). Values from the design language: cyan accent, cool near-black neutrals in four
+     elevation steps, Inter for the UI and a monospace face for code. Hues the design hasn't chosen yet
+     (status colours) are provisional and marked so. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="XTerminal.UI.Theme.XTerminalTheme">
+  <FluentTheme>
+    <FluentTheme.Palettes>
+      <ColorPaletteResources x:Key="Dark" Accent="#22D3EE" RegionColor="#07090D" AltHigh="#07090D"
+                             BaseHigh="#E6EDF3" ErrorText="#F87171" />
+    </FluentTheme.Palettes>
+  </FluentTheme>
+
+  <Styles.Resources>
+    <ResourceDictionary>
+      <!-- Surfaces, back to front (lighter as they come forward). -->
+      <Color x:Key="Xt.Color.Surface0">#07090D</Color>
+      <Color x:Key="Xt.Color.Surface1">#0C1016</Color>
+      <Color x:Key="Xt.Color.Surface2">#121821</Color>
+      <Color x:Key="Xt.Color.Surface3">#1A222E</Color>
+      <!-- Text. -->
+      <Color x:Key="Xt.Color.Text">#E6EDF3</Color>
+      <Color x:Key="Xt.Color.TextMuted">#9AA7B4</Color>
+      <!-- The accent: focus, selection, links and the brand (D-054). -->
+      <Color x:Key="Xt.Color.Accent">#22D3EE</Color>
+      <!-- Status colours (D-017, AQ-38). Provisional hues: the design names the colours, not the values. -->
+      <Color x:Key="Xt.Color.Failure">#F87171</Color>
+      <Color x:Key="Xt.Color.NeedsInput">#A78BFA</Color>
+
+      <SolidColorBrush x:Key="Xt.Surface0" Color="{StaticResource Xt.Color.Surface0}" />
+      <SolidColorBrush x:Key="Xt.Surface1" Color="{StaticResource Xt.Color.Surface1}" />
+      <SolidColorBrush x:Key="Xt.Surface2" Color="{StaticResource Xt.Color.Surface2}" />
+      <SolidColorBrush x:Key="Xt.Surface3" Color="{StaticResource Xt.Color.Surface3}" />
+      <SolidColorBrush x:Key="Xt.Text" Color="{StaticResource Xt.Color.Text}" />
+      <SolidColorBrush x:Key="Xt.TextMuted" Color="{StaticResource Xt.Color.TextMuted}" />
+      <SolidColorBrush x:Key="Xt.Accent" Color="{StaticResource Xt.Color.Accent}" />
+      <SolidColorBrush x:Key="Xt.Failure" Color="{StaticResource Xt.Color.Failure}" />
+      <SolidColorBrush x:Key="Xt.NeedsInput" Color="{StaticResource Xt.Color.NeedsInput}" />
+      <!-- 1 px low-contrast borders. -->
+      <SolidColorBrush x:Key="Xt.Border" Color="{StaticResource Xt.Color.Surface3}" />
+
+      <!-- Fonts (D-025). Inter is embedded (Avalonia.Fonts.Inter). JetBrains Mono has no Avalonia 12 package
+           yet, so code text asks for it first and falls back to the system's monospace faces. -->
+      <FontFamily x:Key="Xt.Font.Ui">fonts:Inter#Inter, $Default</FontFamily>
+      <FontFamily x:Key="Xt.Font.Code">JetBrains Mono, Cascadia Mono, Consolas, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+      <x:Double x:Key="Xt.FontSize">13</x:Double>
+      <x:Double x:Key="Xt.FontSize.Code">13</x:Double>
+
+      <!-- Shape and density: radius 6-8 px, compact (AQ-39). -->
+      <CornerRadius x:Key="Xt.Radius">6</CornerRadius>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource Xt.Surface0}" />
+    <Setter Property="Foreground" Value="{DynamicResource Xt.Text}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Xt.Font.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Xt.FontSize}" />
+  </Style>
+</Styles>

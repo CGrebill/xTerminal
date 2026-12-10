@@ -1,0 +1,67 @@
+{
+  "environment": {
+    "label": "owner",
+    "takenUtc": "2026-12-06T19:06:55Z",
+    "commit": "997ce475b00a1527c23119f635b71de3123e3336",
+    "os": "Microsoft Windows 10.0.26320",
+    "runtime": ".NET 11.0.0",
+    "architecture": "X64",
+    "logicalProcessors": 12,
+    "processor": "AMD Ryzen 5 5600 6-Core Processor",
+    "configuration": "Release"
+  },
+  "benchmarks": [
+    {
+      "class": "InterpretBenchmarks",
+      "method": "InterpretGoldenCorpus",
+      "job": "DefaultJob",
+      "units": 176,
+      "unit": "line",
+      "meanNs": 2933403.8504464286,
+      "medianNs": 2932438.4765625,
+      "p95Ns": 2959421.77734375,
+      "stdDevNs": 18625.567406471946,
+      "meanPerUnitNs": 16667.06733208198,
+      "allocatedBytesPerOp": 5700575
+    },
+    {
+      "class": "TokenizerBenchmarks",
+      "method": "TokenizeGoldenCorpus",
+      "job": "DefaultJob",
+      "units": 176,
+      "unit": "line",
+      "meanNs": 19894.946899414062,
+      "medianNs": 19899.67041015625,
+      "p95Ns": 20062.228088378906,
+      "stdDevNs": 137.59343579787455,
+      "meanPerUnitNs": 113.03947101939808,
+      "allocatedBytesPerOp": 95680
+    },
+    {
+      "class": "VocabularyBenchmarks",
+      "method": "BuildSnapshot",
+      "job": "DefaultJob",
+      "units": 1,
+      "unit": "build",
+      "meanNs": 91415.11928013393,
+      "medianNs": 91583.97827148438,
+      "p95Ns": 92399.57397460938,
+      "stdDevNs": 665.7682287405852,
+      "meanPerUnitNs": 91415.11928013393,
+      "allocatedBytesPerOp": 264227
+    },
+    {
+      "class": "VocabularyBenchmarks",
+      "method": "BuildSnapshotWithUserLayer",
+      "job": "DefaultJob",
+      "units": 1,
+      "unit": "build",
+      "meanNs": 104076.84151785714,
+      "medianNs": 104446.47216796875,
+      "p95Ns": 105077.1533203125,
+      "stdDevNs": 1002.8929193029543,
+      "meanPerUnitNs": 104076.84151785714,
+      "allocatedBytesPerOp": 283772
+    }
+  ]
+}

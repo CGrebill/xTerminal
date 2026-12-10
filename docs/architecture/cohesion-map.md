@@ -19,7 +19,7 @@ profiles, M10 module API and packs, M11 change feed.
 | Dark, modern, sleek, glassy transparency | R-005 | Dark-only theme tokens (D-054), Performance/Glass (D-014), strong in-app glass with legibility tint, HUD mode (D-055) | M10 |
 | Cross platform, performant, modular | R-006, R-007, R-008 | Platform seams (2.5) and per-command platform declarations (D-060) with Linux CI for the core; targets (10.6); assembly rule and interfaces (2.1, D-048) | M9, M10 |
 | R2R or NativeAOT | R-009 | R2R self-contained app with JIT for plugins and scripts (D-005, D-029); NativeAOT helpers | n/a |
-| C#/.Net | R-010 | net11.0 throughout; commands and scripts are C# (D-047) | M10 |
+| C#/.Net | R-010 | net11.0 throughout, except the MSBuild logger (net10.0, D-083); commands and scripts are C# (D-047) | M10 |
 | Tab completion | R-011 | Completion from descriptors and value types, by grammar position (4.6) | M1, M2, M4 |
 | Tabs and panes | R-012 | Panels tiled with splits and tab stacks; Consoles are panels (D-055, D-057) | M6 |
 | Inline and background images, gifs, and video | R-013, R-014, R-015 (dropped, D-021) | `ImageResult` + SkiaSharp view; background image/GIF theme layer; no video | M4, M10 |

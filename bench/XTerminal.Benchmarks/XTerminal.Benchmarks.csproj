@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BenchmarkDotNet benchmarks for the command language (architecture §10.7 Performance row, §10.6):
+       Interpret on the golden corpus, the tokenizer and the Vocabulary snapshot build. Not a test project:
+       dotnet test never runs it. See bench/README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <!-- BenchmarkDotNet needs optimized code and pdbs it can read. -->
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XTerminal.Core\XTerminal.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\BenchResults.cs" Link="Shared\BenchResults.cs" />
+  </ItemGroup>
+  <ItemGroup Label="The golden corpus, shared with the language golden tests">
+    <Compile Include="..\..\tests\XTerminal.Core.Tests\Language\GoldenFile.cs" Link="Golden\GoldenFile.cs" />
+    <Compile Include="..\..\tests\XTerminal.Core.Tests\Language\FakeHere.cs" Link="Golden\FakeHere.cs" />
+    <Compile Include="..\..\tests\XTerminal.Core.Tests\Language\TestCommands.cs" Link="Golden\TestCommands.cs" />
+    <Compile Include="..\..\tests\XTerminal.Core.Tests\Language\LanguageTestHost.cs" Link="Golden\LanguageTestHost.cs" />
+    <None Include="..\..\tests\XTerminal.Core.Tests\Language\LanguageGolden.json" Link="Language\LanguageGolden.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\XTerminal.Core.Tests\Language\Packs\*.jsonc" Link="Language\Packs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- BenchmarkDotNet brings CommandLineParser, whose global namespace `CommandLine` hides the Extensibility type of
+       that name in the linked test commands. An alias keeps it out of the global namespace. -->
+  <Target Name="AliasCommandLineParser" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferencePath Condition="'%(Filename)' == 'CommandLine'">
+        <Aliases>CommandLineParser</Aliases>
+      </ReferencePath>
+    </ItemGroup>
+  </Target>
+</Project>
