@@ -1522,3 +1522,17 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Consequences: The roadmap's M5 exit list loses the sample out-of-process extension and both
   MCP items; the panels list loses Notifications as a separate panel; OP-06 keeps only the
   restore format. These docs follow when next edited.
+
+## D-088: Compare runs and Copy as tool command
+- Date: 2026-12-10
+- Status: Accepted (owner answers)
+- Context: The two questions D-087 left open.
+- Decision:
+  1. **Compare runs (OP-04) stays, in two steps.** First the test and build deltas on a rerun
+     ("2 fixed, 1 newly failing", "1 new error, 4 warnings gone"), as the roadmap plans. The
+     general engine (compare any two practical results: "Run again and compare", `Compare #12
+     #18`, live views marking what changed) comes later, not in M1. It is wanted eventually, so
+     result types keep stable item keys and columns that it can compare.
+  2. **Copy as tool command (OP-17) is cut.**
+- Consequences: The roadmap's OP-04 slice 2 row (generic engine) moves to Later; slice 3 (test and
+  diagnostic deltas) stays. OP-17 is removed from the roadmap when it is next edited.
