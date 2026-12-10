@@ -110,21 +110,34 @@ internal static class KeystrokeLatency
                     // Not the KeyTextInput helper of Avalonia.Headless: it runs dispatcher jobs and a render tick before it
                     // returns, so it can't separate the strip time from the frame time.
                     var keystroke = new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = line[i].ToString(), Source = input };
+                    Interpretation? before = window.Console.Current;
                     long start = Stopwatch.GetTimestamp();
                     input.RaiseEvent(keystroke);
                     long strip = Stopwatch.GetTimestamp();
+
+                    // What the Console showed at the strip stamp, read before the frame step runs dispatcher jobs (not timed).
+                    string? textAtStrip = input.Text;
+                    string stripAtStrip = window.Console.StripText;
+                    Interpretation? interpretedAtStrip = window.Console.Current;
+                    long frameStart = Stopwatch.GetTimestamp();
                     RenderFrame(compositor);
                     long frame = Stopwatch.GetTimestamp();
 
-                    // Guard against timing a no-op: the line and strip must be what Core gives, and a new frame was rendered.
-                    if (input.Text != typed)
+                    // Guard against timing a no-op: at the strip stamp the line is the typed prefix, the Console has
+                    // interpreted it anew and the strip is Core's strip for it; then a new frame was rendered.
+                    if (textAtStrip != typed)
                     {
-                        throw new InvalidOperationException($"The input holds '{input.Text}', not '{typed}': the keystroke didn't reach it.");
+                        throw new InvalidOperationException($"The input holds '{textAtStrip}', not '{typed}': the keystroke didn't reach it.");
+                    }
+
+                    if (ReferenceEquals(interpretedAtStrip, before) || stripAtStrip != expected[typed])
+                    {
+                        throw new InvalidOperationException($"When the keystroke '{line[i]}' returned, the strip wasn't Core's strip for '{typed}'.");
                     }
 
                     if (window.Console.StripText != expected[typed])
                     {
-                        throw new InvalidOperationException($"The strip for '{typed}' isn't Core's strip for that line.");
+                        throw new InvalidOperationException($"After the frame, the strip for '{typed}' isn't Core's strip for that line.");
                     }
 
                     string rendered = FrameHash(window);
@@ -137,7 +150,7 @@ internal static class KeystrokeLatency
                     if (!warmup)
                     {
                         toStrip.Add(Stopwatch.GetElapsedTime(start, strip).TotalMilliseconds);
-                        toFrame.Add(Stopwatch.GetElapsedTime(start, frame).TotalMilliseconds);
+                        toFrame.Add(Stopwatch.GetElapsedTime(start, strip).TotalMilliseconds + Stopwatch.GetElapsedTime(frameStart, frame).TotalMilliseconds);
                     }
                 }
 

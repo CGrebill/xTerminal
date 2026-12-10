@@ -156,7 +156,8 @@ internal static class Program
             {
                 Line($"Avalonia.Headless with Skia. {keystroke.Lines.Count} lines typed one character per keystroke, " +
                     $"{keystroke.Rounds} rounds after a warm-up round: {keystroke.InputToStripMs.Count} keystrokes. Every keystroke is " +
-                    "checked, untimed: the input holds the typed prefix, the strip is Core's strip for it and a new frame was rendered.");
+                    "checked, untimed: when the keystroke returns, the input holds the typed prefix, the Console has interpreted it anew " +
+                    "and the strip is Core's strip for it; then a new frame was rendered.");
                 Line();
                 Line("| Interval | Median | P95 | P99 | Max | Mean | Target |");
                 Line("| --- | --- | --- | --- | --- | --- | --- |");

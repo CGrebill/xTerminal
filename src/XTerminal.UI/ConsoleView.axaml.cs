@@ -26,7 +26,9 @@ public sealed partial class ConsoleView : UserControl
         InitializeComponent();
         Here.Text = context.Here.Folder + " ›";
         BlockList.ItemsSource = Blocks;
-        Input.TextChanged += (_, _) => Interpret();
+        // TextChanging, not TextChanged: Avalonia raises TextChanging synchronously once Text holds the new value, but
+        // posts TextChanged to the dispatcher, which would leave the strip one keystroke behind until the next job runs.
+        Input.TextChanging += (_, _) => Interpret();
         Input.AddHandler(KeyDownEvent, OnInputKeyDown, RoutingStrategies.Tunnel);
         Interpret();
     }

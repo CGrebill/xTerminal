@@ -1,8 +1,10 @@
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using XTerminal.Core.Language;
 using XTerminal.UI.Demo;
 
@@ -51,6 +53,29 @@ public sealed class ConsoleViewTests
         }
 
         Assert.Equal("Navigate srcx", console.InputBox.Text);
+    }
+
+    [AvaloniaFact]
+    public void The_strip_is_updated_with_the_text_before_the_dispatcher_runs()
+    {
+        MainWindow window = ShowWindow();
+        ConsoleView console = window.Console;
+        TextBox input = console.InputBox;
+        ParseContext context = DemoConsole.CreateContext();
+        string Expected(string line) => string.Join('\n', new CommandLanguage().Interpret(line, context).Strip);
+        Dispatcher.UIThread.RunJobs();
+
+        // A keystroke as the keyboard device raises it. Not KeyTextInput: it runs dispatcher jobs before it returns,
+        // which would hide a strip that only follows the text on a later dispatcher job.
+        foreach (char key in "git status")
+        {
+            input.RaiseEvent(new TextInputEventArgs { RoutedEvent = InputElement.TextInputEvent, Text = key.ToString(), Source = input });
+            Assert.Equal(Expected(input.Text ?? string.Empty), console.StripText);
+        }
+
+        Assert.Equal("git status", input.Text);
+        input.Text = "Status";
+        Assert.Equal(Expected("Status"), console.StripText);
     }
 
     [AvaloniaFact]
