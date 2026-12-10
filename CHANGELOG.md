@@ -49,3 +49,11 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   matrices in CI and supported SDKs only (D-081), the owner's answers on git sign-in, Stop, startup,
   memory and the M1 checklist (D-082), and technical defaults from the M0 results (D-083). The
   roadmap's M0 status and M1 checklist and `m0-triage.md` follow them.
+
+### Fixed
+
+- The interpretation strip no longer lags one keystroke: the Console updates it on `TextChanging`,
+  which Avalonia raises synchronously, not on the posted `TextChanged`. The latency bench now checks
+  the strip on every keystroke; the earlier "Input to strip text" figures need a rerun.
+- Spikes: the LIST-UI flood drain is bounded per frame, the LIST-UI text store no longer overflows
+  after a full 1 MB page, and S12 rejects `--files` below 1000 and `--runs` below 2.

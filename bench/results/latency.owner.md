@@ -33,6 +33,8 @@ Avalonia.Headless with Skia. 15 lines typed one character per keystroke, 20 roun
 | Input to strip text | 0.086 ms | 0.301 ms | 0.357 ms | 0.978 ms | 0.117 ms | |
 | Input to headless frame | 3.339 ms | 4.384 ms | 5.004 ms | 7.180 ms | 3.396 ms | < 16 ms median, < 33 ms p99 (keystroke to painted input, photon) |
 
+> **Correction (PR #1 review):** the "Input to strip text" row is not what its label says. In this run the Console listened to `TextChanged`, which Avalonia posts to the dispatcher, so the timer stopped once the TextBox text changed, before the line was interpreted and the strip set. The row needs a rerun with the fixed harness. The "Input to headless frame" row stands: the frame was drawn after the posted interpretation ran, and a probe showed every first frame already held the new strip.
+
 - `inputToStripMs`: TextInput routed event raised on the focused input line (as the keyboard device raises it) -> TextBox updates its text -> the Console interprets the line (Core Interpret) -> strip text set. Synchronous on the UI thread.
 - `inputToFrameMs`: inputToStripMs, then the headless render timer driven until the next composition batch is rendered: layout, commit and a Skia frame drawn on the CPU into the headless framebuffer. No OS input queue, GPU, swap chain, desktop compositor or display: not keystroke-to-photon.
 
