@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Host infrastructure (architecture §2.2): the main window, the Console and the theme. Avalonia 12.
+       References Core (and through it Extensibility) only; App is the one project that references it
+       (§2.3, checked by XTerminal.Architecture.Tests). -->
+  <PropertyGroup>
+    <RootNamespace>XTerminal.UI</RootNamespace>
+    <!-- AVLN3001: views that take their services in the constructor can't be created by Avalonia's runtime XAML
+         loader. Nothing loads them that way; App and the tests construct them. -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XTerminal.Core\XTerminal.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="XTerminal.UI.Tests" />
+  </ItemGroup>
+</Project>

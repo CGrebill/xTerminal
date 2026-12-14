@@ -22,9 +22,13 @@
 ## Continuous integration (GitHub Actions, Windows runners)
 - On every push and PR: restore, build, the test layers of `architecture/cross-cutting.md` §10.7, and a
   format check.
-- Nightly or on demand: the benchmark harness (D-022), with results kept for trend comparison.
-- On a release tag: self-contained R2R publish (D-029), build the installer (D-031), and attach
-  the artifacts to a GitHub Release.
+- Nightly or on demand: the benchmark harness (D-022), with results kept for trend comparison
+  (`.github/workflows/bench.yml`). For now the results are kept only as workflow artifacts (90
+  days); nothing compares them automatically yet.
+- On every push, and on a release tag: self-contained R2R publish (D-029), build the installer
+  (D-031) and smoke-test it (`installer` job in `ci.yml`). On a `v*` tag, `release.yml` does the
+  same and attaches the installer to a draft GitHub Release for the owner to publish. Commands:
+  `building.md`.
 
 ## Testing
 - Unit tests (xUnit or similar) per project.

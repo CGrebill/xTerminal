@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike S-12 (roadmap M0): git status cost. Generates a 10k-file repository in the temp folder and times
+       git status without optional locks, porcelain v2, NUL-separated (architecture §7.8). Throwaway code; never referenced by
+       src/, not in xTerminal.slnx. No packages. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>XTerminal.Spikes.S12.GitStatus</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Project>
+  <!-- Spike S-07 fixture. Stops MSBuild from importing the repository's Directory.Build.props (warnings as errors
+       under CI, analyzers), so the fixture builds the same in place and in the temp copy the runner uses. -->
+  <PropertyGroup>
+    <!-- The SDK's own TFM, so every installed SDK builds the fixture without downloading a targeting pack. The runner
+         writes net<SDK major>.0 here in its copy. -->
+    <TargetFramework>$(BundledNETCoreAppTargetFramework)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

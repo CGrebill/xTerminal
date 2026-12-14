@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike LANG (roadmap M0, S-17): runs command lines through the M0 command language and prints how each
+       resolves. Throwaway code; never referenced by src/. It uses Core's public API only, the golden-test
+       command descriptors and fakes as linked source, and the golden fixtures and packs as data. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>XTerminal.Spikes.Lang</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XTerminal.Core\XTerminal.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\tests\XTerminal.Core.Tests\Language\TestCommands.cs" Link="Shared\TestCommands.cs" />
+    <Compile Include="..\..\tests\XTerminal.Core.Tests\Language\FakeHere.cs" Link="Shared\FakeHere.cs" />
+    <None Include="..\..\tests\XTerminal.Core.Tests\Language\LanguageGolden.json" Link="Language\LanguageGolden.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\XTerminal.Core.Tests\Language\Packs\*.jsonc" Link="Language\Packs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

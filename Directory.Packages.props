@@ -1,0 +1,21 @@
+<Project>
+  <!-- Every dependency's licence is checked for GPL-3.0 compatibility and listed in
+       THIRD-PARTY-NOTICES.md before it's added here (D-011). -->
+  <ItemGroup Label="Test">
+    <PackageVersion Include="xunit.v3" Version="3.2.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+  </ItemGroup>
+  <ItemGroup Label="Benchmarks">
+    <PackageVersion Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
+  </ItemGroup>
+  <ItemGroup Label="UI">
+    <PackageVersion Include="Avalonia" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.1" />
+  </ItemGroup>
+</Project>

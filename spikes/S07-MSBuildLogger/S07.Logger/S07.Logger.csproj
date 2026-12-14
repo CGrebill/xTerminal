@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike S-07 (roadmap M0): an MSBuild logger that forwards build events as JSON lines over a named pipe.
+       Stand-in for XTerminal.MSBuild.Logger.dll (boundary T, architecture §2.2 and §7.8). Built for several target
+       frameworks so the spike can see which ones the installed SDKs' MSBuild loads. Throwaway code. -->
+  <PropertyGroup>
+    <!-- Directory.Build.props sets TargetFramework; clear it so TargetFrameworks cross-targets. -->
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>netstandard2.0;net10.0;net11.0</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>XTerminal.Spikes.S07.Logger</RootNamespace>
+    <!-- netstandard2.0 has no nullable attributes; keep the code simple. -->
+    <Nullable>disable</Nullable>
+    <!-- Microsoft.Build.Framework 18.x warned that it isn't tested on net8.0 and net10.0. net8.0 is gone (D-081); a
+         build with -p:SuppressTfmSupportBuildWarnings=false showed no warning for net10.0 on SDK 11.0.100. Kept so a
+         newer package doesn't break the spike on a TFM it loads on purpose. -->
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- MIT. Compile-time only: MSBuild supplies its own Microsoft.Build.Framework at run time, so nothing but
+         S07.Logger.dll is copied to the output. Not in Directory.Packages.props: spike only. -->
+    <PackageReference Include="Microsoft.Build.Framework" VersionOverride="18.12.2" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

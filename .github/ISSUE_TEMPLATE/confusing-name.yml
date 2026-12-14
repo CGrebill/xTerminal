@@ -1,0 +1,15 @@
+name: This name confused me
+description: A command, kind word, option or setting name didn't mean what you expected.
+labels: [newcomer-feedback, naming]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Which name?
+      placeholder: "e.g. `Gather`"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect it to do, and what would you have called it?

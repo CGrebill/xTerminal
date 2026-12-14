@@ -1121,3 +1121,418 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   `search_commands`, the `Set` grammar, and the user-only settings list. With this, every
   design question is closed and the design phase is complete. Implementation starts with
   roadmap M0.
+
+## D-076: Repository and solution layout; test framework
+- Date: 2026-12-04
+- Status: Accepted (M0)
+- Decision:
+  - One solution file, `xTerminal.slnx`, at the repository root.
+  - `src/<AssemblyName>/` holds one project per assembly of architecture §2.2. A project is
+    created only when a milestone needs it, never empty in advance (D-048).
+  - `tests/<AssemblyName>.Tests/` holds one test project per assembly, plus
+    `tests/XTerminal.Architecture.Tests/` for the dependency rules (§2.3, §10.7).
+  - `spikes/<Spike>/` holds throwaway spike code (roadmap M0). It's never referenced by `src/`
+    and never shipped. Each spike writes its report into `docs/design/research/spikes/`.
+  - `bench/` holds the benchmark harness. `build/` holds the installer script and release
+    tooling.
+  - Shared settings live in `Directory.Build.props`, versions in `Directory.Packages.props`
+    (central package management), and the SDK is pinned in `global.json` (.NET 11).
+  - Tests use **xUnit v3** (Apache-2.0), because `Avalonia.Headless.XUnit` (the UI test layer of
+    §10.7) is built on it.
+- Consequences: The placeholder `xTerminal.csproj` and `Program.cs` from the initial commit are
+  removed. `contributing/code-layout.md` and `AGENTS.md` record the layout and the build commands.
+
+## D-077: Users bring their own GGUF models
+- Date: 2026-12-04
+- Status: Accepted
+- Decision: xTerminal ships no model and has no in-app model downloader. Users add their own
+  `.gguf` files on first run (or skip), in Settings → Assistant → Models, or with
+  `Install assistant <file.gguf>`. They can add several, switch the active one, and remove them.
+  - Files are used in place by default; copying into `data\models` is an option.
+  - One model is active at a time; switching unloads the old one.
+  - Each model has its own offload and context-size settings, and a fit estimate for the
+    machine's RAM and VRAM.
+  - Models xTerminal hasn't been tested with are marked so. `Test assistant` runs the quick eval
+    set on the active model.
+  - The docs and the welcome block link to the recommended model's page (Gemma 4 E2B-it, D-010),
+    which opens in the browser.
+  - Model settings are user-only (D-074).
+- Rationale: The owner's idea. It's simpler (no catalogue, downloader, resume or hash checks,
+  D-048), keeps the app off the network (AQ-63), and lets users pick a model that fits their
+  hardware.
+- Supersedes: the model catalogue and in-app download in architecture §8.1 (AQ-30's model
+  manager details). D-010's recommended model stays.
+
+## D-078: Language implementation details settled in M0
+- Date: 2026-12-04
+- Status: Accepted (technical defaults chosen by the lead implementer; the owner may revisit)
+- Decision: The open points from the M0 language work (`design/research/spikes/LANG.md`):
+  1. Two plugin packs that define the same spelling open the **chooser**. Nothing depends on
+     load order (never guess, AQ-08).
+  2. An operator inside an escaped quote in a `Run` tail still opens the chooser with no parts.
+     Safe beats clever.
+  3. `1>` and `2>` join the operator list of AQ-78.
+  4. `BlockRef` values must exist: `Undo #999` is a diagnostic ("there is no block #999"), not a
+     run.
+  5. A pack-level `"arrow": "never"` is valid (it was a bug that it failed the Vocabulary).
+  6. When an app update adds a default word equal to a user's word, the Vocabulary flags that
+     row. The notice channel comes with the Settings panel in M1; until then the conflict is
+     reported by `Show diagnostics`.
+  7. A spelling pattern must start with a literal word. A capture-only head is a validation
+     error.
+  8. `~` and `~\path` bind to `Home` and `Home\path`. `%VAR%` expands from the session's
+     environment, which `ParseContext` carries. The strip shows the expanded value (AQ-61).
+  9. Rendering an id form to text returns a result that can fail. A form with no parsable text
+     is reported, not silently stored as JSON. `~` and `Home` store the same form.
+  10. The strip shows reversibility ("Undoable", "Can't be undone"). §4.8's example is amended to
+      match.
+  11. API names from M0 stand: `Severity` lives in Extensibility (used by `IResultWriter`),
+      `OptionAttribute.Safety` (an option that raises safety), `KeywordAttribute`,
+      `RawTailAttribute`, `Role.Format`, `ProgramRef`. `IValueType` gets a `BindContext` in M1,
+      and Core's type-based existence checks move behind value types then.
+  12. Flags in spelling rows match case-sensitively by default (`git branch -d` vs `-D`). A row
+      can mark itself case-insensitive (Windows tools such as `dir /S`). A partly quoted token
+      is literal, never a keyword. `Watch` can't watch another `Watch`.
+  13. Command ids follow `<module>.<word>[-<kind>]` (C1). The ids proposed in M0, including
+      `project.run-project`, `core.run-program`, the `console.*` block commands and `docs.help`, are
+      accepted. Ids aren't user-facing (D-072).
+  14. §4.1's `Last = #12, 34 files` is aligned with §4.8's `Last (#12, 14 files)` form.
+
+## D-079: Quotes and special characters; quoted paths under Home
+- Date: 2026-12-04
+- Status: Item 2 Accepted (owner answer). Item 1 Accepted as a technical default (the owner asked
+  to keep `*` and `#` working without quotes; the owner may revisit the quoted cases).
+- Supersedes: the parts of D-078 items 8 and 12 named below. Answers the two LANG.md open items on
+  partly quoted value tokens and on paths under Home with a space.
+- Decision:
+  1. **Special characters need no quotes; quotes turn them off.** Unquoted `#14`, `*.cs`, `?` and
+     `NAME=value` keep their meaning, so `Run #14` and `Find *.cs` never need quotes. A token's
+     special shape (block reference `#n`, pattern `*` or `?`, assignment `=`) comes only from its
+     unquoted characters. A character inside quotes is plain text:
+     - `Undo "#"12` and `Run "#"14` are the text `#12` and `#14`, not block references.
+     - `Find "*".cs` is the same as `Find "*.cs"`: text, which means contents (§4.2).
+     - `Set A="b c"` and `Set "A"=b` are assignments, because the `=` is unquoted. Assignments
+       keep rendering as `NAME="a b"`.
+     - The rest of D-078 item 12 stands: a partly quoted token is never a command word, kind,
+       role, option, keyword or operator.
+  2. **A path with spaces goes in quotes as a whole, and `~` still means Home inside them.** In a
+     path value, a token whose first character is `~`, followed by `\`, `/` or nothing, is under
+     Home whether the `~` is quoted or not: `Open "~/My Docs/Document.docx"`, `"~\My Docs"`,
+     `"~"`, `~"\My Docs"` and `~\"My Docs"` all mean the same as the unquoted form would. This
+     supersedes the part of D-078 item 8 (as LANG.md applied it) that made a quoted `~` literal.
+     - A folder really named `~` is written `.\~`.
+     - Separators after `~` are kept as typed; Windows reads `/` and `\` alike. The strip shows
+       the full resolved path.
+     - Rendering a stored Home path uses `Home\…` when that reads back to the same form.
+       Otherwise (it needs quotes for a space, or `.\Home\…` also exists) it uses `~\…`, quoted
+       when needed: `Navigate "~\My Docs"`.
+     - Unchanged: `%NAME%` inside quotes stays literal, and a quoted special word (`"Home\src"`)
+       is a folder of that name (`.\Home\src`). The owner may revisit both.
+- Clarification (2026-12-04, M0 implementation): the separator right after `~` is stored as `\`, so
+  `~/src` and `Home\src` keep storing the same form (D-078 item 9). Later separators are kept as
+  typed (`Home\My Docs/Document.docx`).
+
+## D-080: No history-corpus or writing test for Spike LANG
+- Date: 2026-12-06
+- Status: Accepted (owner answer)
+- Context: Spike LANG's go bar asked for two owner tasks: run a redacted corpus of the owner's own
+  command history (90% of lines resolve to the intended command or the chooser's top three) and
+  write 20 everyday tasks unaided (18 of 20). The owner judged the work not worth the result:
+  default spellings can be changed in Settings (D-072), and real gaps reach the project through
+  the issue templates (D-071).
+- Decision:
+  1. The history corpus is dropped. The spike harness keeps its `--here` and `private/` support
+     for anyone who wants to run it.
+  2. The 20-task writing test is dropped. It is replaced by the owner using xTerminal daily from
+     M1 on, and by the "couldn't find" and "confusing name" issue templates.
+  3. Spike LANG's remaining bars stand: every §4.4 example resolves as documented, no ambiguous
+     line auto-runs, parse and classify under 2 ms.
+- Consequence: Spike LANG passes M0 on the golden sample (D-078, D-079). Misses found in daily use
+  are fixed in the Vocabulary defaults or the spelling packs, not by reopening the grammar.
+
+## D-081: Tool matrices run in CI; build integration supports supported SDKs only
+- Date: 2026-12-06
+- Status: Accepted (owner answer)
+- Context: The M0 run on the owner's PC skipped the S-01, S-02 and S-04 rows for npm, npx, docker,
+  az, pip and python, because they aren't installed there, and S-07 had no SDK 8. The owner
+  doesn't use those tools and doesn't want to install them. .NET 8 and .NET 9 reached end of
+  support on 10 November 2026.
+- Decision:
+  1. Behaviour checks for programs the owner doesn't use run on GitHub's `windows-latest`
+     runner, which has them installed. They are behaviour checks (hangs, windows, encodings,
+     routing), not speed bars. Speed and latency bars still come from the owner's machine (D-022).
+  2. xTerminal's build integration (the MSBuild logger, architecture §7.8) supports the .NET SDKs
+     that Microsoft supports: today SDK 10 and SDK 11. An SDK leaves the test matrix when its
+     support ends, as Windows 10 did (D-068). Older SDKs are not tested and may not load the
+     logger.
+  3. The S-07 matrix runs in CI with SDK 10 and SDK 11 side by side. Each SDK's build starts with
+     a clean MSBuild environment, so one SDK's variables never leak into another's build.
+
+## D-082: Owner answers on the M0 results
+- Date: 2026-12-06
+- Status: Accepted (owner answers to the five questions in `design/research/m0-triage.md`)
+- Context: The M0 runs on the owner's PC and in CI (D-081) met most bars. They missed Stop
+  (about 0.6 s against < 300 ms), warm start (613 ms against < 500 ms) and idle memory (162-194 MB
+  working set, 137-158 MB private, against < 150 MB, with no counter named), and S-03 (git
+  sign-in prompts) never ran.
+- Decision:
+  1. **Git sign-in (S-03).** Until the in-block prompt is tested in M1, git operations that need
+     a sign-in (HTTPS credentials, an SSH passphrase, the Git Credential Manager dialog) use the
+     separate window (§7.3). S-03 runs during M1. The in-block prompt (askpass bridge, §7.5)
+     replaces the separate window only once it passes.
+  2. **Stop.** Stop closes the program's input and sends Ctrl+C at the same time; there is no
+     500 ms wait between them. The job is terminated after 3 s, or at once on a second Stop.
+     This supersedes the §7.6 timing of AQ-20 (D-067). Reason: Ctrl+C alone stops most programs
+     in 67-99 ms, and `npm run dev` only stops when both happen (cmd.exe asks "Terminate batch
+     job (Y/N)?").
+  3. **Startup.** Warm start < 500 ms stays the goal. It is not a release gate: M1 works on it
+     (phase timestamps in `--startup-probe`, composite ReadyToRun, deferred work), and the owner
+     decides at the end of M1 whether a small miss ships. An empty Avalonia window already takes
+     about 530 ms on the owner's PC.
+  4. **Memory.** Idle memory is a rough aim, not a precise bar: about 150 MB with one Console
+     and 500 blocks, read as the number Task Manager shows for xTerminal and reported in round
+     numbers. Only a clear regression (tens of MB) is a finding. This supersedes the precision
+     of D-022's memory row and §10.6.
+  5. **M1 daily use.** The owner's daily programs are git, dotnet, `cd` and `ls` (in xTerminal,
+     `Navigate` and `List`). The M1 daily-use checklist uses those. npm, Python, vim and ssh are
+     covered by the CI matrix (D-081), not by the owner's week. A long-running `dotnet run` or
+     `dotnet watch` replaces `npm run dev` as the program the owner stops from the input line, and
+     a git sign-in (item 1) exercises the separate window.
+
+## D-083: Technical defaults from the M0 results
+- Date: 2026-12-06
+- Status: Accepted (technical defaults chosen by the lead implementer from the M0 evidence; the
+  owner may revisit)
+- Supersedes: these parts of the D-067 answers: AQ-20's `cmd.exe /d /s /c` form and "UTF-8 by
+  default" (§7.3), AQ-29's expectation that a logger load failure simply stops the build (§7.8),
+  and AQ-45's binary-output trigger on invalid sequences for captured output (§6.3). The rest of
+  those answers stands.
+- Context: The M0 triage (`design/research/m0-triage.md`, section 1 and miss 3) lists architecture
+  rows that the M0 runs show are wrong or silent as written. D-082 answers the owner questions
+  (git sign-in, Stop, startup, memory). This entry covers the engineering rows that are not owner
+  choices. "CI" means GitHub run 47694762206 on `windows-latest` (Windows Server 2025, build
+  26100, D-081). Its raw files are `spikes/WinProcess/results/S0{1,2,4}-ci-windows-latest-20261206.md`
+  and `spikes/S07-MSBuildLogger/results/S07-ci-windows-latest-20261206.md`, cited below as
+  S01-ci, S02-ci, S04-ci and S07-ci. "LIST raw" is
+  `spikes/LIST-UI/results/LIST-windows-20261206-1354.md` (owner's PC). S-11 and S-16 have no
+  committed raw file; their reports are cited. S-08's GPU and latency numbers are in the LIST raw
+  file; its AvaloniaEdit gap is cited from S-08.md.
+- Decision:
+  1. **`.cmd` and `.bat` arguments (§7.3).** They run as
+     `cmd.exe /e:ON /v:OFF /d /c ""script" args"`, each argument escaped by the tested rule. This
+     replaces `cmd.exe /d /s /c`. Evidence: 18 of 18 test arguments round-trip, including `^`,
+     `%PATH%`, `&`, `|`, `<x>` and non-ASCII text, where the naive launch breaks 7; real
+     `npm install "is-number@^7" --dry-run` works (S02-ci :121-146).
+  2. **Output encoding (§7.3).** A profile `encoding` wins. Without one, output is decoded as
+     UTF-8 when the bytes are valid UTF-8, else with the OEM code page of the child's console.
+     Python gets `PYTHONUTF8=1` from its profile (§7.4, §7.5).
+     - Evidence: git and Python with `PYTHONUTF8=1` write UTF-8 (7 of 7 names). `cmd /c dir`, a
+       .NET console app, Windows PowerShell and pwsh 7 write OEM bytes (S04-ci :20-29). Python
+       without the variable fails with `UnicodeEncodeError` (S04-ci :24).
+     - Limit: the OEM fallback only shows what the OEM code page can hold. Those programs got 3
+       of 7 names right; the other names are lost before the bytes reach xTerminal. A program
+       that writes the ANSI code page is decoded wrongly by the fallback and needs a profile
+       `encoding` entry. S-04 saw this with Python before its profile variable: ANSI 1252 bytes,
+       0 of 7 names as OEM (S04-ci :24).
+     - For captured output, the binary-output rule (§6.3) counts NUL and the control bytes other
+       than CR, LF, TAB, BS and ESC, not invalid UTF-8, because invalid UTF-8 now means OEM text.
+       `View` keeps AQ-45's rule: NUL or invalid sequences in the file's detected codec (§7.7).
+     - Open for M1: whether the UTF-8/OEM choice is made per line or per stream; the stdin
+       encoding (not measured in M0; it stays UTF-8 unless the profile says otherwise); and a CI
+       check whether setting the child console's code page to 65001 makes .NET apps and
+       PowerShell write UTF-8. `cmd /c chcp 65001 & dir /b` still wrote OEM bytes (S04-ci :22).
+  3. **Programs started with `start` stay in the job; a new window's host does not (§7.3).**
+     Programs that a captured program starts with `start`, with or without `/b`, are in the
+     per-command job, so Stop ends them with the tree. The console host of a new window (Windows
+     Terminal and OpenConsole, under the default terminal application) is outside the job
+     (S02-ci :106: `Child(3804)` and `Child(4248)` in the job; WindowsTerminal and OpenConsole
+     "not in job"). Whether that window closes when its program is killed was not tested
+     (S-02.md:144-146). It is an M1 check.
+  4. **Quiet hint for silent blocks (§7.3).** A captured block with no output for about 10 s
+     (a setting) and no open partial line shows a quiet hint: "No output for a while: Run in
+     separate window · Stop". It is a hint only: the block does not enter NeedsInput, and there is
+     no pulse or notification. It goes away when output arrives. The 3 s "Waiting for input?" rule
+     for an open partial line is unchanged. Evidence: a program that reads `CONIN$` sits silent
+     until killed (S01-ci :25), and `python` with no arguments writes nothing (S01-ci :78).
+  5. **Shipped routing entries (§7.4)**, from the S-01 matrix (S01-ci :47-78). The harness's
+     "suggested route" column is a heuristic and is not used.
+
+     | Program | Observed | Shipped entry |
+     | --- | --- | --- |
+     | `npm init` | Waits at its questionnaire (:57); `npm init -y` runs captured (:58) | Separate window |
+     | `docker run -it` | Refuses: "stdin is not a terminal" (:64) | Separate window |
+     | `gh auth login` | Waits for the browser sign-in (:67) | Separate window |
+     | `az configure` | Refuses: "no tty available" (:70) | Separate window |
+     | `python` with no arguments | Waits with no output (:78) | Separate window (the `whenNoArguments` row already has it) |
+     | `winget list` | Without `--disable-interactivity` it waits on the source-agreement prompt (:72). With it, it fails at once, asking to accept the agreements (:73). | `appendArgs` stays. How the agreement gets accepted is open (below). |
+
+     - `gh auth status`, `az account show` and `npx` of a missing package fail because nobody is
+       signed in or the package doesn't exist. They stay captured.
+     - The refusal messages "stdin is not a terminal" and "no tty available" become profile
+       detectors (§7.3), so other spellings of these commands still get the "Run in separate
+       window" offer.
+     - Open: how `args` match is not decided by §7.4 or the evidence. The rule must route
+       `npm init` but not `npm init -y`, and must catch `docker run -it` when other options come
+       first or the flags are split (`-i -t`, `--interactive --tty`). Also open: how winget's
+       source-agreement prompt is reached when `--disable-interactivity` is appended (for example a
+       detector for "source agreements were not agreed to" that offers the separate window without
+       the appended flag).
+  6. **MSBuild logger (§7.8, §2.2).**
+     - **TFM.** The logger targets a TFM that every supported SDK's MSBuild loads (D-081 item 2):
+       today `net10.0`, the runtime of SDK 10. A net10.0 and a netstandard2.0 build both load on
+       SDK 10 and SDK 11; a net11.0 build crashes SDK 10 with `MSB1025`, exit -532462766
+       (S07-ci :39-44). net10.0 is chosen over netstandard2.0 because netstandard2.0 adds only
+       .NET Framework MSBuild, which §7.8 never uses (`dotnet build` only), and pulls in
+       `Microsoft.NETCore.Platforms`, whose licence is not yet checked (D-011;
+       `spikes/S07-MSBuildLogger/README.md`:115). The TFM moves only when a supported SDK can no
+       longer load it.
+     - **Failure rule.** The logger writes an init line on the pipe when MSBuild starts it
+       (S07-ci :59). When `dotnet build` exits and no init line arrived, the logger failed,
+       whatever the exit code. The block says so and the build runs again without the logger
+       (console lines and SARIF). Evidence: every load or start failure sent nothing on the pipe,
+       with exit 1 and `MSB1020`, `MSB1021` or `MSB1029` (S07-ci :119-123), or with `MSB1025` and
+       exit -532462766 (S07-ci :41).
+     - **Last-known warnings.** An incremental build does not report again the warnings of a
+       project it skips (S07-ci :111: 0 of 1). The .NET module keeps each project's last-known
+       warnings and shows them, marked as from an earlier build, until that project builds again.
+  7. **Performance terms (§10.6).**
+     - **No UI freeze**: no UI frame gap over 100 ms, and the queue between the process host and
+       the UI stays bounded. Measured at 50 MB/s: longest gap 48.1-90.8 ms; queue high-water
+       2.1-3.5 MB (LIST raw :27, :95-317).
+     - **Stop visible**: the time from Stop to the exit of the root process, for a program that
+       obeys Ctrl+C or end of input; target < 300 ms. A program that ignores both is covered by
+       "tree gone within the ladder timeout" (3 s, D-082 item 2). Ctrl+C alone stopped the tested
+       programs in 69-99 ms to root exit (S02-ci :43-88, the `CtrlCHelper` rows).
+     - **Keystroke latency**: for M1 it is measured as input to render complete (the input event
+       to the composition batch that draws it), the proxy the M0 harness used (S-08.md).
+       Keystroke-to-photon is measured before M4.
+  8. **Long captured text (§6.3).** Captured text is shown in segments (list items of about 500
+     lines), never as one list item as tall as all its lines. A scroll region inside the block is
+     the documented fallback. Evidence, from the headless run on the owner's PC: one item at
+     50 MB/s drew 0 frames/s, 1609 ms median per frame, and grew to 1703.7 MB working set (LIST raw
+     :343); segments and the region both kept 60 frames/s (LIST raw :339, :341).
+  9. **Input control (§4.9).** The input line starts as a plain `TextBox` with inline highlighting,
+     AQ-51's fallback. AvaloniaEdit and TextMateSharp are checked on Avalonia 12 in CI, with their
+     licence check (D-011), before the Editor work. They were not run in M0 (S-08.md:8, :77).
+  10. **Smart App Control (§10.8).** Before the first public release, the unsigned helpers
+      (D-042) are tested once on a clean Windows 11 VM with Smart App Control enforcement on. The
+      M0 run was in evaluation mode, which says nothing about enforcement (S-16.md:44).
+  11. **Delete to the Recycle Bin (§3.6).** The shell delete is called only when `CanRecycle`
+      says yes. Afterwards the effects service checks that the bin holds the item's `$I` record.
+      If it doesn't, the item is reported as deleted permanently, "Can't be undone", and no undo
+      entry is journaled for it. Evidence: the shell silently deleted a 275-character path and an
+      over-size file permanently; `CanRecycle` predicted both (S-11.md:49-50).
+- Rationale: Each item follows the cited M0 evidence. None changes the architecture's structure
+  (triage section 1). Where the evidence doesn't settle a point, it is named as open instead of
+  decided. Two numbers are chosen defaults, not measured values, so the owner can revisit them:
+  the 10 s quiet-hint delay of item 4 (a setting; the S-01 `CONIN$` case used a 5 s cap) and the
+  100 ms frame gap of item 7 (the worst gap measured was 90.8 ms).
+- Consequences: Architecture §2.2, §3.6, §4.9, §6.3, §7.3, §7.4, §7.8, §10.6 and §10.8 are
+  updated, together with the D-082 changes (§7.5, §7.6, §10.6). The open points of items 2 and 5,
+  and the window check of item 3, are M1 work. The logger items are M2 work. Two failed go bars
+  get no fallback here: the S-12 touched-files case (whether a status may write the index is an
+  owner question, S-12.md open point 1) and the keystroke median during the flood (M1 work,
+  triage miss 6).
+
+## D-084: Script commands compile with the installed .NET SDK; Roslyn is not shipped
+- Date: 2026-12-06
+- Status: Accepted (owner answer)
+- Context: Roslyn served only script commands and AI-written commands (D-047, D-050). It adds
+  about 39 MB to a 122 MB app (S-06: Roslyn 26.4 MB, satellites 6.5 MB, `ref\` 6.2 MB) and a
+  module to own. xTerminal's users are .NET developers, who have the SDK installed.
+- Decision:
+  1. Script commands and AI-written commands stay ordinary `.cs` files (§9.3). xTerminal compiles
+     each one with the user's installed .NET SDK (`dotnet build` of a small generated project,
+     SDK 10 or later per D-081) and caches the result. Startup never compiles.
+  2. Roslyn is not shipped. `XTerminal.Scripting` no longer references it.
+  3. The banned-API check becomes an analyzer that runs inside the SDK's compiler.
+  4. Without an SDK, script commands are unavailable and xTerminal says why.
+  5. The C# REPL (D-009, lower priority) loses its built-in Roslyn route. Its approach is decided
+     when it is planned.
+- Evidence: a container measurement (Linux, 4 vCPU, not the owner's PC) of a changed one-file
+  script: about 1.0 s for the first restore, 1.8 s for a cold build, 0.35 s for a warm build with
+  the SDK's build servers running, 0.7 s with node reuse off. Built-in Roslyn was 0.5 s cold and
+  12 ms warm on the owner's PC (S-06). M3 measures the SDK route on the owner's PC.
+- Supersedes: the Roslyn compile route of §9.3 (AQ-35, D-067) and the Roslyn row of §2.2.
+  §9.3 and §2.2 are updated when M3 starts.
+
+## D-085: The C# editor is a separate app after v1
+- Date: 2026-12-06
+- Status: Accepted (owner answer); the editor itself is Proposed
+- Context: The owner wants a C# editor "just short of a full IDE" and can't find a good one.
+  D-007 already planned an IDE that hosts or drives xTerminal.
+- Decision:
+  1. The editor is a separate app in the same family, planned after xTerminal v1 (after M5). It
+     reuses xTerminal's shared parts (Core, UI, the AI harness, the MSBuild logger) and drives
+     xTerminal through the control API (D-007, D-030).
+  2. Expected building blocks, checked when it is planned: an existing C# language server for
+     completion, navigation and refactoring, and netcoredbg (MIT) for debugging. Microsoft's
+     debugger is licensed for Microsoft products only.
+  3. M0-M5 don't change, except that the Editor panel picks a text engine that can grow into the
+     editor app, and opening a diagnostic or stack frame goes to its file and line (AQ-86).
+
+## D-086: Owner answers on the bloat review (first part)
+- Date: 2026-12-10
+- Status: Accepted (owner answers)
+- Context: A review of planned features and dependencies looked for weight like Roslyn's (D-084).
+  The owner answered its questions on 2026-12-10. Questions on outside connections (D-030) and
+  the remaining extras are still open.
+- Decision:
+  1. **GPU engine optional.** The AI's Vulkan engine (about 55 MB) is an optional installer
+     component. Without it the assistant runs on the CPU engine. Its size is stated in the
+     installer and the release notes.
+  2. **One drawing path: Glass.** xTerminal ships only the better-looking Glass path (desktop
+     blur behind the window). The separate Performance mode is dropped. M0 measured no typing or
+     memory gap between the paths on the owner's PC (LIST-UI results). Where Windows turns
+     transparency off, the window falls back as D-014 describes (Mica, Acrylic, tint, opaque).
+     Supersedes D-014's choice of setting.
+  3. **Floating panels inside the window first.** M4 builds panels that float over xTerminal's
+     own window, alongside the Tiled layout inside it (D-055 stays: panels tile inside the
+     window). The desktop-wide HUD (separate top-level windows, tray, global show/hide hotkey)
+     moves to Later. Supersedes D-055's timing of HUD mode, not its concept.
+  4. **No colour-scheme import.** Importing Windows Terminal and iTerm2 schemes is cut: program
+     colours are stripped (D-044), so a 16-colour palette has nothing to colour. Themes are JSON
+     packs. Supersedes that part of D-025.
+  5. **System Monitor stays.** The live CPU, GPU, RAM, disk and network graphs stay as D-059
+     decided (the owner's own choice; the review wrongly listed them as design-added).
+- Consequences: The roadmap, `architecture/results-and-ui.md` (rendering modes) and the settings
+  list drop Performance mode when next edited; M4's HUD row becomes floating panels in the window.
+
+## D-087: Owner answers on the bloat review (second part)
+- Date: 2026-12-10
+- Status: Accepted (owner answers)
+- Context: Follows D-086. The owner answered the questions on outside connections and extras on
+  2026-12-10. "Compare runs" (OP-04) and "Copy as tool command" (OP-17) are still open.
+- Decision:
+  1. **Outside connections in v1:** declarative packs, C# script commands (D-084), in-process
+     plugins, and the `xtp/1` control API for driving xTerminal from another app (the editor app,
+     D-085), plus `--input`. **After v1:** third-party out-of-process extensions over `xtp/1`, MCP
+     in (the assistant using MCP servers' tools) and MCP out (other AIs using xTerminal's
+     commands). The `xtp/1` contract is still versioned and kept stable from v1, so extensions
+     can be added later without a new protocol. Supersedes D-030's "first version" for layer 2
+     extensions and MCP.
+  2. **Cut:** community cheat sheets and curated library packs (part of D-018); `.xtblocks` files
+     and the CSV, JSON, Markdown and HTML exporters (OP-06 slice 5). The `BlockRecord` format
+     stays for session restore. Copy and drag keep their text, JSON and CSV formats.
+  3. **Kept:** the Command Index "All Commands" tab (D-057), and the opt-in global hotkey that
+     brings the window forward (OP-19).
+  4. **Merged:** Activity and Notifications become one Activity panel with a filter: running and
+     recent commands plus the history of pulses, finished background commands and AI requests
+     (D-059, D-015).
+- Consequences: The roadmap's M5 exit list loses the sample out-of-process extension and both
+  MCP items; the panels list loses Notifications as a separate panel; OP-06 keeps only the
+  restore format. These docs follow when next edited.
+
+## D-088: Compare runs and Copy as tool command
+- Date: 2026-12-10
+- Status: Accepted (owner answers)
+- Context: The two questions D-087 left open.
+- Decision:
+  1. **Compare runs (OP-04) stays, in two steps.** First the test and build deltas on a rerun
+     ("2 fixed, 1 newly failing", "1 new error, 4 warnings gone"), as the roadmap plans. The
+     general engine (compare any two practical results: "Run again and compare", `Compare #12
+     #18`, live views marking what changed) comes later, not in M1. It is wanted eventually, so
+     result types keep stable item keys and columns that it can compare.
+  2. **Copy as tool command (OP-17) is cut.**
+- Consequences: The roadmap's OP-04 slice 2 row (generic engine) moves to Later; slice 3 (test and
+  diagnostic deltas) stays. OP-17 is removed from the roadmap when it is next edited.

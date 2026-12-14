@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- xTerminal.exe: the composition root (architecture §2.2, §2.3 rule 3). The only project that references
+       XTerminal.UI. Framework-dependent here; the release pipeline publishes it self-contained and
+       ReadyToRun (D-005, D-029). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>xTerminal</AssemblyName>
+    <RootNamespace>XTerminal.App</RootNamespace>
+    <!-- Until the release pipeline sets real versions (roadmap M0). -->
+    <Version>0.0.0-dev</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XTerminal.UI\XTerminal.UI.csproj" />
+  </ItemGroup>
+</Project>

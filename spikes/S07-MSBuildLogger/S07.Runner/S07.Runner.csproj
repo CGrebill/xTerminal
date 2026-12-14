@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike S-07 (roadmap M0): MSBuild logger. Builds S07.Logger for each target framework, builds a copy of the
+       fixture solution with it through `dotnet build`, listens on the named pipe and writes the report.
+       Throwaway code; never referenced by src/, not in xTerminal.slnx. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>XTerminal.Spikes.S07.Runner</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

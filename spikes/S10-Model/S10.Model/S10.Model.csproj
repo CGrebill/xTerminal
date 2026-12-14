@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike S-10 (roadmap M0): local model. Loads a user-supplied Gemma 4 E2B-it GGUF through LLamaSharp and
+       measures speed, memory, per-request grammar, IChatClient tool calls, a first eval set and queue latency
+       (architecture §8.1, §8.3). Throwaway code; never referenced by src/, not in xTerminal.slnx. Not in
+       Directory.Packages.props: spike only, pinned with VersionOverride (licences in README.md). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>XTerminal.Spikes.S10.Model</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="LLamaSharp" VersionOverride="0.30.0" />
+    <!-- Both native backends ship side by side; the app picks one per process (backend option: cpu or vulkan). -->
+    <PackageReference Include="LLamaSharp.Backend.Cpu" VersionOverride="0.30.0" />
+    <PackageReference Include="LLamaSharp.Backend.Vulkan" VersionOverride="0.30.0" />
+  </ItemGroup>
+</Project>

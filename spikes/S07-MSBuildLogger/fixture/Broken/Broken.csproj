@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Fixture project 3 of 3: fails with one compiler error (CS0029). -->
+</Project>

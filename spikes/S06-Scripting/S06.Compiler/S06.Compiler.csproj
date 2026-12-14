@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike S-06: the only assembly that references Roslyn, so the host loads Roslyn only when it calls in here.
+       Stand-in for XTerminal.Scripting (boundary L). Throwaway code; never referenced by src/. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>XTerminal.Spikes.S06.Compiler</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- MIT. Matches the compiler in SDK 11.0.100 (5.12.0). Not in Directory.Packages.props: spike only. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.12.0" />
+  </ItemGroup>
+</Project>

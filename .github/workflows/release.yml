@@ -1,0 +1,147 @@
+# The release pipeline (roadmap M0 exit criterion 4; architecture 10.8; D-029, D-031, D-040, D-042; AQ-49).
+#
+# On a pushed tag v<SemVer> (v0.1.0, v0.2.0-preview.1): build and test, publish the app self-contained and ReadyToRun,
+# build the per-user installer, smoke-test it, and create a *draft* GitHub Release with the installer and its SHA-256
+# file. The owner reviews the draft and publishes it by hand. Nothing here creates or pushes a tag.
+#
+# Run by hand (workflow_dispatch) from a tag, it does the same. Run by hand from a branch, it is a dry run: the same
+# build with version 0.0.0-dev.<run>, uploaded as a workflow artifact, and no release.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CI: "true"
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if ($env:REF_TYPE -eq 'tag') {
+            if ($env:REF_NAME -notmatch '^v(\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$') {
+              throw "Tag '$env:REF_NAME' is not v<SemVer> (v1.2.3 or v1.2.3-preview.1)."
+            }
+            $version = $Matches[1]
+          } else {
+            $version = "0.0.0-dev.$env:RUN_NUMBER"
+            Write-Host "Not a tag: dry run as $version, no release."
+          }
+          $prerelease = if ($version.Contains('-')) { 'true' } else { 'false' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$prerelease" >> $env:GITHUB_OUTPUT
+          "XT_VERSION=$version" >> $env:GITHUB_ENV
+      - name: Restore
+        run: dotnet restore xTerminal.slnx
+      - name: Build
+        run: dotnet build xTerminal.slnx --no-restore --configuration Release
+      - name: Test
+        run: dotnet test xTerminal.slnx --no-build --configuration Release
+      - name: Publish the app (self-contained, ReadyToRun)
+        run: ./build/publish.ps1 -Version $env:XT_VERSION
+      - name: Install Inno Setup 6
+        run: ./build/installer/install-inno-setup.ps1
+      - name: Build the installer
+        run: ./build/installer/build-installer.ps1 -Version $env:XT_VERSION
+      - name: Smoke test (install, start, upgrade, uninstall)
+        run: ./build/installer/smoke-test.ps1 -Installer "artifacts/installer/xTerminal-$env:XT_VERSION-win-x64-setup.exe" -Version $env:XT_VERSION -LogDir "$env:RUNNER_TEMP/installer-logs" -InstallRoot "$env:RUNNER_TEMP/install root"
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-installer
+          path: artifacts/installer/
+          if-no-files-found: error
+          overwrite: true
+      - name: Upload the install logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-installer-logs
+          path: ${{ runner.temp }}/installer-logs/
+          if-no-files-found: warn
+          overwrite: true
+
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download the installer
+        uses: actions/download-artifact@v8
+        with:
+          name: release-installer
+          path: release
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build.outputs.version }}
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          installer="release/xTerminal-${VERSION}-win-x64-setup.exe"
+          test -f "$installer"
+          test -f "$installer.sha256"
+          (cd release && sha256sum --check "xTerminal-${VERSION}-win-x64-setup.exe.sha256")
+
+          cat > notes.md <<NOTES
+          Draft release notes for xTerminal ${VERSION}. Edit before publishing; the changes are in CHANGELOG.md.
+
+          ## Install
+
+          Run \`xTerminal-${VERSION}-win-x64-setup.exe\`. It installs for your user only, without admin rights, to
+          \`%LOCALAPPDATA%\\Programs\\xTerminal\` by default: the program in \`app\\\` and your settings and data in
+          \`data\\\`. Upgrading replaces \`app\\\` and keeps \`data\\\`. Uninstalling asks before deleting \`data\\\`.
+          Windows 11 x64 only.
+
+          The installer and the program are not code-signed yet, so Windows SmartScreen may say "Windows protected
+          your PC". Choose **More info**, then **Run anyway**. Check the download against the \`.sha256\` file first.
+
+          Updates are manual: download and run the new installer.
+          NOTES
+
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]; then
+              echo "A published release for $TAG already exists; not changing it." >&2
+              exit 1
+            fi
+            echo "Updating the existing draft release for $TAG."
+            gh release upload "$TAG" "$installer" "$installer.sha256" --clobber
+          else
+            args=(--draft --verify-tag --title "xTerminal ${VERSION}" --notes-file notes.md)
+            if [ "$PRERELEASE" = "true" ]; then args+=(--prerelease); fi
+            gh release create "$TAG" "$installer" "$installer.sha256" "${args[@]}"
+          fi

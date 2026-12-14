@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A minimal MSBuild logger for S-16: proves `dotnet build -logger:<path>` loads an assembly
+       from an install path with spaces and non-ASCII characters. Compiled against the SDK's own
+       Microsoft.Build.Framework.dll (not copied, no package). Throwaway code. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>XTerminal.Spikes.WinProcess.Logger</RootNamespace>
+    <AssemblyName>XtSpikeLogger</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.Build.Framework">
+      <HintPath>$(MSBuildToolsPath)/Microsoft.Build.Framework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

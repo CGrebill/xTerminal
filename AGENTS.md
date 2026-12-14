@@ -11,9 +11,9 @@ emulator and does not host a shell ([vision](docs/design/vision.md), D-044).
 
 ## Where we are
 
-**Design phase.** No product code exists yet; code starts with M0 of the
-[roadmap](docs/design/roadmap.md). `xTerminal.csproj` and `Program.cs` at the root are
-placeholders from the first commit: leave them alone. Everything below about code is **Planned**.
+**M0 of the [roadmap](docs/design/roadmap.md)** (spikes and walking skeleton). The design phase is
+complete (D-075). The solution skeleton exists; most assemblies don't yet, and each is created
+only when a milestone needs it (D-076).
 
 ## Hard rules
 
@@ -79,9 +79,10 @@ they are checked by the registry validation test, not by analyzers.
 | User docs (source of the in-app Docs panel) | [docs/user/](docs/user/README.md) (outline) |
 | Extension author docs | [docs/extending/](docs/extending/README.md) (outline) |
 
-**Planned code layout:** one project per assembly in architecture §2.2, summarised in
-[docs/contributing/code-layout.md](docs/contributing/code-layout.md). The folder and solution
-layout is **not decided yet**.
+**Code layout (D-076):** `xTerminal.slnx` at the root; `src/<Assembly>/` (one project per
+assembly of architecture §2.2), `tests/<Assembly>.Tests/`, `tests/XTerminal.Architecture.Tests/`,
+`spikes/<Spike>/` (throwaway, never referenced by `src/`, never shipped), `bench/`, `build/`.
+Details: [docs/contributing/code-layout.md](docs/contributing/code-layout.md).
 
 ## Decisions
 
@@ -93,15 +94,18 @@ layout is **not decided yet**.
   raise it with the owner. Research pages are evidence, not decisions.
 - Never edit `docs/design/notes/original-notes.md`.
 
-## Build and test (Planned)
-
-There is no solution yet. Once it exists:
+## Build and test
 
 | Task | Command | Needs |
 | --- | --- | --- |
-| Build | `dotnet build` | .NET 11 SDK |
-| Test | `dotnet test` | .NET 11 SDK; the full app and its integration tests need Windows 11 |
-| Format check | `dotnet format --verify-no-changes` | .NET 11 SDK |
+| Build | `dotnet build xTerminal.slnx` | .NET 11 SDK (pinned in `global.json`) |
+| Test | `dotnet test xTerminal.slnx` | .NET 11 SDK; the full app and its integration tests need Windows 11 |
+| Format check | `dotnet format xTerminal.slnx --verify-no-changes` | .NET 11 SDK |
+| A spike | `dotnet test spikes/<Spike>/<project>.csproj` (or `dotnet run`) | See the spike's README |
+
+Add a package version to `Directory.Packages.props` (central package management) and its licence
+to `THIRD-PARTY-NOTICES.md` before using it (D-011). Never commit `bin/`, `obj/` or anything
+under `spikes/**/private/`. Set `AVALONIA_TELEMETRY_OPTOUT=1` and `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
 
 Warnings are errors in CI. The UI-free core is built and tested on Linux as well as Windows.
 Details: [docs/contributing/building.md](docs/contributing/building.md).

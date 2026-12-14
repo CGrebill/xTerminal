@@ -132,6 +132,7 @@ public interface IResultWriter                 // thread-safe; callable from cal
 | Sensitive values | The `Secret` value type, or `[Sensitive]` on any parameter: redacted in history, logs, session restore and AI context (section 10.4). | Accepted (AQ-50, D-067) |
 | Culture | Canonical text, `Format` and `Parse` are **culture-invariant** (`1.5 MB`, ISO dates), because id forms store values as `Format` text (4.10) and docs, scripts and RPC lines in default words must parse on any machine. The strip and views show the user's culture (`1,5 MB` on de-DE); JSON, RPC and AI context use invariant forms. | Accepted (AQ-64, D-067) |
 | Expansion in path values | `FilePath`, `FolderPath` and `PathPattern` expand `%VAR%` and a leading `~` while binding, always showing the expanded value in the strip (AQ-61, D-067). These are input spellings the binder translates (`~\src → Home\src`), and stored forms keep the translated form, not the literal `%VAR%` (D-065: translation, not a second syntax). | Accepted (AQ-61, D-067) |
+| M0 API names | `Severity` lives in Extensibility (used by `IResultWriter`); `OptionAttribute.Safety` (an option that raises safety), `KeywordAttribute`, `RawTailAttribute`, `Role.Format` and `ProgramRef` stand. `IValueType` gets the `BindContext` shown below in M1, and Core's type-based existence checks move behind value types then. | Accepted (D-078) |
 | Command defaults (D-056) | A module declares its defaults as an ordinary settings section (`AddSettingsSection`, 9.2), and a parameter default may name a setting (`Configuration` defaults to `dotnet.defaultConfiguration`). Binding step 4 (4.2) reads it, and the strip shows the value as "from settings". A generic per-parameter override waits until a need appears (D-048). | Decided (D-056: command defaults are settings); mechanism Accepted (AQ-43, D-067) |
 
 ```csharp
@@ -239,7 +240,7 @@ public interface IUndoAction                         // serializable: type id + 
 
 | Effect | Journaled inverse | Status |
 | --- | --- | --- |
-| Delete (Recycle Bin, the default) | Restore from the Recycle Bin (spike S-11). Only when `IRecycleBin.CanRecycle` holds at bind and preview time (below). | Decided (D-050); precondition Accepted (AQ-05, D-067) |
+| Delete (Recycle Bin, the default) | Restore from the Recycle Bin (spike S-11). Only when `IRecycleBin.CanRecycle` holds at bind and preview time, and the bin holds the item's `$I` record after the delete (below). | Decided (D-050); precondition Accepted (AQ-05, D-067); `$I` check Accepted (D-083) |
 | Delete permanently | None; the command is `Destructive` | Accepted (AQ-05, D-067) |
 | Copy | Delete the created copies to the Recycle Bin, if unchanged (hash; metadata for cloud placeholders) | Accepted (AQ-05, D-067) |
 | Move, Rename | Move back, if the target is unchanged | Accepted (AQ-05, D-067) |
@@ -257,7 +258,14 @@ asks `IRecycleBin.CanRecycle(path, size)` while binding and previewing. If it fa
 safety becomes `Destructive`, so the strip and preview say "permanent: \\server\share has no
 Recycle Bin" and the confirmation and D-012 "always approve" rules apply on their own. The delete
 call itself never lets the shell fall back to a permanent delete or show its own dialog; a
-failure becomes a per-item `ErrorItem`. Spike S-11 covers UNC, USB, oversized and long paths.
+failure becomes a per-item `ErrorItem`.
+
+**Check after the delete** (Accepted, D-083). S-11 showed the shell deleting a 275-character path
+and an over-size file permanently, with no error. So the shell delete is called only when
+`CanRecycle` says yes, and afterwards the effects service checks that the bin holds the item's
+`$I` record. If it doesn't, the item is reported as "Deleted permanently: can't be undone" and no
+undo entry is journaled for it. `CanRecycle` predicted both S-11 cases; whether long paths can be
+recycled at all is checked in S-15.
 
 **Cloud placeholders** (OneDrive, Dropbox): undo preconditions use metadata (file id, size,
 last-write time) instead of a content hash, and undo blobs are not saved for them, so neither

@@ -4,7 +4,9 @@
 > by arguments, D-071 answers AQ-93, and D-072 puts command words in a customizable Vocabulary.
 > D-073 answers AQ-96..AQ-100 and approves AQ-48's word list (9.6). D-074 lets the assistant change
 > settings through `Set`, with approval (8.4, 10.1). **No AQ is open.** The panel list follows
-> `design/panels.md` (Agreed rows).
+> `design/panels.md` (Agreed rows). D-082 and D-083 bring in the M0 results: Stop, git sign-in,
+> startup and memory (D-082), and technical defaults for 2.2, 3.6, 4.9, 6.3, 7.3, 7.4, 7.8, 10.6
+> and 10.8 (D-083).
 
 # xTerminal architecture
 
@@ -40,6 +42,7 @@ disagreed, one option was chosen; the choices are listed in the Design rationale
 - Superseded decisions (D-001, D-002, D-027, D-034, D-035, D-036, D-037, D-043) are not relied on,
   nor is the "chat history per tab" clause of D-008 (superseded by D-058: one shared AI Chat).
   D-067 supersedes D-033's milestone order, D-024's profiles and D-023's AI ghost text.
+  D-082 supersedes AQ-20's Stop timing (7.6) and the precision of D-022's memory row (10.6).
   Partly stale decisions (D-013 grid renderer, D-017 bell, D-022 targets, D-026, the VT items of
   D-038) are used only for the parts D-044 leaves standing. Rewordings are in section 11.3
   (accepted, AQ-47).

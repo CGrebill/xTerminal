@@ -1,0 +1,15 @@
+name: I couldn't find how to…
+description: You wanted to do something and couldn't find the command or setting.
+labels: [newcomer-feedback]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you type or look for?
+      description: The words you tried, even if they didn't work. This helps us add spellings and hints.

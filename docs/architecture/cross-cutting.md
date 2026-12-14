@@ -69,7 +69,7 @@ xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-
 | Logging | `Microsoft.Extensions.Logging` abstractions with a small rolling file sink in `data\logs`; one logger scope per module and plugin | Accepted (AQ-43, D-067) |
 | Metrics | `EventSource` counters: keystroke-to-paint, parse time, command start latency, items/s, queue lengths, frame times, process-host throughput, so standard .NET tools work on xTerminal itself | Accepted (AQ-44, D-067) |
 | Commands | `Show diagnostics` (the app log, versions, startup phases, modules, plugins and extensions with load times, registry conflicts, helper and model state, missing tools such as git), `Export diagnostics` (redacted zip) | Accepted (AQ-48, D-067) |
-| Network touch points | Model downloads, NuGet search, MCP servers, the manual check in `Show updates`. Each has a timeout and an offline state shown in the status bar; nothing on the input path waits for the network. All are listed in the docs and in `Show diagnostics`; per-item switches and an "Offline mode" master switch are part of AQ-63. | Accepted (AQ-63, D-067) |
+| Network touch points | NuGet search, MCP servers, the manual check in `Show updates`. Each has a timeout and an offline state shown in the status bar; nothing on the input path waits for the network. All are listed in the docs and in `Show diagnostics`; per-item switches and an "Offline mode" master switch are part of AQ-63. | Accepted (AQ-63, D-067) |
 
 ### 10.4 Security
 
@@ -107,22 +107,23 @@ Status: reduce motion and the high-contrast theme are Decided (D-038, D-054); re
 
 ### 10.6 Performance targets, redefined (D-022)
 
-Same machine as D-022; AI excluded. Status: Accepted (AQ-44, D-067).
+Same machine as D-022; AI excluded. Status: Accepted (AQ-44, D-067); warm start and memory amended
+by D-082 (items 3 and 4); "freeze", "Stop visible" and the keystroke measure defined by D-083.
 
 | Metric | Target |
 | --- | --- |
-| Warm start to input ready | < 500 ms (kept). Roslyn and the AI backend are never on the startup path; restore never waits on the network (7.3). |
-| Keystroke to painted input with highlighting and strip (Performance mode) | < 16 ms median, < 33 ms p99 |
+| Warm start to input ready | < 500 ms is the goal, not a release gate (D-082 item 3). M1 works on it (phase timestamps in `--startup-probe`, composite ReadyToRun, deferred work), and the owner decides at the end of M1 whether a small miss ships. Roslyn and the AI backend are never on the startup path; restore never waits on the network (7.3). |
+| Keystroke to painted input with highlighting and strip (Performance mode) | < 16 ms median, < 33 ms p99. For M1 it is measured as input to render complete (the input event to the composition batch that draws it); keystroke-to-photon is measured before M4 (D-083). |
 | Parse + classify per keystroke | < 2 ms |
 | Completion popup from in-memory sources | < 50 ms; slow sources stream in |
 | Enter to block visible with header | < 50 ms |
 | In-process command start overhead (bind + policy + block) | < 5 ms; first item painted < 50 ms |
-| Captured output | 50 MB/s ingest without UI freeze; Stop visibly takes effect < 300 ms; tree gone within the ladder timeout |
+| Captured output | 50 MB/s ingest without UI freeze: no UI frame gap over 100 ms, and the queue between the process host and the UI stays bounded. Stop visible < 300 ms: from Stop to the root process's exit, for a program that obeys Ctrl+C or end of input. A program that ignores both: tree gone within the ladder timeout (3 s, 7.6, D-082). Definitions: D-083. |
 | Large result | A table at the 200k-item cap scrolls at 60 fps (virtualized); memory bounded by the caps (6.3) |
 | `List` on 10k entries | First items < 100 ms; complete < 1 s |
 | `Status` on a 10k-file repo | First items < 300 ms (spike S-12); status-bar refresh never blocks input |
 | Cooperative cancellation of built-ins | < 200 ms |
-| Idle memory (one Console, 500 blocks, AI and Roslyn not loaded) | < 150 MB (kept) |
+| Idle memory (one Console, 500 blocks, AI and Roslyn not loaded) | About 150 MB, read as the number Task Manager shows for xTerminal and reported in round numbers. A rough aim, not a precise bar: only a clear regression (tens of MB) is a finding (D-082 item 4). |
 
 ### 10.7 Testing strategy
 
@@ -133,7 +134,7 @@ Status: Accepted (AQ-46, D-067).
 | --- | --- | --- |
 | Language | Table-driven golden tests: input → tokens, classes, candidates, bindings, completion, diagnostics (every example in section 4.4). Round-trip: an id form rendered in default words and in renamed words parses back to the same form (4.10). Fuzzing: no throws, bounded time. | Windows and Linux, every PR |
 | Registry validation | Every built-in descriptor: naming rules XT0101-XT0109 and XT0201 (summaries, examples that parse and bind to their declared id, safety, a preview path), platform declarations, flat AI schemas within the llama.cpp subset, spelling targets exist, `Format`/`Parse` round-trip in the invariant culture, the dispatch check of 9.6 (no duplicate word and kind, only recorded ties) | Every PR |
-| Spelling packs | The Spike LANG corpus and the common-spellings list (AQ-80) kept as a regression test: each line resolves to its expected candidate or teaching entry; no pack row maps to a Destructive option | Every PR |
+| Spelling packs | The §4.4 golden examples and the common-spellings list (AQ-80) kept as a regression test: each line resolves to its expected candidate or teaching entry; no pack row maps to a Destructive option. The owner's history corpus is dropped (D-080). | Every PR |
 | Docs | Every example in descriptors **and** in shipped Markdown parses and binds to its declared id against a fixture Here; every F1 target and error id has a page (10.10) | Every PR |
 | Commands | Through a test host: fake file system behind `IFileQueries` (including cloud placeholders, reparse points, volumes without a Recycle Bin), effect recorder behind `IEffects` (checks that Preview performs **no** writes and that undo restores snapshots), scripted fake process runner | Every PR |
 | Engine | Runner pipeline with fake commands; block state machine; bind-time snapshot rules; preview digest check; undo preconditions; policy matrix per invoker and provenance as a decision table; live-view runs leave no trace | Every PR |
@@ -159,6 +160,7 @@ Status: Accepted (AQ-46, D-067).
 | Supported platforms | Windows 11 only, x64 first; arm64 once the llama.cpp backend is verified there. Windows 10 is not supported, so Windows 11 APIs (Mica and Acrylic backdrops, modern notification APIs) are used without Windows 10 fallbacks. CPU baseline: R2R targets a recent x86-64 level, with extra startup on older CPUs. | Accepted (AQ-67, D-068) |
 | Docs | The build generates the reference pages from descriptors, the settings registry, panel metadata and keybindings, and copies them with the hand-written `docs/user` and `docs/extending` Markdown into `app\docs\` (10.10). | Decided (D-061, D-066); step Accepted (AQ-43, D-067) |
 | Helper self-test | At startup (off the input path) the helpers answer `--version` over the child channel. A helper blocked by Smart App Control or antivirus is reported in `Show diagnostics`, and git operations that need it go to the separate window with an explanation. | Accepted (AQ-24, D-067) |
+| Smart App Control | M0 ran with Smart App Control in evaluation mode, which says nothing about enforcement (S-16). Before the first public release, the unsigned helpers (D-042) are tested once on a clean Windows 11 VM with enforcement on. | Accepted (D-083) |
 | Updates | Manual (D-031). `Show updates` shows what's new in this version (from the docs, D-061) and offers a manual check, instead of any background check. After an update its what's-new part opens without a check and lists changes, disabled plugins and scripts to recompile, and newly auto-runnable commands (8.4). | Decided (D-031); commands Accepted (AQ-49, D-067); one `Show updates` Accepted (D-075) |
 
 ### 10.9 Crash recovery

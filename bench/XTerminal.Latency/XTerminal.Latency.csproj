@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The startup and keystroke-latency harness (roadmap M0 exit criterion 5; architecture §10.6, §10.7 Performance
+       row; D-022). Startup: launches xTerminal.exe with startup-probe. Keystroke: types into the Console under
+       Avalonia.Headless and times the strip update (headless, not keystroke-to-photon). Like the tests, it may
+       reference XTerminal.UI; it is not a test project, so dotnet test never runs it. See bench/README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Skia" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XTerminal.UI\XTerminal.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\BenchResults.cs" Link="Shared\BenchResults.cs" />
+  </ItemGroup>
+</Project>

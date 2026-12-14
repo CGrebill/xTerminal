@@ -1,0 +1,14 @@
+// Fixture pack for the language golden tests, in the shape of architecture §4.5.
+{ "pack": "teaching.dotnet", "title": ".NET CLI spellings", "arrow": "always",
+  "spellings": [
+    { "match": "dotnet build",                  "id": "project.build" },
+    { "match": "dotnet run",                    "id": "project.run-project" },
+    { "match": "dotnet watch",                  "id": "project.watch" },
+    { "match": "dotnet restore",                "id": "project.restore" },
+    { "match": "dotnet test",                   "id": "project.test" },
+    { "match": "dotnet test --filter {Matching}", "id": "project.test" },
+    { "match": "dotnet add package {Package}",  "id": "packages.add" },
+    { "match": "dotnet remove package {Package}", "id": "packages.remove" },
+    { "match": "dotnet --info",                 "id": "system.show-system" },
+    { "match": "dotnet --list-sdks",            "id": "system.show-system" }
+  ] }

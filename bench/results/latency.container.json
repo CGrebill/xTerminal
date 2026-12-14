@@ -1,0 +1,143 @@
+{
+  "environment": {
+    "label": "container",
+    "takenUtc": "2026-12-04T09:46:46Z",
+    "commit": "ad71786daa23d3d8a7576f168b8be5ec4211aaac",
+    "os": "Ubuntu 24.04.5 LTS",
+    "runtime": ".NET 11.0.0",
+    "architecture": "X64",
+    "logicalProcessors": 4,
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "configuration": "Release"
+  },
+  "startup": {
+    "measured": true,
+    "app": "artifacts/publish/app/xTerminal",
+    "build": "self-contained, ReadyToRun",
+    "warmupRuns": 1,
+    "runs": [
+      {
+        "run": 1,
+        "exitCode": 0,
+        "startupMs": 599,
+        "workingSetMb": 166.5
+      },
+      {
+        "run": 2,
+        "exitCode": 0,
+        "startupMs": 621,
+        "workingSetMb": 166.1
+      },
+      {
+        "run": 3,
+        "exitCode": 0,
+        "startupMs": 594,
+        "workingSetMb": 166.1
+      },
+      {
+        "run": 4,
+        "exitCode": 0,
+        "startupMs": 725,
+        "workingSetMb": 166.3
+      },
+      {
+        "run": 5,
+        "exitCode": 0,
+        "startupMs": 766,
+        "workingSetMb": 166.2
+      },
+      {
+        "run": 6,
+        "exitCode": 0,
+        "startupMs": 553,
+        "workingSetMb": 166.6
+      },
+      {
+        "run": 7,
+        "exitCode": 0,
+        "startupMs": 661,
+        "workingSetMb": 166.3
+      },
+      {
+        "run": 8,
+        "exitCode": 0,
+        "startupMs": 579,
+        "workingSetMb": 166.6
+      },
+      {
+        "run": 9,
+        "exitCode": 0,
+        "startupMs": 564,
+        "workingSetMb": 166.3
+      },
+      {
+        "run": 10,
+        "exitCode": 0,
+        "startupMs": 671,
+        "workingSetMb": 166.3
+      }
+    ],
+    "startupMs": {
+      "count": 10,
+      "median": 610,
+      "p95": 747.55,
+      "p99": 762.31,
+      "min": 553,
+      "max": 766,
+      "mean": 633.3
+    },
+    "workingSetMb": {
+      "count": 10,
+      "median": 166.3,
+      "p95": 166.6,
+      "p99": 166.6,
+      "min": 166.1,
+      "max": 166.6,
+      "mean": 166.32999999999998
+    }
+  },
+  "keystroke": {
+    "measured": true,
+    "kind": "headless",
+    "covers": {
+      "inputToStripMs": "TextInput routed event raised on the focused input line (as the keyboard device raises it) -> TextBox updates its text -> the Console interprets the line (Core Interpret) -> strip text set. Synchronous on the UI thread.",
+      "inputToFrameMs": "inputToStripMs, then the headless render timer driven until the next composition batch is rendered: layout, commit and a Skia frame drawn on the CPU into the headless framebuffer. No OS input queue, GPU, swap chain, desktop compositor or display: not keystroke-to-photon."
+    },
+    "lines": [
+      "List",
+      "List src Tree",
+      "Navigate src",
+      "Navigate Up",
+      "Status",
+      "Show history",
+      "Show commands",
+      "Help",
+      "Help Navigate",
+      "git status",
+      "ls",
+      "cd ..",
+      "man Navigate",
+      "Show",
+      "Navigate nowhere"
+    ],
+    "rounds": 20,
+    "inputToStripMs": {
+      "count": 2740,
+      "median": 0.2236,
+      "p95": 0.3215,
+      "p99": 0.4521200000000015,
+      "min": 0.1555,
+      "max": 3.1553,
+      "mean": 0.23820616788321156
+    },
+    "inputToFrameMs": {
+      "count": 2740,
+      "median": 11.4445,
+      "p95": 14.498619999999999,
+      "p99": 17.067676000000002,
+      "min": 9.81,
+      "max": 30.6981,
+      "mean": 11.870565474452555
+    }
+  }
+}
