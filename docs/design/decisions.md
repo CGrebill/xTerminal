@@ -1536,3 +1536,26 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   2. **Copy as tool command (OP-17) is cut.**
 - Consequences: The roadmap's OP-04 slice 2 row (generic engine) moves to Later; slice 3 (test and
   diagnostic deltas) stays. OP-17 is removed from the roadmap when it is next edited.
+
+## D-089: Technical defaults for M1 slice 1
+- Date: 2026-12-15
+- Status: Accepted (technical defaults; the owner may revisit any of them)
+- Context: The M1 build plan (`research/m1-build-plan.md` §4) lists questions the architecture
+  leaves open. Slice 1 (engine foundation, `Navigate`, `List`) needs a working answer to six of
+  them. These follow the docs' direction and are cheap to change.
+- Decision:
+  1. **Core item records in Extensibility (Q1).** `FileEntry`, `MessageItem`, `ErrorItem` and
+     `PlannedChange` live in `XTerminal.Extensibility`, because `IFileQueries` and `IEffects` use
+     them. Every item has a stable `Key` (D-088).
+  2. **Commands receive resolved values (Q3).** A path parameter holds the absolute path,
+     resolved against the Here frozen at bind. The unbound form keeps the text as written (§4.10).
+  3. **Bare `Navigate` (Q12)** fails with a message naming the four forms: `Navigate <folder>`,
+     `Navigate Up`, `Navigate Back`, `Navigate Home`.
+  4. **File queries in Core (Q14).** The `System.IO` adapter for listing and stat lives in Core
+     (BCL only, no P/Invoke, §2.3 rule 2). Platform.Windows keeps the Win32-only parts.
+  5. **Shared test fakes are source-linked (Q17),** as `LanguageTestHost.cs` is today, until the
+     testing package of OP-14 (M5).
+  6. **Explicit command types per module (Q18).** `IModuleBuilder` has `AddCommands(params Type[])`
+     beside `AddCommands(Assembly)`, so several modules can share `XTerminal.Modules`.
+- Consequences: Slice 1 builds on these. The other questions in the plan's §4 stay open until
+  their slices.
