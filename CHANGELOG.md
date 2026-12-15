@@ -56,6 +56,27 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   out-of-process extensions and MCP, which move to Later, no cheat sheets, `.xtblocks` or
   exporters, and one Activity panel (D-087), and compare runs in two steps with Copy as tool
   command cut (D-088).
+- M1 slice 1, headless part (S1a; build plan §3, D-089): commands run for real. Extensibility gains
+  `Traits`, `[Example]`, `InvocationInfo`, the session snapshot and mutator, `IResultWriter`, the
+  `FileEntry`, `MessageItem`, `ErrorItem` and `PlannedChange` items, `CommandException`,
+  `IFileQueries`, the `IEffects` and `IUndoAction` skeleton, a filled-in `CommandContext` and
+  `IModule`. Core gains `ICommandLanguage.Bind` (typed `BoundCommand`, paths resolved against the
+  frozen Here), the §5.2 block states, and the engine: `CommandHost` and its builder, sessions with
+  the serial queue and back stack, blocks over an append-only `ResultBuffer`, the runner with the
+  user-column `SafetyPolicy`, an in-memory undo journal, the Here cache that never blocks, and
+  `PhysicalFileQueries`. New `XTerminal.Modules` with `Navigate` and `List` and their `cd`, `ls`,
+  `dir` and `gci` spellings; new `XTerminal.Modules.Tests` with the registry validation test; new
+  architecture rules for Modules. Paths follow Windows: a bare drive (`D:`) is its root, `\x` is on
+  Here's drive, `//server/share` is a share, and the strip shows the folder that runs. A folder that
+  can't be read fails with access denied instead of listing as empty.
+- M1 slice 1, Console part (S1b; build plan §3.5): the Console runs lines. It works over a session:
+  the Here chip follows Here, and the strip is read again when Here or its caches change. Enter
+  starts a numbered block that shows its state on the rail, its summary and duration, and its first
+  200 items (files and folders in columns, messages, errors with their hints and "Try:" lines), then
+  "Show all N". A line that doesn't run adds an unnumbered notice. `Success` and `Warning` colour
+  tokens are added. The App builds the host with the Core and Files modules over the disk and
+  opens one Console at Home. The demo registry is removed; the UI tests and the keystroke
+  benchmark use the in-memory fixture host.
 
 ### Fixed
 

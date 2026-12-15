@@ -267,8 +267,8 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, I
         return special switch
         {
             null => value,
-            "Home" => WindowsPath.Resolve(here.Home, separator < 0 ? "." : value[(separator + 1)..]),
-            "Here" => WindowsPath.Resolve(here.Folder, separator < 0 ? "." : value[(separator + 1)..]),
+            "Home" => WindowsPath.Full(here.Home, separator < 0 ? "." : value[(separator + 1)..]),
+            "Here" => WindowsPath.Full(here.Folder, separator < 0 ? "." : value[(separator + 1)..]),
             _ => null,
         };
     }

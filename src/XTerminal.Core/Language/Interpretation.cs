@@ -100,7 +100,12 @@ public sealed record LanguageDiagnostic(string Code, Severity Severity, string M
 /// <param name="Spelling">The match text of the spelling row used, or null.</param>
 /// <param name="Arrow"><c>typed → Canonical</c> in the user's words, or null.</param>
 public sealed record Candidate(CandidateSource Source, CommandForm Form, string Text, Safety Safety, bool Runnable,
-    IReadOnlyList<string> Missing, string? Spelling, string? Arrow);
+    IReadOnlyList<string> Missing, string? Spelling, string? Arrow)
+{
+    /// <summary>The resolver's binding: the typed values parsed from the tokens, quoting included. <see cref="ICommandLanguage.Bind"/>
+    /// reuses it. Null for a candidate that didn't come from <see cref="ICommandLanguage.Interpret"/>.</summary>
+    internal Binding? Binding { get; init; }
+}
 
 /// <summary>The result of interpreting one line (architecture §4.3, §4.8).</summary>
 /// <param name="Enter">What Enter does.</param>

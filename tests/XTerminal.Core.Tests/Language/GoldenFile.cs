@@ -102,6 +102,13 @@ internal sealed partial class GoldenFile
         return new GoldenFile(cases, packs);
     }
 
+    /// <summary>A fixture block's state. The file says <c>completed</c> for a block that finished well, which is
+    /// <see cref="Core.Language.BlockState.Succeeded"/> in the §5.2 state set.</summary>
+    public static Core.Language.BlockState ParseBlockState(string state) =>
+        string.Equals(state, "completed", StringComparison.OrdinalIgnoreCase)
+            ? Core.Language.BlockState.Succeeded
+            : Enum.Parse<Core.Language.BlockState>(state, ignoreCase: true);
+
     // A fixture may name a base: its lists are added to the base's, its scalars replace them.
     private static GoldenFixture ResolveFixture(JsonObject fixtures, string name)
     {

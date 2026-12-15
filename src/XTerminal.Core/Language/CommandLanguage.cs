@@ -21,6 +21,14 @@ public sealed class CommandLanguage : ICommandLanguage
         ArgumentNullException.ThrowIfNull(context);
         return new Resolver(context, depth: 0).RenderChecked(form, userWords: true);
     }
+
+    /// <inheritdoc/>
+    public BindResult Bind(Candidate candidate, ParseContext context)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        ArgumentNullException.ThrowIfNull(context);
+        return CommandBinding.Bind(candidate, context);
+    }
 }
 
 /// <summary>A candidate before it becomes public: its binding, where it comes from and the spelling used.</summary>

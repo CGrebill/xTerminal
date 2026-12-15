@@ -27,6 +27,8 @@
       <!-- Status colours (D-017, AQ-38). Provisional hues: the design names the colours, not the values. -->
       <Color x:Key="Xt.Color.Failure">#F87171</Color>
       <Color x:Key="Xt.Color.NeedsInput">#A78BFA</Color>
+      <Color x:Key="Xt.Color.Success">#4ADE80</Color>
+      <Color x:Key="Xt.Color.Warning">#FBBF24</Color>
 
       <SolidColorBrush x:Key="Xt.Surface0" Color="{StaticResource Xt.Color.Surface0}" />
       <SolidColorBrush x:Key="Xt.Surface1" Color="{StaticResource Xt.Color.Surface1}" />
@@ -37,6 +39,8 @@
       <SolidColorBrush x:Key="Xt.Accent" Color="{StaticResource Xt.Color.Accent}" />
       <SolidColorBrush x:Key="Xt.Failure" Color="{StaticResource Xt.Color.Failure}" />
       <SolidColorBrush x:Key="Xt.NeedsInput" Color="{StaticResource Xt.Color.NeedsInput}" />
+      <SolidColorBrush x:Key="Xt.Success" Color="{StaticResource Xt.Color.Success}" />
+      <SolidColorBrush x:Key="Xt.Warning" Color="{StaticResource Xt.Color.Warning}" />
       <!-- 1 px low-contrast borders. -->
       <SolidColorBrush x:Key="Xt.Border" Color="{StaticResource Xt.Color.Surface3}" />
 

@@ -8,9 +8,10 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
+using XTerminal.Core.Engine;
 using XTerminal.Core.Language;
+using XTerminal.Modules.Tests.Fixtures;
 using XTerminal.UI;
-using XTerminal.UI.Demo;
 
 namespace XTerminal.Latency;
 
@@ -33,15 +34,16 @@ internal sealed record KeystrokeResult(
     Distribution? InputToStripMs,
     Distribution? InputToFrameMs);
 
-/// <summary>Types lines into the walking-skeleton Console under Avalonia.Headless, one character per keystroke, and times
+/// <summary>Types lines into the Console over the fixture session (the real modules over in-memory files at
+/// <c>C:\src\app</c>) under Avalonia.Headless, one character per keystroke, and times
 /// each keystroke until the interpretation strip is updated and until the next frame is rendered.</summary>
 internal static class KeystrokeLatency
 {
-    /// <summary>Lines typed: the demo commands' examples, spellings with the arrow, a chooser and a diagnostic.</summary>
+    /// <summary>Lines typed: every command's examples, spellings with the arrow and a diagnostic. Nothing is run.</summary>
     public static IReadOnlyList<string> Lines { get; } =
     [
-        .. DemoConsole.Examples.Select(e => e.Text),
-        "git status", "ls", "cd ..", "man Navigate", "Show", "Navigate nowhere",
+        .. FixtureHost.Build().Registry.Commands.SelectMany(c => c.Examples).Select(e => e.Text),
+        "ls", "dir -a", "cd ..", "cd src", "Navigate nowhere",
     ];
 
     /// <summary>What the two intervals cover.</summary>
@@ -74,9 +76,18 @@ internal static class KeystrokeLatency
 
     private static (List<double> ToStrip, List<double> ToFrame) Type(int rounds)
     {
-        var language = new CommandLanguage();
-        ParseContext context = DemoConsole.CreateContext();
-        var window = new MainWindow(new ConsoleView(language, DemoConsole.CreateContext()));
+        CommandHost host = FixtureHost.Build();
+        ICommandLanguage language = host.Language;
+        ISession session = host.CreateSession("app", FixtureHost.Here);
+        if (!session.Ready.Wait(FrameTimeout))
+        {
+            throw new InvalidOperationException("The fixture session's first listing wasn't cached in time.");
+        }
+
+        string[] prefixes = [.. Lines.SelectMany(line => Enumerable.Range(1, line.Length).Select(n => line[..n])).Distinct(StringComparer.Ordinal)];
+        SettleCaches(language, session, prefixes);
+
+        var window = new MainWindow(new ConsoleView(language, session));
         window.Show();
         window.Console.FocusInput();
         Compositor compositor = ElementComposition.GetElementVisual(window)?.Compositor
@@ -88,9 +99,8 @@ internal static class KeystrokeLatency
         }
 
         // What the strip must show after each prefix, worked out before timing (the check is not timed).
-        Dictionary<string, string> expected = Lines
-            .SelectMany(line => Enumerable.Range(1, line.Length).Select(n => line[..n]))
-            .Distinct(StringComparer.Ordinal)
+        ParseContext context = session.CreateParseContext();
+        Dictionary<string, string> expected = prefixes
             .ToDictionary(prefix => prefix, prefix => string.Join('\n', language.Interpret(prefix, context).Strip), StringComparer.Ordinal);
 
         var toStrip = new List<double>();
@@ -163,6 +173,41 @@ internal static class KeystrokeLatency
 
         window.Close();
         return (toStrip, toFrame);
+    }
+
+    /// <summary>Interprets every prefix until the Here cache stops learning: a probe of a folder that isn't listed yet
+    /// starts its listing, and the strip would change when it lands. Afterwards every strip is stable.</summary>
+    private static void SettleCaches(ICommandLanguage language, ISession session, IReadOnlyList<string> prefixes)
+    {
+        int changes = 0;
+        void OnChanged(object? sender, EventArgs e) => Interlocked.Increment(ref changes);
+        session.CachesChanged += OnChanged;
+        try
+        {
+            for (int pass = 0; pass < 20; pass++)
+            {
+                int before = Volatile.Read(ref changes);
+                Dictionary<string, string> first = Strips(language, session, prefixes);
+                Thread.Sleep(50);
+                Dictionary<string, string> second = Strips(language, session, prefixes);
+                if (Volatile.Read(ref changes) == before && first.All(strip => second[strip.Key] == strip.Value))
+                {
+                    return;
+                }
+            }
+        }
+        finally
+        {
+            session.CachesChanged -= OnChanged;
+        }
+
+        throw new InvalidOperationException("The fixture session's caches didn't settle.");
+    }
+
+    private static Dictionary<string, string> Strips(ICommandLanguage language, ISession session, IReadOnlyList<string> prefixes)
+    {
+        ParseContext context = session.CreateParseContext();
+        return prefixes.ToDictionary(prefix => prefix, prefix => string.Join('\n', language.Interpret(prefix, context).Strip), StringComparer.Ordinal);
     }
 
     /// <summary>Asks for a composition batch and drives the headless render timer until that batch is rendered: the

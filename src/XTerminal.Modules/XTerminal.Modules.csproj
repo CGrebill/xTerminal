@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The built-in modules (architecture §2.2): boundary U, the proof of the plugin API (D-032). Like a plugin, it
+       references only XTerminal.Extensibility (§2.3 rule 1). Each folder is one module with its own IModule. -->
+  <PropertyGroup>
+    <RootNamespace>XTerminal.Modules</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XTerminal.Extensibility\XTerminal.Extensibility.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Spelling packs (§4.5), registered with IModuleBuilder.AddAliases under their file names. -->
+    <EmbeddedResource Include="**\*.jsonc" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="XTerminal.Modules.Tests" />
+  </ItemGroup>
+</Project>

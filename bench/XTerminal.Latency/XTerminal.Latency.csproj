@@ -14,8 +14,12 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XTerminal.UI\XTerminal.UI.csproj" />
+    <!-- The real modules over in-memory files (FixtureHost); bench is not src, so §2.3 allows it. -->
+    <ProjectReference Include="..\..\src\XTerminal.Modules\XTerminal.Modules.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\BenchResults.cs" Link="Shared\BenchResults.cs" />
+    <Compile Include="..\..\tests\XTerminal.Core.Tests\Fakes\InMemoryFileQueries.cs" Link="Fixtures\InMemoryFileQueries.cs" />
+    <Compile Include="..\..\tests\XTerminal.Modules.Tests\Fixtures\FixtureHost.cs" Link="Fixtures\FixtureHost.cs" />
   </ItemGroup>
 </Project>

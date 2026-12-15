@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Headless UI tests (architecture §10.7): Avalonia.Headless with Skia, so frames can be captured. Run on
-       Windows and Linux. -->
+       Windows and Linux. The Console runs the real modules over in-memory files (FixtureHost); a test project may
+       reference Modules (§2.3 binds src projects only). -->
   <ItemGroup>
     <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="Avalonia.Skia" />
@@ -10,5 +11,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XTerminal.UI\XTerminal.UI.csproj" />
+    <ProjectReference Include="..\..\src\XTerminal.Modules\XTerminal.Modules.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Shared fakes, source-linked until the testing package of OP-14 (D-089 item 5). -->
+    <Compile Include="..\XTerminal.Core.Tests\Fakes\InMemoryFileQueries.cs" Link="Fakes\InMemoryFileQueries.cs" />
+    <Compile Include="..\XTerminal.Modules.Tests\Fixtures\FixtureHost.cs" Link="Fixtures\FixtureHost.cs" />
   </ItemGroup>
 </Project>

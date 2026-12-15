@@ -182,7 +182,8 @@ internal sealed partial class Resolver
             && reading.Source is CandidateSource.UserSpelling or CandidateSource.PluginSpelling or CandidateSource.BuiltInSpelling or CandidateSource.Program;
         string? arrowText = shows ? $"{typed} → {RenderChecked(form, userWords: true).Text ?? Render(form, userWords: true, strategy: 0)}" : null;
         return new Candidate(reading.Source, form, text, binding.Safety, binding.Runnable, [.. binding.Missing.Select(p => p.Name)],
-            reading.Spelling, arrowText);
+            reading.Spelling, arrowText)
+        { Binding = binding };
     }
 
     // ---- The interpretation strip (§4.8) ------------------------------------------------------------------
@@ -317,7 +318,7 @@ internal sealed partial class Resolver
             _ => string.Empty,
         };
         bool located = !string.Equals(path, value, StringComparison.Ordinal);
-        string full = WindowsPath.Resolve(_here.Folder, path);
+        string full = WindowsPath.Full(_here.Folder, path);
         return (kind.Length > 0 || located) && !string.Equals(full, value, StringComparison.OrdinalIgnoreCase) ? $"{kind}{value} ({full})" : kind + value;
     }
 }

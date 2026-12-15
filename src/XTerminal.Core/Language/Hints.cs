@@ -96,14 +96,17 @@ internal static class Hints
 internal static class WindowsPath
 {
     public static bool IsAbsolute(string path) =>
-        path.StartsWith(@"\\", StringComparison.Ordinal)
+        IsUnc(path)
         || (path.Length >= 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] is '\\' or '/');
+
+    /// <summary>A share path: two separators in any mix (<c>\\server</c>, <c>//server</c>).</summary>
+    private static bool IsUnc(string path) => path.Length >= 2 && path[0] is '\\' or '/' && path[1] is '\\' or '/';
 
     /// <summary>Resolves a path against a folder: <c>\</c> separators, no <c>.</c> or <c>..</c>, no trailing separator.</summary>
     public static string Resolve(string folder, string path)
     {
         string full = IsAbsolute(path) ? path : folder.TrimEnd('\\', '/') + @"\" + path;
-        bool unc = full.StartsWith(@"\\", StringComparison.Ordinal);
+        bool unc = IsUnc(full);
         var parts = new List<string>();
         foreach (string part in full.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries))
         {
@@ -126,5 +129,50 @@ internal static class WindowsPath
         }
 
         return (unc ? @"\\" : string.Empty) + string.Join('\\', parts);
+    }
+
+    /// <summary>Like <see cref="Resolve"/>, but a drive root keeps its separator (<c>C:\</c>, never the drive-relative
+    /// <c>C:</c>), so the result can be handed to the file system.</summary>
+    public static string Full(string folder, string path)
+    {
+        // A bare drive (D:) is its root: xTerminal keeps no current folder per drive.
+        if (path.Length == 2 && char.IsAsciiLetter(path[0]) && path[1] == ':')
+        {
+            path += @"\";
+        }
+
+        // A root-relative path (\Windows) is under Here's drive, as on Windows.
+        if (path.Length > 0 && path[0] is '\\' or '/' && !IsAbsolute(path) && folder.Length >= 2 && char.IsAsciiLetter(folder[0]) && folder[1] == ':')
+        {
+            path = folder[..2] + @"\" + path.TrimStart('\\', '/');
+        }
+
+        string full = Resolve(folder, path);
+        return full.Length == 2 && char.IsAsciiLetter(full[0]) && full[1] == ':' ? full + @"\" : full;
+    }
+
+    /// <summary>The parent of a path made by <see cref="Full"/>: <c>C:\</c> for <c>C:\src</c>; null at a drive root
+    /// or at a share (<c>\\server\share</c>).</summary>
+    public static string? Parent(string full)
+    {
+        string trimmed = full.TrimEnd('\\', '/');
+        bool unc = IsUnc(trimmed);
+        string[] parts = (unc ? trimmed[2..] : trimmed).Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+        int root = unc ? 2 : 1;
+        if (parts.Length <= root)
+        {
+            return null;
+        }
+
+        string parent = (unc ? @"\\" : string.Empty) + string.Join('\\', parts[..^1]);
+        return parts.Length - 1 == 1 && !unc ? parent + @"\" : parent;
+    }
+
+    /// <summary>The last segment of a path made by <see cref="Full"/>; the path itself at a root.</summary>
+    public static string Name(string full)
+    {
+        string trimmed = full.TrimEnd('\\', '/');
+        int separator = trimmed.LastIndexOfAny(['\\', '/']);
+        return separator < 0 || Parent(full) is null ? full : trimmed[(separator + 1)..];
     }
 }

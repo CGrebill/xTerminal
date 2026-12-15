@@ -1,9 +1,11 @@
-<!-- The Console (architecture §6.1), walking-skeleton version: the block list, the input line and, under it,
-     the interpretation strip. The input is a plain TextBox for now (AQ-51 fallback); the input editor comes
-     in M1. -->
+<!-- The Console (architecture §6.1): the block list, the input line and, under it, the interpretation strip. The
+     input is a plain TextBox for now (AQ-51 fallback); the input editor comes later in M1. A block shows its first
+     200 items (§6.3); the frame-synchronized drain and virtualized segments come with the table view. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:XTerminal.UI"
+             xmlns:xt="using:XTerminal.Extensibility"
+             xmlns:sys="using:System"
              x:Class="XTerminal.UI.ConsoleView">
   <UserControl.Styles>
     <Style Selector="Border.block">
@@ -18,8 +20,14 @@
       <Setter Property="Width" Value="3" />
       <Setter Property="Background" Value="{DynamicResource Xt.TextMuted}" />
     </Style>
-    <Style Selector="Border.rail.run">
+    <Style Selector="Border.rail.active">
       <Setter Property="Background" Value="{DynamicResource Xt.Accent}" />
+    </Style>
+    <Style Selector="Border.rail.success">
+      <Setter Property="Background" Value="{DynamicResource Xt.Success}" />
+    </Style>
+    <Style Selector="Border.rail.warning">
+      <Setter Property="Background" Value="{DynamicResource Xt.Warning}" />
     </Style>
     <Style Selector="Border.rail.choose">
       <Setter Property="Background" Value="{DynamicResource Xt.NeedsInput}" />
@@ -30,6 +38,15 @@
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{DynamicResource Xt.TextMuted}" />
     </Style>
+    <Style Selector="TextBlock.code">
+      <Setter Property="FontFamily" Value="{DynamicResource Xt.Font.Code}" />
+    </Style>
+    <Style Selector="TextBlock.failure">
+      <Setter Property="Foreground" Value="{DynamicResource Xt.Failure}" />
+    </Style>
+    <Style Selector="TextBlock.glyph">
+      <Setter Property="Foreground" Value="{DynamicResource Xt.Accent}" />
+    </Style>
     <Style Selector="TextBox#Input">
       <Setter Property="FontFamily" Value="{DynamicResource Xt.Font.Code}" />
       <Setter Property="FontSize" Value="{DynamicResource Xt.FontSize.Code}" />
@@ -39,23 +56,80 @@
   <Grid RowDefinitions="*,Auto,Auto" Margin="12">
     <ScrollViewer x:Name="BlockScroller" Grid.Row="0">
       <ItemsControl x:Name="BlockList">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="ui:ConsoleBlock">
+        <ItemsControl.DataTemplates>
+          <!-- A session block: header, summary and duration, then its items. -->
+          <DataTemplate DataType="ui:BlockViewModel" x:DataType="ui:BlockViewModel">
             <Border Classes="block">
               <DockPanel>
                 <Border DockPanel.Dock="Left" Classes="rail"
-                        Classes.run="{Binding IsWouldRun}"
+                        Classes.active="{Binding IsActive}"
+                        Classes.success="{Binding IsSucceeded}"
+                        Classes.warning="{Binding IsWarning}"
+                        Classes.problem="{Binding IsFailed}" />
+                <StackPanel Margin="10,6" Spacing="2">
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding DurationText}" Classes="muted" />
+                    <TextBlock Text="{Binding Header}" Classes="code" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                  <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <ItemsControl ItemsSource="{Binding Items}" Margin="0,4,0,0">
+                    <ItemsControl.DataTemplates>
+                      <!-- A file or folder: glyph, name, size, modified (stable columns, D-088). -->
+                      <DataTemplate DataType="xt:FileEntry" x:DataType="xt:FileEntry">
+                        <Grid ColumnDefinitions="18,*,90,130">
+                          <TextBlock Grid.Column="0" Classes="glyph" Text="{Binding IsFolder, Converter={x:Static ui:ItemFormats.Glyph}}" />
+                          <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="code" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="2" Classes="muted" TextAlignment="Right"
+                                     Text="{Binding Length, Converter={x:Static ui:ItemFormats.Size}}" />
+                          <TextBlock Grid.Column="3" Classes="muted" TextAlignment="Right"
+                                     Text="{Binding LastWriteTime, Converter={x:Static ui:ItemFormats.Modified}}" />
+                        </Grid>
+                      </DataTemplate>
+                      <DataTemplate DataType="xt:MessageItem" x:DataType="xt:MessageItem">
+                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                      <!-- An error: the message, a muted hint, and its suggestions as "Try:" lines (§3.9). -->
+                      <DataTemplate DataType="xt:ErrorItem" x:DataType="xt:ErrorItem">
+                        <StackPanel Spacing="1">
+                          <TextBlock Text="{Binding Message}" Classes="failure" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Hint}" Classes="muted" TextWrapping="Wrap"
+                                     IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                          <ItemsControl ItemsSource="{Binding Suggestions}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="sys:String">
+                                <TextBlock Text="{Binding StringFormat='Try: {0}'}" Classes="muted code" />
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </DataTemplate>
+                      <!-- Anything else: its text. -->
+                      <DataTemplate DataType="sys:Object" x:DataType="sys:Object">
+                        <TextBlock Text="{Binding Converter={x:Static ui:ItemFormats.Text}}" TextWrapping="Wrap" />
+                      </DataTemplate>
+                    </ItemsControl.DataTemplates>
+                  </ItemsControl>
+                  <TextBlock Text="{Binding ShowAllText}" Classes="muted" IsVisible="{Binding HasMore}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+          <!-- A notice: Enter on a line that doesn't run. Unnumbered, no session block (§5.6). -->
+          <DataTemplate DataType="ui:NoticeBlock" x:DataType="ui:NoticeBlock">
+            <Border Classes="block">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Classes="rail"
                         Classes.choose="{Binding IsChooser}"
                         Classes.problem="{Binding IsDiagnostic}" />
                 <StackPanel Margin="10,6" Spacing="2">
-                  <TextBlock Text="{Binding Header}" FontFamily="{DynamicResource Xt.Font.Code}" />
+                  <TextBlock Text="{Binding Input}" Classes="code" />
                   <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" />
                   <TextBlock Text="{Binding Body}" Classes="muted" TextWrapping="Wrap" />
                 </StackPanel>
               </DockPanel>
             </Border>
           </DataTemplate>
-        </ItemsControl.ItemTemplate>
+        </ItemsControl.DataTemplates>
       </ItemsControl>
     </ScrollViewer>
 
@@ -65,7 +139,7 @@
         <TextBlock x:Name="Here" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0" Classes="muted"
                    FontFamily="{DynamicResource Xt.Font.Code}" />
         <TextBox x:Name="Input" AcceptsReturn="False" BorderThickness="0" Background="Transparent"
-                 PlaceholderText="Type a command, for example Status or Navigate src" />
+                 PlaceholderText="Type a command, for example List or Navigate src" />
       </DockPanel>
     </Border>
 

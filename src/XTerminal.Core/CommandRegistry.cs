@@ -26,6 +26,18 @@ public sealed record CommandDescriptor(string Id, string Word, string? Kind, str
     /// <summary>The parameters, in declaration order.</summary>
     public IReadOnlyList<ParameterDescriptor> Parameters { get; init; } = [];
 
+    /// <summary>What the command does besides its safety level (§3.4).</summary>
+    public Traits Traits { get; init; }
+
+    /// <summary>The <c>[Example]</c> lines, in declaration order (D-061, XT0107).</summary>
+    public IReadOnlyList<ExampleDescriptor> Examples { get; init; } = [];
+
+    /// <summary>Where the command comes from. Set by the host that registers it, never by the command (§3.4).</summary>
+    public Provenance Provenance { get; init; } = Provenance.BuiltIn;
+
+    /// <summary>The module that registered the command, or null when it was added on its own. Errors name it.</summary>
+    public ModuleInfo? Module { get; init; }
+
     /// <summary>Reads a descriptor from a class with a <see cref="CommandAttribute"/>.</summary>
     /// <param name="commandType">The command class.</param>
     public static CommandDescriptor FromType(Type commandType)
@@ -50,9 +62,17 @@ public sealed record CommandDescriptor(string Id, string Word, string? Kind, str
             Reversible = attribute.Reversible,
             UserOnly = attribute.UserOnly,
             Parameters = parameters,
+            Traits = attribute.Traits,
+            Examples = [.. commandType.GetCustomAttributes<ExampleAttribute>(inherit: false)
+                .Select(example => new ExampleDescriptor(example.Text, example.Description))],
         };
     }
 }
+
+/// <summary>An example line of a command, read from its <see cref="ExampleAttribute"/> (§3.4, D-061).</summary>
+/// <param name="Text">The line, in default words.</param>
+/// <param name="Description">What the line does.</param>
+public sealed record ExampleDescriptor(string Text, string Description);
 
 /// <summary>One parameter of a command (architecture §3.3).</summary>
 public sealed record ParameterDescriptor
@@ -171,6 +191,11 @@ public sealed class CommandRegistry
     /// <summary>Registers one attributed command class.</summary>
     /// <param name="commandType">The command class.</param>
     public void Add(Type commandType) => Add(CommandDescriptor.FromType(commandType));
+
+    /// <summary>Registers one attributed command class with the provenance its loader gives it (§3.4).</summary>
+    /// <param name="commandType">The command class.</param>
+    /// <param name="provenance">Where the command comes from.</param>
+    public void Add(Type commandType, Provenance provenance) => Add(CommandDescriptor.FromType(commandType) with { Provenance = provenance });
 
     /// <summary>Registers one descriptor. Ids must be unique.</summary>
     /// <param name="descriptor">The descriptor.</param>

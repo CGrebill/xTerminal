@@ -13,6 +13,7 @@ public sealed class DependencyRuleTests
     [
         "Avalonia", "LLamaSharp", "Microsoft.CodeAnalysis", "StreamJsonRpc", "ModelContextProtocol",
         "XTerminal.Platform", "XTerminal.UI", "XTerminal.App", "XTerminal.Ai", "XTerminal.Rpc", "XTerminal.Scripting",
+        "XTerminal.Modules",
     ];
 
     /// <summary>What UI may reference: Core, the public API, Avalonia and the BCL (§2.2, §2.3).</summary>
@@ -22,11 +23,12 @@ public sealed class DependencyRuleTests
     ];
 
     /// <summary>Every src assembly this test project compiles against.</summary>
-    private static readonly string[] SrcAssemblies = ["XTerminal.Extensibility", "XTerminal.Core", "XTerminal.UI", AppAssembly];
+    private static readonly string[] SrcAssemblies = ["XTerminal.Extensibility", "XTerminal.Core", "XTerminal.Modules", "XTerminal.UI", AppAssembly];
 
     [Theory]
     [InlineData("XTerminal.Core")]
     [InlineData("XTerminal.Extensibility")]
+    [InlineData("XTerminal.Modules")]
     public void Ui_free_assemblies_reference_no_forbidden_assembly(string assemblyName)
     {
         AssemblyName[] references = Assembly.Load(assemblyName).GetReferencedAssemblies();
@@ -62,6 +64,61 @@ public sealed class DependencyRuleTests
     }
 
     [Fact]
+    public void Modules_reference_only_extensibility_and_the_runtime()
+    {
+        // Built-in modules prove the plugin API (§2.2, §2.3 rule 1, D-032): what a plugin may reference, and nothing more.
+        AssemblyName[] references = Assembly.Load("XTerminal.Modules").GetReferencedAssemblies();
+
+        string[] violations = references
+            .Select(r => r.Name ?? string.Empty)
+            .Where(name => name != "XTerminal.Extensibility"
+                && !name.StartsWith("System", StringComparison.Ordinal)
+                && !(name.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal) && name.EndsWith(".Abstractions", StringComparison.Ordinal)))
+            .ToArray();
+
+        Assert.Empty(violations);
+        Assert.Contains(references, r => r.Name == "XTerminal.Extensibility");
+    }
+
+    [Fact]
+    public void Modules_project_references_only_extensibility()
+    {
+        // The project file too: the compiler drops a reference nothing uses yet, so the compiled rule can't see it.
+        XDocument project = XDocument.Load(Path.Combine(RepositoryRoot(), "src", "XTerminal.Modules", "XTerminal.Modules.csproj"));
+
+        Assert.Equal(["XTerminal.Extensibility"], project.Descendants("ProjectReference")
+            .Select(r => Path.GetFileNameWithoutExtension(((string?)r.Attribute("Include") ?? string.Empty).Replace('\\', '/'))));
+        Assert.Empty(project.Descendants("PackageReference"));
+    }
+
+    [Fact]
+    public void Core_has_no_platform_invoke()
+    {
+        // D-089 item 4: the file system adapter lives in Core on the condition that it is BCL only, no P/Invoke.
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+
+        Assert.DoesNotContain(Assembly.Load("XTerminal.Core").GetTypes().SelectMany(t => t.GetMethods(all)),
+            m => m.Attributes.HasFlag(MethodAttributes.PinvokeImpl));
+    }
+
+    [Fact]
+    public void Only_app_references_modules_among_the_compiled_assemblies()
+    {
+        string[] referencing = SrcAssemblies
+            .Where(name => Assembly.Load(name).GetReferencedAssemblies().Any(r => r.Name == "XTerminal.Modules"))
+            .ToArray();
+
+        Assert.Equal([AppAssembly], referencing);
+    }
+
+    [Fact]
+    public void Only_app_references_modules_among_the_src_projects()
+    {
+        // Project files too, so a new src project that references Modules is caught before anything uses it.
+        Assert.Equal(["XTerminal.App"], SrcProjectsReferencing("XTerminal.Modules"));
+    }
+
+    [Fact]
     public void Only_app_references_ui_among_the_compiled_assemblies()
     {
         string[] referencing = SrcAssemblies
@@ -75,16 +132,20 @@ public sealed class DependencyRuleTests
     public void Only_app_references_ui_among_the_src_projects()
     {
         // Project files too, so a new src project that references UI is caught before anything uses it.
+        Assert.Equal(["XTerminal.App"], SrcProjectsReferencing("XTerminal.UI"));
+    }
+
+    private static string[] SrcProjectsReferencing(string project)
+    {
         string src = Path.Combine(RepositoryRoot(), "src");
-        string[] referencing = Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories)
-            .Where(project => XDocument.Load(project).Descendants("ProjectReference")
+        return Directory.EnumerateFiles(src, "*.csproj", SearchOption.AllDirectories)
+            .Where(file => XDocument.Load(file).Descendants("ProjectReference")
                 .Any(reference => ((string?)reference.Attribute("Include") ?? string.Empty).Replace('\\', '/')
-                    .EndsWith("/XTerminal.UI.csproj", StringComparison.OrdinalIgnoreCase)))
+                    .EndsWith("/" + project + ".csproj", StringComparison.OrdinalIgnoreCase)))
             .Select(Path.GetFileNameWithoutExtension)
             .OfType<string>()
+            .Order(StringComparer.Ordinal)
             .ToArray();
-
-        Assert.Equal(["XTerminal.App"], referencing);
     }
 
     private static string RepositoryRoot()

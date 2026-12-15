@@ -14,5 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\XTerminal.UI\XTerminal.UI.csproj" />
+    <!-- The built-in modules: App is the composition root that adds them to the host (§2.3 rule 3, §2.4). -->
+    <ProjectReference Include="..\XTerminal.Modules\XTerminal.Modules.csproj" />
   </ItemGroup>
 </Project>

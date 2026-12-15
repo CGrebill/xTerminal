@@ -11,7 +11,7 @@ namespace XTerminal.Latency;
 /// <param name="Keystroke">The keystroke result, or null when skipped.</param>
 internal sealed record LatencyResult(RunEnvironment Environment, StartupResult? Startup, KeystrokeResult? Keystroke);
 
-/// <summary>Measures startup and keystroke latency of the walking-skeleton window and writes
+/// <summary>Measures startup and keystroke latency of the Console window and writes
 /// <c>latency.&lt;label&gt;.md</c> and <c>.json</c> to the results folder.</summary>
 internal static class Program
 {
@@ -104,7 +104,7 @@ internal static class Program
 
         Line($"# Latency: {result.Environment.Label}");
         Line();
-        Line("Startup and keystroke latency of the walking-skeleton window (roadmap M0 exit criterion 5; targets: architecture §10.6, " +
+        Line("Startup and keystroke latency of the Console window (roadmap M0 exit criterion 5; targets: architecture §10.6, " +
             "D-022). Written by `bench/XTerminal.Latency`. Percentiles interpolate between closest ranks. The targets are for the " +
             "owner's machine and a self-contained ReadyToRun build; numbers from elsewhere are not go-bar measurements.");
 

@@ -26,6 +26,30 @@ public enum Reversible
     Never,
 }
 
+/// <summary>What a command does besides its safety level (architecture §3.4, AQ-15). Preview API (D-032, AQ-34).</summary>
+[Flags]
+public enum Traits
+{
+    /// <summary>No traits.</summary>
+    None = 0,
+
+    /// <summary>Starts an external program.</summary>
+    ExternalProcess = 1,
+
+    /// <summary>Uses the network.</summary>
+    Network = 2,
+
+    /// <summary>Needs administrator rights. The AI always needs approval for it (D-052).</summary>
+    Elevated = 4,
+
+    /// <summary>Usually runs for a long time.</summary>
+    LongRunning = 8,
+
+    /// <summary>Changes the session's state (Here, the environment): runs on the session's serial queue (§5.3) and
+    /// receives <see cref="CommandContext.SessionState"/>.</summary>
+    SessionState = 16,
+}
+
 /// <summary>Declares a command: its one-word name (D-070), optional kind word and stable id (D-072).</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class CommandAttribute(string word) : Attribute
@@ -54,4 +78,7 @@ public sealed class CommandAttribute(string word) : Attribute
 
     /// <summary>True for commands only the user may run: refused from the AI, RPC and MCP (architecture §3.4, D-074).</summary>
     public bool UserOnly { get; init; }
+
+    /// <summary>What the command does besides its safety level (§3.4). <see cref="Traits.None"/> unless declared.</summary>
+    public Traits Traits { get; init; }
 }

@@ -1,8 +1,8 @@
 namespace XTerminal.Core.Language;
 
 /// <summary>The command language (architecture §4.3). Synchronous and side-effect free: it never runs anything.
-/// <c>Parse</c>, <c>Bind</c> and <c>CompleteAsync</c> of §4.3 arrive with the input editor (M1); today the whole
-/// of §4.3 is one call, <see cref="Interpret"/>.</summary>
+/// <see cref="Interpret"/> is §4.3's parse, bind to candidates, rank and Enter rule in one call; <see cref="Bind"/>
+/// turns a candidate into a typed <see cref="Engine.BoundCommand"/>. <c>CompleteAsync</c> arrives with completion.</summary>
 public interface ICommandLanguage
 {
     /// <summary>Resolves one line as §4.3 describes: tokenize, collect and bind candidates from every source,
@@ -17,6 +17,23 @@ public interface ICommandLanguage
     /// <param name="form">The unbound id form.</param>
     /// <param name="context">The registry, Vocabulary and Here snapshots.</param>
     RenderResult ToCanonicalText(CommandForm form, ParseContext context);
+
+    /// <summary>Binds a candidate of <see cref="Interpret"/> to a typed, runnable command (§4.3, §4.10): path values
+    /// are resolved against the Here of <paramref name="context"/>, which the command keeps (§5.3, D-089 item 2).
+    /// The values are the ones the candidate's line was parsed to, quoting included.</summary>
+    /// <param name="candidate">A runnable candidate from <see cref="Interpret"/>.</param>
+    /// <param name="context">The snapshots to bind against: Here, Home and the environment.</param>
+    BindResult Bind(Candidate candidate, ParseContext context);
+}
+
+/// <summary>The result of <see cref="ICommandLanguage.Bind"/>: the bound command, or why there is none.</summary>
+/// <param name="Command">The bound command, or null when binding failed.</param>
+/// <param name="Diagnostics">Why binding failed, or notes.</param>
+public sealed record BindResult(Engine.BoundCommand? Command, IReadOnlyList<LanguageDiagnostic> Diagnostics)
+{
+    /// <summary>True when <see cref="Command"/> is set.</summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(Command))]
+    public bool Succeeded => Command is not null;
 }
 
 /// <summary>An id form rendered as text (§4.10, D-078): the text that parses back to the form, or why there is none.</summary>
@@ -136,20 +153,66 @@ public interface IBlockCache
     BlockInfo? Last { get; }
 }
 
-/// <summary>A block's state, as far as the language cares (architecture §5.2).</summary>
+/// <summary>A block's state (architecture §5.2): one state machine for the Console, Activity, the pulse, <c>Last</c>,
+/// history and RPC.</summary>
 public enum BlockState
 {
-    /// <summary>Still running.</summary>
+    /// <summary>Created; the policy hasn't decided yet.</summary>
+    Pending,
+
+    /// <summary>Waiting for the user's approval or confirmation.</summary>
+    AwaitingApproval,
+
+    /// <summary>Waiting for a busy concurrency key.</summary>
+    Queued,
+
+    /// <summary>Running.</summary>
     Running,
 
-    /// <summary>Completed.</summary>
-    Completed,
+    /// <summary>Waiting for input: a prompt, stdin, a sign-in or the Editor.</summary>
+    NeedsInput,
+
+    /// <summary>Stop was asked for; still winding down.</summary>
+    Stopping,
+
+    /// <summary>Finished without errors.</summary>
+    Succeeded,
+
+    /// <summary>Finished, with per-item errors (CompletedWithWarnings).</summary>
+    Warnings,
 
     /// <summary>Failed.</summary>
     Failed,
 
-    /// <summary>Canceled.</summary>
-    Canceled,
+    /// <summary>Stopped; partial items are kept.</summary>
+    Cancelled,
+
+    /// <summary>Stopped by detaching an in-process command that didn't stop in time; partial items are kept.</summary>
+    Abandoned,
+
+    /// <summary>Not run: the policy or the user said no.</summary>
+    Denied,
+
+    /// <summary>Only previewed (the <c>Preview</c> option).</summary>
+    Previewed,
+
+    /// <summary>The app stopped while it ran (found at the next start, §10.9).</summary>
+    Interrupted,
+}
+
+/// <summary>Questions about a <see cref="BlockState"/> (architecture §5.2 table).</summary>
+public static class BlockStates
+{
+    /// <summary>True for the states that count as completed for <c>Last</c> and <c>Run #n</c>: Succeeded, Warnings,
+    /// Failed, Cancelled and Abandoned (§5.2).</summary>
+    /// <param name="state">The state.</param>
+    public static bool IsCompleted(this BlockState state) =>
+        state is BlockState.Succeeded or BlockState.Warnings or BlockState.Failed or BlockState.Cancelled or BlockState.Abandoned;
+
+    /// <summary>True for every final state: the completed ones, Denied, Previewed and Interrupted.</summary>
+    /// <param name="state">The state.</param>
+    public static bool IsFinal(this BlockState state) =>
+        state.IsCompleted() || state is BlockState.Denied or BlockState.Previewed or BlockState.Interrupted;
 }
 
 /// <summary>A block in the Console.</summary>

@@ -1,0 +1,7 @@
+// Shell spellings for List (architecture §4.5 shell rows). `Dir` as a word spelling of List is in the synonyms pack,
+// which arrives with the input editor.
+{ "pack": "files.teaching", "title": "Shell spellings for List", "arrow": "always",
+  "spellings": [
+    { "match": "ls|dir|gci", "id": "files.list", "flags": { "-a|-Force": "IncludeHidden" },
+      "accepted": { "-l": "List always shows details." } }
+  ] }

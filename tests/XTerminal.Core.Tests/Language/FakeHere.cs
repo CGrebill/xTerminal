@@ -178,12 +178,12 @@ internal sealed class FakeBlocks(GoldenFixture fixture) : IBlockCache
 {
     private readonly BlockInfo[] _blocks = [.. fixture.Blocks.Select(b => new BlockInfo(
         b.Id,
-        Enum.Parse<BlockState>(b.State, ignoreCase: true),
+        GoldenFile.ParseBlockState(b.State),
         b.Items,
         b.ItemType))];
 
     public BlockInfo? Last => _blocks
-        .Where(b => b.State == BlockState.Completed && b.ItemCount > 0)
+        .Where(b => b.State.IsCompleted() && b.ItemCount > 0)
         .MaxBy(b => b.Id);
 
     public BlockInfo? Find(int id) => _blocks.FirstOrDefault(b => b.Id == id);

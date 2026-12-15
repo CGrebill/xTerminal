@@ -1,7 +1,25 @@
 namespace XTerminal.Extensibility;
 
-/// <summary>The only door from a command to xTerminal's services (architecture §3.2).
-/// Members are added as the milestones that need them are built.</summary>
+/// <summary>The only door from a command to xTerminal's services (architecture §3.2). Every member is an interface,
+/// so hosts and tests can build one. Members are added as the milestones that need them are built. Preview API
+/// (D-032, AQ-34).</summary>
 public sealed class CommandContext
 {
+    /// <summary>The session as it was when the line was bound: Here, Home and the environment (§5.3).</summary>
+    public required ISessionSnapshot Session { get; init; }
+
+    /// <summary>Who started the run, the command's provenance, its block and its mode.</summary>
+    public required InvocationInfo Invocation { get; init; }
+
+    /// <summary>Where results go.</summary>
+    public required IResultWriter Out { get; init; }
+
+    /// <summary>Read-only file system queries.</summary>
+    public required IFileQueries Files { get; init; }
+
+    /// <summary>Where every side effect goes.</summary>
+    public required IEffects Effects { get; init; }
+
+    /// <summary>Changes the session's state. Set only for commands with <see cref="Traits.SessionState"/>.</summary>
+    public ISessionMutator? SessionState { get; init; }
 }

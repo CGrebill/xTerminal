@@ -1,0 +1,307 @@
+using System.Threading.Channels;
+using XTerminal.Core.Language;
+using XTerminal.Extensibility;
+
+namespace XTerminal.Core.Engine;
+
+/// <summary>The state behind a Console (architecture §1.2, §5.1): its name, Here, back stack and blocks.</summary>
+public interface ISession
+{
+    /// <summary>The Console's name.</summary>
+    string Name { get; }
+
+    /// <summary>Here now, an absolute Windows path. Lines bind to the Here of the moment they are entered (§5.3).</summary>
+    string Here { get; }
+
+    /// <summary>Earlier Heres, oldest first; <c>Navigate Back</c> pops the last one.</summary>
+    IReadOnlyList<string> BackStack { get; }
+
+    /// <summary>The blocks, oldest first.</summary>
+    IReadOnlyList<IBlock> Blocks { get; }
+
+    /// <summary>Raised when Here changes.</summary>
+    event EventHandler? HereChanged;
+
+    /// <summary>Raised when the Here cache learned something: read the line again (§4.2 "fills in as checks complete").</summary>
+    event EventHandler? CachesChanged;
+
+    /// <summary>Raised when a block is added, while it is still Pending.</summary>
+    event EventHandler<IBlock>? BlockAdded;
+
+    /// <summary>Completes when the first listing of Here is cached.</summary>
+    Task Ready { get; }
+
+    /// <summary>A snapshot to interpret a line against: the registry, the Vocabulary, Here and its caches, and the
+    /// environment.</summary>
+    ParseContext CreateParseContext();
+
+    /// <summary>Binds a candidate against Here as it is now (Here is frozen into the command) and starts it.</summary>
+    /// <param name="candidate">A runnable candidate from <see cref="ICommandLanguage.Interpret"/>.</param>
+    /// <param name="typedText">The line as typed.</param>
+    /// <param name="invoker">Who started it.</param>
+    /// <returns>The new block.</returns>
+    /// <exception cref="BindException">The candidate doesn't bind; no block is created (§5.6).</exception>
+    IBlock Start(Candidate candidate, string typedText, Invoker invoker);
+}
+
+/// <summary>A candidate didn't bind, so no block was created (§5.6).</summary>
+public sealed class BindException : Exception
+{
+    /// <summary>Creates the exception.</summary>
+    public BindException()
+        : this("The line didn't bind.")
+    {
+    }
+
+    /// <summary>Creates the exception.</summary>
+    /// <param name="message">The message.</param>
+    public BindException(string message)
+        : base(message)
+    {
+        Diagnostics = [];
+    }
+
+    /// <summary>Creates the exception.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="innerException">The cause.</param>
+    public BindException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+        Diagnostics = [];
+    }
+
+    /// <summary>Creates the exception with the binding's diagnostics.</summary>
+    /// <param name="diagnostics">Why the candidate didn't bind.</param>
+    public BindException(IReadOnlyList<LanguageDiagnostic> diagnostics)
+        : base(string.Join(" ", (diagnostics ?? []).Select(d => d.Message)))
+    {
+        Diagnostics = diagnostics ?? [];
+    }
+
+    /// <summary>Why the candidate didn't bind.</summary>
+    public IReadOnlyList<LanguageDiagnostic> Diagnostics { get; }
+}
+
+internal sealed class Session : ISession, IBlockCache
+{
+    private readonly CommandHost _host;
+    private readonly HereCache _cache;
+    private readonly object _gate = new();
+    private readonly List<string> _backStack = [];
+    private readonly List<Block> _blocks = [];
+    private readonly Channel<Func<Task>> _queue = Channel.CreateUnbounded<Func<Task>>(new UnboundedChannelOptions { SingleReader = true });
+    private string _here;
+    private int _lastNumber;
+
+    public Session(CommandHost host, string name, string here)
+    {
+        _host = host;
+        Name = name;
+        _here = here;
+        _cache = new HereCache(host.Files, () => CachesChanged?.Invoke(this, EventArgs.Empty));
+        Ready = _cache.WarmAsync(here);
+        _ = Task.Run(DrainAsync);
+    }
+
+    public event EventHandler? HereChanged;
+
+    public event EventHandler? CachesChanged;
+
+    public event EventHandler<IBlock>? BlockAdded;
+
+    public string Name { get; }
+
+    public string Here
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _here;
+            }
+        }
+    }
+
+    public IReadOnlyList<string> BackStack
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _backStack];
+            }
+        }
+    }
+
+    public IReadOnlyList<IBlock> Blocks
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _blocks];
+            }
+        }
+    }
+
+    public Task Ready { get; }
+
+    public BlockInfo? Last
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _blocks.LastOrDefault(b => b.State.IsCompleted() && b.ResultCount > 0) is { } block ? Info(block) : null;
+            }
+        }
+    }
+
+    public BlockInfo? Find(int id)
+    {
+        lock (_gate)
+        {
+            return _blocks.FirstOrDefault(b => b.Number == id) is { } block ? Info(block) : null;
+        }
+    }
+
+    public ParseContext CreateParseContext()
+    {
+        string here = Here;
+        var snapshot = new HereSnapshot(here, _host.Home, _cache.For(here), EmptyCaches.Instance, EmptyCaches.Instance, EmptyCaches.Instance, this);
+        return new ParseContext(_host.Registry, _host.Vocabulary, snapshot) { Environment = _host.Environment };
+    }
+
+    public IBlock Start(Candidate candidate, string typedText, Invoker invoker)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        ArgumentNullException.ThrowIfNull(typedText);
+        ParseContext context = CreateParseContext();
+        BindResult result = _host.Language.Bind(candidate, context);
+        if (!result.Succeeded)
+        {
+            throw new BindException(result.Diagnostics);
+        }
+
+        string canonical = _host.Language.ToCanonicalText(result.Command.Unbound, context).Text ?? candidate.Text;
+        return _host.CommandRunner.Start(result.Command, this, invoker, RunMode.Run, new BlockText(typedText, candidate.Arrow, canonical));
+    }
+
+    /// <summary>The line of a command started without one: its unbound form in the user's words.</summary>
+    internal BlockText Describe(BoundCommand command)
+    {
+        string text = _host.Language.ToCanonicalText(command.Unbound, CreateParseContext()).Text ?? command.Descriptor.Word;
+        return new BlockText(text, null, text);
+    }
+
+    internal Block AddBlock(BlockText text, BoundCommand command, Invoker invoker)
+    {
+        Block block;
+        lock (_gate)
+        {
+            block = new Block(++_lastNumber, text, command, invoker);
+            _blocks.Add(block);
+        }
+
+        BlockAdded?.Invoke(this, block);
+        return block;
+    }
+
+    /// <summary>Queues work on the session's serial queue: one at a time, in submission order (§5.3).</summary>
+    internal void Enqueue(Func<Task> work)
+    {
+        if (!_queue.Writer.TryWrite(work))
+        {
+            throw new InvalidOperationException("The session's queue is closed.");
+        }
+    }
+
+    internal void MoveTo(string folder)
+    {
+        bool changed;
+        lock (_gate)
+        {
+            changed = !string.Equals(_here, folder, StringComparison.OrdinalIgnoreCase);
+            if (changed)
+            {
+                _backStack.Add(_here);
+            }
+
+            _here = folder;
+        }
+
+        if (changed)
+        {
+            OnHereChanged(folder);
+        }
+    }
+
+    internal string? Back()
+    {
+        string folder;
+        lock (_gate)
+        {
+            if (_backStack.Count == 0)
+            {
+                return null;
+            }
+
+            folder = _backStack[^1];
+            _backStack.RemoveAt(_backStack.Count - 1);
+            _here = folder;
+        }
+
+        OnHereChanged(folder);
+        return folder;
+    }
+
+    /// <summary>After a block: the next line must read a warm cache. A new Here is listed; otherwise Here is listed
+    /// again, since the block may have changed it (the change feed replaces this later).</summary>
+    internal Task AfterBlockAsync(string hereBefore)
+    {
+        string here = Here;
+        return string.Equals(here, hereBefore, StringComparison.OrdinalIgnoreCase) ? _cache.RefreshAsync(here) : _cache.WarmAsync(here);
+    }
+
+    private void OnHereChanged(string folder)
+    {
+        _ = _cache.ResetAsync(folder);
+        HereChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static BlockInfo Info(Block block) => new(block.Number, block.State, block.ResultCount, block.ItemTypeName);
+
+    private async Task DrainAsync()
+    {
+        await foreach (Func<Task> work in _queue.Reader.ReadAllAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                await work().ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // The runner reports a command's failure in its block; the queue must outlive any fault.
+            catch (Exception)
+#pragma warning restore CA1031
+            {
+            }
+        }
+    }
+
+    /// <summary>Changes the session for a <see cref="Traits.SessionState"/> command (§3.2).</summary>
+    internal sealed class Mutator(Session session) : ISessionMutator
+    {
+        public ValueTask NavigateAsync(string folder, CancellationToken cancellationToken)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(folder);
+            cancellationToken.ThrowIfCancellationRequested();
+            session.MoveTo(WindowsPath.Full(session.Here, folder));
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<string?> BackAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(session.Back());
+        }
+    }
+}
