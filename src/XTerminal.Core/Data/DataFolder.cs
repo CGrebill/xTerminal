@@ -16,4 +16,8 @@ public sealed class DataFolder(string root)
 
     /// <summary>Where unreadable files are moved, <c>quarantine\</c> (§10.2).</summary>
     public string Quarantine => Path.Combine(Root, "quarantine");
+
+    /// <summary>Program output too big or too binary for a block, <c>cache\blocks\</c>: one folder per xTerminal run,
+    /// deleted when that run exits (build plan 7.3).</summary>
+    public string BlockCache => Path.Combine(Root, "cache", "blocks");
 }

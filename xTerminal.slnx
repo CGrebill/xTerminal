@@ -6,6 +6,7 @@
     <Project Path="src/XTerminal.UI/XTerminal.UI.csproj" />
     <Project Path="src/XTerminal.Platform.Windows/XTerminal.Platform.Windows.csproj" />
     <Project Path="src/XTerminal.App/XTerminal.App.csproj" />
+    <Project Path="src/XTerminal.Helpers/XTerminal.Helpers.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/XTerminal.Core.Tests/XTerminal.Core.Tests.csproj" />
@@ -13,6 +14,7 @@
     <Project Path="tests/XTerminal.UI.Tests/XTerminal.UI.Tests.csproj" />
     <Project Path="tests/XTerminal.Architecture.Tests/XTerminal.Architecture.Tests.csproj" />
     <Project Path="tests/XTerminal.Platform.Windows.Tests/XTerminal.Platform.Windows.Tests.csproj" />
+    <Project Path="tests/XTerminal.Platform.Windows.Tests.Child/XTerminal.Platform.Windows.Tests.Child.csproj" />
   </Folder>
   <Folder Name="/bench/">
     <Project Path="bench/XTerminal.Benchmarks/XTerminal.Benchmarks.csproj" />

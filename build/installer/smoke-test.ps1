@@ -128,6 +128,7 @@ function Get-Shortcut([string] $Path) {
 
 function Assert-Installed {
     Assert (Test-Path -LiteralPath $exe -PathType Leaf) "app\xTerminal.exe is installed in $dir"
+    Assert (Test-Path -LiteralPath (Join-Path $dir 'app\xterminal-bridge.exe') -PathType Leaf) "app\xterminal-bridge.exe is installed in $dir"
     Assert (Test-Path -LiteralPath $dataDir -PathType Container) 'data\ exists next to app\'
     Assert (Test-Path -LiteralPath $uninstaller -PathType Leaf) 'the uninstaller is in the install folder'
     Assert (Test-Path -LiteralPath $shortcut) "the Start menu entry 'xTerminal' exists"

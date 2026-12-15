@@ -1,4 +1,5 @@
 using XTerminal.Core.Language;
+using XTerminal.Core.Processes;
 using XTerminal.Extensibility;
 
 namespace XTerminal.Core.Engine;
@@ -20,7 +21,7 @@ public interface ICommandRunner
 /// recheck, run, map the outcome to a state (§5.6) and seal the undo entry. Session-state commands run on the
 /// session's serial queue, in the order they were started.</summary>
 internal sealed class CommandRunner(ISafetyPolicy policy, ISafetyClassifier classifier, IFileQueries files, UndoJournal journal, string home,
-    ITextFileCodec text, IShellOpen shell)
+    ITextFileCodec text, IShellOpen shell, ProcessHost processHost)
     : ICommandRunner
 {
     /// <summary>How long a finished block waits for Here's listing before it completes anyway (a slow drive).</summary>
@@ -40,7 +41,7 @@ internal sealed class CommandRunner(ISafetyPolicy policy, ISafetyClassifier clas
         return Start(command, own, invocation.Invoker, mode, own.Describe(command));
     }
 
-    internal Block Start(BoundCommand command, Session session, Invoker invoker, RunMode mode, BlockText text)
+    internal Block Start(BoundCommand command, Session session, Invoker invoker, RunMode mode, BlockLine text)
     {
         Block block = session.AddBlock(text, command, invoker, mode);
         var invocation = new InvocationInfo(invoker, command.Descriptor.Provenance, block.Number, mode);
@@ -225,7 +226,8 @@ internal sealed class CommandRunner(ISafetyPolicy policy, ISafetyClassifier clas
         CommandDescriptor descriptor = command.Descriptor;
         var scope = new EffectsScope(session.Name, block.Number, command.Bound, command.Unbound, block.CanonicalText,
             descriptor.Module?.Id ?? descriptor.CommandType.Assembly.GetName().Name ?? descriptor.Id);
-        var effects = new EffectsService(mode, journal, scope, writer) { PermanentAllowed = permanent && mode == RunMode.Run };
+        var processes = new ProcessRunner(processHost, block, session.Name, command.Environment, mode, command.EffectiveSafety);
+        var effects = new EffectsService(mode, journal, scope, writer, processes) { PermanentAllowed = permanent && mode == RunMode.Run };
         InvocationInfo pass = invocation with { Mode = mode };
         BlockState final;
         try
@@ -243,6 +245,8 @@ internal sealed class CommandRunner(ISafetyPolicy policy, ISafetyClassifier clas
                 Progress = new ProgressReporter(block),
                 User = new BlockInteraction(block, pass),
                 Undo = descriptor.Provenance == Provenance.Core ? new UndoService(journal, session.Name, block.Number, mode, session.Render) : null,
+                Processes = processes,
+                Blocks = descriptor.Provenance == Provenance.Core ? session.ControlFor(block.Number) : null,
             };
             ICommand instance = command.CreateInstance();
             block.Token.ThrowIfCancellationRequested();

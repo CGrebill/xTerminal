@@ -118,6 +118,26 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   `Downloads`), item types with default actions, the block's query, the table, tree, code, image,
   diff, properties and link views with automation names, and the Windows shell, known folders and
   ANSI code page in Platform.Windows.
+- M1 slice 4 (build plan §7): running programs and Stop, with no terminal emulation (D-044).
+  Extensibility gains the process contract (`ProcessSpec`, `IProcessRunner`, `IRunningProcess`,
+  `StopLevel`, `OutputChunk`, `ProcessExit`, `IProcessObserver`), `TextOutput` segments,
+  `PlannedChangeKind.Run` and `Stop`, `IEffects.RunChangingAsync`, and `ctx.Processes` and
+  `ctx.Blocks` (core commands only). Core gains one seam to the OS (`IProcessLauncher`), program
+  lookup over PATH and PATHEXT with a background program cache, the `.cmd` rule of D-083, `%NAME%` in
+  `Run` arguments, `NO_COLOR=1`, output decoded per line as UTF-8 else OEM, escape sequences stripped
+  and never interpreted, CR progress and `NN%`, binary output and a 64 MB text cap kept in a per-run
+  cache folder, 500-line segments, the "Waiting for input?" and quiet hints, the input line with
+  masking, completion at root exit plus a 250 ms drain with background processes reported, exit
+  codes with labels (Windows status codes in hex) and the robocopy map, and the Stop ladder (Ctrl+C
+  with closed input, force-stop after 3 s or a second press). New commands: `Run`, `Find program`
+  and `Stop` (new `console` module); `which`, `where`, `Get-Command` and `gcm` teach `Find program`.
+  Platform.Windows gains `WindowsProcessLauncher` (each program starts suspended, with no window, in
+  a job of its own) and `BridgeClient`; the new NativeAOT helper `xterminal-bridge.exe`
+  (`src/XTerminal.Helpers`) sends Ctrl+C and is published next to `xTerminal.exe`. The UI draws a
+  program's text in segments, drains it once per animation frame, and adds the input line, the hints,
+  the Stop button, Ctrl+C by the rules of AQ-77, and a question before quitting with running blocks.
+  Tests use a scripted fake launcher, a manual clock and recorded output; Windows-only integration
+  tests skip on Linux, and CI runs the new `bench/XTerminal.Latency --flood` harness as a smoke run.
 
 ### Fixed
 

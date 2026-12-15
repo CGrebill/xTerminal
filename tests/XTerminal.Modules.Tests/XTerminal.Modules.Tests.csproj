@@ -14,5 +14,7 @@
     <Compile Include="..\XTerminal.Core.Tests\Fakes\InMemoryFileSystem.cs" Link="Fakes\InMemoryFileSystem.cs" />
     <Compile Include="..\XTerminal.Core.Tests\Fakes\FakeRecycleBin.cs" Link="Fakes\FakeRecycleBin.cs" />
     <Compile Include="..\XTerminal.Core.Tests\Fakes\FakeShellOpen.cs" Link="Fakes\FakeShellOpen.cs" />
+    <Compile Include="..\XTerminal.Core.Tests\Fakes\FakeProcessLauncher.cs" Link="Fakes\FakeProcessLauncher.cs" />
+    <Compile Include="..\XTerminal.Core.Tests\Fakes\ManualTimeProvider.cs" Link="Fakes\ManualTimeProvider.cs" />
   </ItemGroup>
 </Project>

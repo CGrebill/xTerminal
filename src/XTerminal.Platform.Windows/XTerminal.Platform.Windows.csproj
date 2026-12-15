@@ -12,6 +12,10 @@
     <ProjectReference Include="..\XTerminal.Core\XTerminal.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The bridge's exit codes, source-linked from the helper (§2.2: a message file, not an assembly reference). -->
+    <Compile Include="..\XTerminal.Helpers\BridgeExitCodes.cs" Link="BridgeExitCodes.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="XTerminal.Platform.Windows.Tests" />
   </ItemGroup>
 </Project>

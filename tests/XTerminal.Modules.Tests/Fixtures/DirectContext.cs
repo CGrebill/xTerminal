@@ -6,7 +6,8 @@ namespace XTerminal.Modules.Tests.Fixtures;
 
 /// <summary>Runs a command object directly with fakes: for outcomes that the language's checks keep a typed line
 /// from reaching (a folder that vanished after the line was bound).</summary>
-internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects, ISessionMutator, IProgressReporter, IUserInteraction, IProgressLane
+internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects, ISessionMutator, IProgressReporter, IUserInteraction, IProgressLane,
+    IProcessRunner
 {
     private readonly List<object> _items = [];
 
@@ -25,6 +26,7 @@ internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects,
             User = this,
             Text = new TextFileCodec(1252),
             Shell = shell ?? new FakeShellOpen(),
+            Processes = this,
         };
     }
 
@@ -65,6 +67,15 @@ internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects,
     public ValueTask<FileEntry> MoveAsync(string source, string destination, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public ValueTask<DeleteOutcome> DeleteAsync(string target, DeleteMode mode, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    // Commands that run programs are tested through a host with the fake launcher.
+    public ValueTask<ProcessExit> RunChangingAsync(ProcessSpec spec, IProcessObserver? observer, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public ValueTask<IReadOnlyList<string>> FindProgramAsync(string program, string workingFolder, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public IRunningProcess StartCaptured(ProcessSpec spec, CancellationToken cancellationToken) => throw new NotSupportedException();
 
     public IProgressLane Begin(string label, long? total = null) => this;
 

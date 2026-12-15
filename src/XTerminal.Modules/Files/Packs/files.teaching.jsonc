@@ -1,5 +1,5 @@
 // Shell spellings for the files commands (architecture §4.5 shell rows). `Dir` as a word spelling of List, and `cp`
-// and `mv`, are in the synonyms pack, which arrives with the input editor. `which|where` waits for Find program (S4).
+// and `mv`, are in the synonyms pack, which arrives with the input editor.
 { "pack": "files.teaching", "title": "Shell spellings for the files commands", "arrow": "always",
   "spellings": [
     { "match": "ls|dir|gci", "id": "files.list", "flags": { "-a|-Force": "IncludeHidden" },

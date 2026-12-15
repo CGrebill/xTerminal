@@ -1622,3 +1622,36 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
 - Consequences: Slice 3 builds on these. The views use Avalonia's own controls, with no new
   package. The owner questions left after review (§6.10, and links that are only cloud folders)
   stay open until the owner answers them.
+
+## D-092: Technical defaults for M1 slice 4, and links versus cloud folders
+- Date: 2026-12-15
+- Status: Accepted (technical defaults; the owner may revisit any of them. Item 1 is an owner
+  answer.)
+- Context: Slice 4 (captured `Run`, `Find program`, `Stop`, the input line) needs working answers
+  to points the architecture leaves open. The build plan lists them in
+  `research/m1-build-plan.md` §7.11, with owner questions in §7.10. Slice 3's review also asked
+  whether OneDrive folders count as links (§6.10).
+- Decision:
+  1. **Only real links are links (owner answer).** A symbolic link or junction, which has a target,
+     counts as a link: walks don't enter it, and `Copy`, `Delete` and `Undo` treat it as one entry.
+     OneDrive and other cloud folders count as normal folders. This changes slice 2's behaviour for
+     them; it still needs checking on a Windows PC with OneDrive.
+  2. Slice 4 follows build plan §7.11 as written there. The ones most likely to matter to the
+     owner:
+     - **Stop (D-082 item 2):** the first press closes input and sends Ctrl+C together; the
+       second press, the 3 s deadline, or a missing bridge ends the program's job. A stopped run
+       ends Cancelled.
+     - **The bridge:** `xterminal-bridge ctrl-signal <pid>`, a NativeAOT helper in
+       `src/XTerminal.Helpers`, published on Windows only.
+     - **Output:** decoded per line (UTF-8, else the console's OEM code page), escape sequences
+       stripped, never interpreted (D-044); a lone CR replaces the line; 500-line segments; 64 MB
+       of text per block, then a cache file.
+     - **Programs:** PATH × PATHEXT, never Here for a bare word. `.cmd` and `.bat` go through
+       ComSpec with D-083's escaping. Windowed programs and batch files on a UNC Here are refused
+       until slice 5.
+     - **Bare `Run` and `Run project`** have no reading in M1; the .NET module adds them in M2.
+     - **Ids:** `core.run-program`, `core.find-program` and `console.stop`, confirmed before the
+       first release that ships them (as D-090 item 3).
+     - **Hints:** "Waiting for input?" after 3 s and the quiet hint after 10 s (D-083 item 4).
+- Consequences: Slice 4 builds on these. The Windows process tests need the bridge and run only in
+  CI on Windows. The open owner questions in §7.10 stay open until answered.

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The helper exe of architecture §2.2 (code X): one project, published once per helper. S4 publishes it as
+       xterminal-bridge (the ctrl-signal mode, §7.7); S7 adds the askpass mode and a second publish. An exe of its own
+       that the app never loads, so it is the one place outside Platform.Windows with Win32 P/Invoke (build plan 7.4).
+       No project or package references. A plain build makes IL anywhere (EnableWindowsTargeting); the NativeAOT exe
+       comes only from `dotnet publish -r win-x64` on Windows (build/publish.ps1, CI): NativeAOT can't cross-compile. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>xterminal-bridge</AssemblyName>
+    <RootNamespace>XTerminal.Helpers</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

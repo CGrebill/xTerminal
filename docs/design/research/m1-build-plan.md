@@ -1580,3 +1580,590 @@ Each item is marked Provisional (technical default) and follows the architecture
 25. **Error codes:** the S3 list in 6.5.
 26. **Teaching rows:** `tree`, `cat|type|more|less`, `grep -r`, `findstr /s`, `rg`, `Select-String|sls` and `find . -name` move into `files.teaching.jsonc`; `which|where` waits for S4.
 27. **Registry validation:** S3 commands write `Safety = Safety.ReadOnly` out (XT0105), and XT0201 checks the item type ids and default actions.
+
+## 7. Slice 4 in detail: running programs and Stop
+
+**Goal.** The owner's fourth daily task works. `Run dotnet build`, `Run git status`, `Run npm install` and the bare forms (`git status`, `dotnet test`) run captured in a block, as plain text that streams while it runs. Stop, the Stop button and Ctrl+C end them quickly and whole: the program, its children and anything they started with `start`. A program that asks a question gets an input line under its block. A block ends when its program ends, even when a build server lives on, and it says which processes are still running. Nothing here emulates a terminal (D-044): no PTY or ConPTY, no character grid, and escape sequences are stripped, never interpreted.
+
+**Implements.**
+- §7.2: `ProcessSpec`, `IProcessRunner.StartCaptured`, `IRunningProcess`, `OutputChunk`, `ProcessExit`, `StopLevel`; §3.5's `IEffects.RunChangingAsync` and the Invocation preview; §3.10's `TextOutput`.
+- §7.3: resolve (PATH and PATHEXT from the session environment), arguments (`ArgumentList`; `.cmd` and `.bat` through `cmd.exe` with the post-BatBadBut rule), console (pipes and `CreateNoWindow`), job (suspended start, per-command job under `KillOnParentExit`), completion (root exit plus a bounded drain, lingering report), the output pipeline (decoder, escape stripper, line normaliser), input (the input line, masking, "Waiting for input?"), and the quiet hint.
+- §7.6 and D-082 item 2: the Stop ladder. §7.7: `xterminal-bridge ctrl-signal` only.
+- §5.5: Stop, `Stop #n`, `Stop All`, Ctrl+C on a focused block and from the input (AQ-77), the second press.
+- §6.2 Text view and §6.3: segments of about 500 lines, frame-batched drain, the binary rule, the 64 MB text cap with a spill file.
+- §3.8: `Run <program>` is Modifies, so the AI must ask with an Invocation preview (M3 wires the AI; S4 only declares it).
+- §10.4: nothing typed into the input line is stored; masked answers are never shown.
+- OP-15: the `exitCodes` map with state and label, and the `NN%` progress detector.
+- Decisions: D-044, D-065 (the `→` arrow for bare programs and `where`), D-070, D-072, D-073 (`Run`, `Stop`, `Find` are on the approved list), D-081 (CI gates on `windows-latest`), D-082 item 2, D-083 items 1-4, 7, 8, D-089, D-090, D-091. AQ-18, AQ-20 (as superseded by D-082), AQ-21 (no SGR), AQ-60 (lifetime, seam only), AQ-61 (`%NAME%` on the argv chips), AQ-77, AQ-78 (operators).
+
+**Defaults.** As in S2 and S3: where the docs leave a choice open, S4 takes the simplest option that fits the architecture. Each one is Provisional (technical default) and listed in 7.11. Points that touch Accepted text, or that move work between the slices of section 2, are owner questions (7.10).
+
+**Layering.** The rules live in Core; Win32 stays thin (section 2, Windows-only rules).
+- **Extensibility** gets the process contract of §7.2, without the members S4 has no caller for (7.2).
+- **Core** owns everything that can be tested without Windows: resolving a program, building the command line, decoding, stripping, normalising, segments, the binary rule, completion, the Stop ladder, exit codes, the timers for the hints, and the block's live text. It talks to the operating system through one seam, `IProcessLauncher`, which hands back raw streams and a few calls (start, Ctrl+C, terminate, list the job). Core never references `System.Diagnostics.Process` (the architecture test `Only_platform_windows_starts_processes` stays).
+- **Platform.Windows** implements `IProcessLauncher` with `Process`, job objects and the bridge, ported from `spikes/WinProcess/`.
+- **`xterminal-bridge`** is a NativeAOT helper exe that only sends Ctrl+C to another console (7.4).
+- **Modules** get `Run`, `Find program` and `Stop`. They see only Extensibility: `Run` goes through `ctx.Effects.RunChangingAsync`, `Find program` through `ctx.Processes`, and `Stop` through a block control that only core commands receive, as `Undo` receives the journal (D-091).
+- **UI** draws the live text and owns keys and focus. It asks Core whom Ctrl+C would stop, so that rule is tested headless.
+
+**Two parts.**
+- **S4a** is headless: Extensibility, Core `Processes/`, the block's live text and hints, the Modules commands, `FakeProcessLauncher`, and the pipeline tests on recorded bytes. It passes every gate alone, on Linux, with no change to Platform.Windows, the UI or App. The desktop app still runs: with no launcher wired, `Run` fails with `core.processes-unavailable` ("Running programs isn't available in this build"), and the block's text shows through the S1 fallback template (`ToText()` of each `TextOutput`).
+- **S4b** adds `WindowsProcessLauncher` with jobs, the `xterminal-bridge` project and its publish steps, the Windows-only integration tests (they skip on Linux), the text view, the input line, Stop and Ctrl+C in the UI, App wiring, the UI tests, the flood keystroke harness in `bench/`, and the CI changes. Section 7.8 lists what S4b takes from S4a.
+
+**Checked first (2026-12-15).** I worked in a scratch copy of `master` at `8e1c91c` (SDK 11.0.100, linux-x64):
+- **The bridge project builds on Linux.** A `net11.0-windows` exe with `EnableWindowsTargeting`, `PublishAot`, `InvariantGlobalization`, `AllowUnsafeBlocks` and three `LibraryImport`s (the 7.4 recipe), added to `xTerminal.slnx`, builds with `CI=true` in Release with 0 warnings, and `dotnet format --verify-no-changes` passes. `dotnet publish -r win-x64` on Linux fails with "Cross-OS native compilation is not supported", as expected: the NativeAOT exe is published only on `windows-latest` (7.1). The restore for that publish pulls the SDK's implicit `Microsoft.DotNet.ILCompiler` 11.0.0 pack; central package management doesn't need a version for it.
+- **The lines of 7.5 interpret** against the golden test registry, with a `Stop` test command (`console.stop`: `BlockRef? Block`, keyword `All`, Modifies) added to it. I read the strip and the canonical text of each line; the probe's filter hid the Enter action and the ids, so those are inferred from the strips, not seen:
+  - `Stop #14`, `Stop #12`, `Stop All` and bare `Stop` each get the strip "▸ Stop · #14 · Modifies · Can't be undone · Preview" (or without `#14`, or with `All`), with no diagnostic, and their canonical text is the line itself. `Stop #14 #12` gets "Stop doesn't take '#12'". `Stop process` gets "Block doesn't take 'process'" until S5 adds that kind.
+  - `Run npm install "is-number@^7"` shows "▸ Run program · npm · install, is-number@^7"; its canonical text drops the quotes it doesn't need. `Run .\build.cmd Release` and `Run .\missing.cmd` both show a Run program strip with no diagnostic: binding doesn't check that an explicit program path exists, so `Run` must (7.5). `Run dotnet test InSeparateWindow` shows `InSeparateWindow` as the flag in the strip, and its canonical text keeps it. `Run git log | more` gets the `ShellOperators` error, and the strip says "Enter opens the chooser" (AQ-78).
+  - `Find program git` shows "▸ Find program · git · ReadOnly". `where git` and `which dotnet` show "where git → Find program git" and "which dotnet → Find program dotnet" from the fixture's teaching row, with "Run where git (runner-up)".
+  - `Run echo %PATH%` shows the chip `%PATH%` unexpanded: the binder expands `%NAME%` in path values only, so 7.3 adds it for `Run` arguments.
+  - In the golden registry, bare `Run` shows "▸ Run project" and `git status` shows "git status → Status", because those test commands exist there. The M1 registry has neither (7.5, owner question 1).
+- **Not verified here:** anything that runs a process, the command bodies, the Windows launcher and bridge on `windows-latest`, the UI, and the Modules registry with the real `Run`, `Stop` and `Find program`. The probe's scratch code wasn't formatted.
+
+### 7.1 Projects and solution
+
+**S4a** adds no project.
+- **`src/XTerminal.Extensibility/Processes.cs`** (new): the types of 7.2. `Effects.cs`, `CommandContext.cs` and `Results.cs` change as listed there.
+- **`src/XTerminal.Core/Processes/`** (new folder, namespace `XTerminal.Core.Processes`): the types of 7.3. `Engine/` changes for the block's live text, hints, Stop and the Ctrl+C target.
+- **`src/XTerminal.Modules/Core/`:** `Run.cs`, `FindProgram.cs`, and rows in `Packs/core.teaching.jsonc`.
+- **`src/XTerminal.Modules/Console/`** (new namespace `XTerminal.Modules.Console`): `ConsoleModule.cs` (module id `console`) and `Stop.cs`. The first of the `console.*` block commands (§9.6, D-075 item 13).
+- **`tests/XTerminal.Core.Tests/Fakes/`:**
+  - `FakeProcessLauncher.cs`: scripted processes. A script is a list of steps: write bytes to stdout or stderr, wait for a line on stdin, wait for an interrupt, wait for time, exit with a code, leave lingering processes, ignore Ctrl+C. It records every `LaunchRequest`, every Ctrl+C and terminate call, and what was written to stdin.
+  - `ManualTimeProvider.cs`: a `TimeProvider` the test advances by hand, so the 3 s, 10 s and 250 ms timers run without waiting. No `Microsoft.Extensions.TimeProvider.Testing` package.
+  - Both are source-linked into Modules.Tests, UI.Tests and `bench/XTerminal.Latency`, as `FakeRecycleBin` is.
+- **`tests/XTerminal.Core.Tests/Processes/`:** the pipeline tests of 7.7, with their recorded bytes as C# byte arrays in `Recordings.cs` (each one names what it imitates and where the bytes came from: S-02 and S-04 runs, or the program's documented output).
+- **`tests/XTerminal.Modules.Tests/Fixtures/FixtureHost.cs`:**
+  - `UseProcessLauncher(new FakeProcessLauncher())` and the session environment `PATH=C:\Tools;C:\Windows\System32`, `PATHEXT=.COM;.EXE;.BAT;.CMD`.
+  - Tool files outside Here, so no S1-S3 listing changes: `C:\Tools\git.exe`, `C:\Tools\dotnet.exe`, `C:\Tools\npm.cmd`, `C:\Windows\System32\cmd.exe`, `C:\Windows\System32\where.exe`.
+  - The fake answers `dotnet watch` with a process that runs until stopped, for the XT0105 setup (7.5).
+- **`tests/XTerminal.Modules.Tests/RegistryValidationTests.cs`:** `ModuleOf` learns `.Console` → `console`; the registered-ids test lists 19 ids; the XT0105 setup adds `Run dotnet watch`.
+- `CHANGELOG.md`: one entry for slice 4, shared with S4b.
+
+**S4b** adds one project.
+- **`src/XTerminal.Helpers/XTerminal.Helpers.csproj`** (new; Provisional (technical default) name). The one helper project of §2.2 ("one project published twice"); S4 publishes it once, as `xterminal-bridge`, and S7 adds the askpass mode and the second publish.
+  - `OutputType` Exe, `TargetFramework` `net11.0-windows`, `EnableWindowsTargeting`, `AssemblyName` `xterminal-bridge`, `PublishAot`, `InvariantGlobalization`, `UseSystemResourceKeys`, `AllowUnsafeBlocks`. No project or package references.
+  - `Program.cs` (the `ctrl-signal` mode, 7.4) and `BridgeExitCodes.cs`, which Platform.Windows source-links (§2.2: "a source-linked message file with the app, not an assembly").
+  - On Linux and in a plain `dotnet build` it builds as IL, like Platform.Windows (checked above). On `windows-latest`, `dotnet publish src/XTerminal.Helpers -c Release -r win-x64 -o artifacts/helpers` makes the NativeAOT exe.
+- **`src/XTerminal.Platform.Windows/`:** `WindowsProcessLauncher.cs`, `JobObject.cs`, `BridgeClient.cs`, `WindowsCodePages.cs` (`Oem`, beside S3's `Ansi`), and their `LibraryImport`s in `Native.cs` (7.4).
+- **`tests/XTerminal.Platform.Windows.Tests/`:** `ProcessLauncherTests.cs`, `StopTests.cs`, `BridgeTests.cs`, `CodePageTests.cs` (7.7), and a small console program `tests/XTerminal.Platform.Windows.Tests.Child/` (port of `spikes/WinProcess/Child`) that the tests start: it prints, prompts, ignores or obeys Ctrl+C (`signal` obeys only Ctrl+C and never reads its input, as a dev server), starts grandchildren (`tree` first prints its own `IsProcessInJob`), and runs `start`.
+- **`src/XTerminal.UI/Views/TextOutputView.cs`** (the text view), `Views/InputLine.axaml` (the input line under a block), and changes to `ConsoleView` and `BlockViewModel` (7.6).
+- **`src/XTerminal.App/XTerminalApplication.cs`:** `UseProcessLauncher(new WindowsProcessLauncher(bridgePath))` on Windows.
+- **`bench/XTerminal.Latency/`:** the `--flood` part (7.6, 7.7).
+- **`build/publish.ps1`:** publishes `xterminal-bridge.exe` next to `xTerminal.exe`. **`build/publish.sh`** skips it with a note (NativeAOT can't cross-compile to Windows).
+- **`.github/workflows/ci.yml`:** on `windows-latest`, publish the bridge before the tests and set `XTERMINAL_BRIDGE` to it; the bridge test loop runs there (7.7). The installer job takes the bridge from `publish.ps1`. `bench.yml` runs the flood harness nightly.
+- **`tests/XTerminal.Architecture.Tests/`:** the helper rules of 7.7.
+- **`THIRD-PARTY-NOTICES.md`:** a row for `Microsoft.DotNet.ILCompiler` 11.0.0 (MIT; ships in `xterminal-bridge.exe` as the NativeAOT runtime; implicit with `PublishAot`). It is part of the .NET runtime, so it is GPL-3.0 compatible (D-011). No other package.
+- `CHANGELOG.md`: the slice 4 entry covers S4b too.
+
+### 7.2 Public API: `XTerminal.Extensibility` (S4a)
+
+All preview (D-032, AQ-34), with XML docs (CS1591 is enforced here). Shapes follow §7.2 and §3.5. Paths are full-path strings, as S2's effects take them.
+
+```csharp
+// Processes.cs (new) — §7.2
+public sealed record ProcessSpec(
+    string Program, IReadOnlyList<string> Arguments,          // ArgumentList, never a joined string
+    string WorkingFolder,                                     // a full path
+    IReadOnlyDictionary<string, string?>? Environment = null, // on top of the session environment; null value removes
+    Encoding? Encoding = null,                                // stdout, stderr and stdin; null = UTF-8 else OEM (7.3)
+    bool AllowInput = false,                                  // true: the block shows the input line
+    string? Purpose = null);                                  // shown in the Invocation preview and the block header
+
+public interface IProcessRunner
+{
+    /// Every file a program name would start, in search order (PATH × PATHEXT, or the explicit path). The first one is
+    /// what Run starts. Empty when nothing matches. Read-only: runs in Preview too.
+    ValueTask<IReadOnlyList<string>> FindProgramAsync(string program, string workingFolder, CancellationToken ct);
+
+    /// Starts a program with the text pipeline. For ReadOnly work; changing work goes through IEffects.RunChangingAsync.
+    IRunningProcess StartCaptured(ProcessSpec spec, CancellationToken ct);
+    // QueryAsync (machine runs, first used by M2's git wrappers) and RunInSeparateWindowAsync (S5) join later.
+}
+
+public interface IRunningProcess : IAsyncDisposable
+{
+    int ProcessId { get; }
+    IAsyncEnumerable<OutputChunk> Output { get; }      // normalised text events, in arrival order, both streams
+    ValueTask WriteLineAsync(string line, bool secret = false);   // adds the newline (\r\n in S4; profiles in S5)
+    ValueTask CloseInputAsync();
+    ValueTask StopAsync(StopLevel level);
+    Task<ProcessExit> Exited { get; }                  // after root exit and the drain (7.3)
+    // RawStandardOutput (PipeReader) joins with the first byte-parsing wrapper (M2).
+}
+// ProcessSpec.Encoding must write CR and LF as those single bytes (UTF-8 and the code pages do); UTF-16 and UTF-32 are
+// refused before anything starts, with core.unsupported-encoding, because the pipeline splits lines before it decodes (7.3).
+// StartCaptured in a Preview pass of a command that isn't ReadOnly throws core.preview-run: a changing command's program
+// runs through IEffects.RunChangingAsync, which previews it (§3.5, AGENTS.md rule 4).
+
+/// One press of Stop sends Graceful and Interrupt together (D-082 item 2); Kill is the second press or the 3 s deadline.
+public enum StopLevel { Graceful, Interrupt, Kill }   // close input | Ctrl+C to the program's console | end the job
+
+public enum OutputStream { Stdout, Stderr, Input }    // Input: the echo of a line typed into the input line
+
+public enum OutputChunkKind
+{
+    Line,      // a finished line (its end removed)
+    Partial,   // the open line so far; replaces the previous Partial of the same stream (progress bars, prompts)
+}
+
+public sealed record OutputChunk(OutputStream Stream, OutputChunkKind Kind, string Text);
+
+public enum ProcessOutcome { Succeeded, Warnings, Failed, Stopped, ForceStopped, Previewed }
+
+public sealed record LingeringProcess(int ProcessId, string Name);
+
+public sealed record ProcessExit(
+    int ExitCode, ProcessOutcome Outcome,
+    string? Label,                                   // "Files copied", "Crashed (access violation)", null
+    TimeSpan Duration,
+    IReadOnlyList<LingeringProcess> Lingering)
+{
+    public string? StopSummary { get; init; }      // "Stopped by Ctrl+C after 2.1 s", or null when nobody stopped it
+}
+
+/// A tap on a changing run's output, for wrappers that parse it (M2). The block shows the text either way. Called on the
+/// reader thread; an observer that throws is detached and the run goes on.
+public interface IProcessObserver
+{
+    void OnOutput(OutputChunk chunk);
+}
+
+// Results.cs (add) — §3.10, §6.2 Text; one item per segment of about 500 lines (D-083 item 8)
+public sealed record TextLine(string Text, OutputStream Stream);
+
+public sealed record TextOutput(IReadOnlyList<TextLine> Lines, int FirstLine) : IResultItem
+{
+    public IReadOnlyList<LinkSpan> Links { get; init; } = [];   // empty until the D-026 detectors (M2)
+    public string Key => "text:" + FirstLine;
+    public string ToText();                                     // the lines joined with \n; Input lines as ‹text›
+}
+
+public sealed record LinkSpan(int Line, int Start, int Length, string Target);
+
+// Results.cs (change) — the Invocation preview (§3.5) and Stop's plan
+public enum PlannedChangeKind { Create, Modify, Delete, Move, Run, Stop }
+
+// Effects.cs (add to IEffects) — §3.5
+/// Run: starts the program captured and attaches it to the block (live text, input line, Stop), then waits for it.
+/// Preview: writes a PlannedChange of kind Run (the Invocation preview) and returns Outcome Previewed.
+ValueTask<ProcessExit> RunChangingAsync(ProcessSpec spec, IProcessObserver? observer, CancellationToken cancellationToken);
+
+// CommandContext.cs (add)
+public required IProcessRunner Processes { get; init; }
+/// The Console's blocks, for Stop. Set only for commands of Provenance.Core (§2.3 rule 1); null otherwise.
+public IBlockControl? Blocks { get; init; }
+
+// Blocks.cs (new)
+public interface IBlockControl
+{
+    /// Blocks of this Console that Stop can act on, newest first: running, waiting for input or approval, stopping,
+    /// or ended with lingering processes. Never the calling block, and never a Stop block.
+    IReadOnlyList<StoppableBlock> Stoppable { get; }
+
+    /// What Stop #n would do to block n, or null when the Console has no block n.
+    StoppableBlock? Find(int blockNumber);
+
+    /// One press of Stop on block n (7.3 ladder). Completes when the block has ended or its lingering processes are gone.
+    ValueTask<StopResult> StopAsync(int blockNumber, CancellationToken cancellationToken);
+}
+
+public enum StopAction { Interrupt, ForceStop, Deny, Cancel, EndLingering, None }
+
+public sealed record StoppableBlock(int BlockNumber, string Text, StopAction NextAction, int LingeringProcesses);
+
+public sealed record StopResult(int BlockNumber, string Text, StopAction Action, string Summary);  // "Stopped by Ctrl+C after 0.1 s"
+```
+
+**Not shipped in S4.** `QueryAsync` and `MachineRun` (M2's first machine-format wrapper), `RawStandardOutput` (M2; `PipeReader` is in the shared framework, so it needs no package when it comes), `RunInSeparateWindowAsync` (S5). The interfaces are preview, so adding members later breaks only the host, which implements them.
+
+**`TextOutput` and §3.10.** §3.10 sketches `TextOutput(Lines, Stream, LinkSpans)`. One segment holds stdout and stderr lines in arrival order, so the stream moves onto each line (`TextLine.Stream`). Stderr is not styled as an error (§7.3).
+
+### 7.3 Core: `XTerminal.Core` (S4a)
+
+Everything here is tested on Linux with `FakeProcessLauncher` and `ManualTimeProvider`. The order follows a run: resolve, launch, read, decode, strip, normalise, show, finish, stop.
+
+**The seam** (`Processes/IProcessLauncher.cs`, public so Platform.Windows implements it):
+
+```csharp
+public interface IProcessLauncher
+{
+    /// Starts the process suspended, puts it in its own job, then resumes it (7.4). Never runs a process outside a job.
+    /// Throws ProcessLaunchException(Win32Error, message) when it can't.
+    ILaunchedProcess Launch(LaunchRequest request);
+}
+
+public sealed record LaunchRequest(
+    string FileName,
+    IReadOnlyList<string> ArgumentList,          // used when RawArguments is null
+    string? RawArguments,                        // the whole cmd.exe command line for .cmd and .bat (D-083 item 1)
+    string WorkingFolder,
+    IReadOnlyDictionary<string, string> Environment,   // the complete block, not a delta
+    ProcessLifetime Lifetime = ProcessLifetime.Attached);
+
+public enum ProcessLifetime { Attached }         // Detached and Separate arrive with S5's profiles (AQ-60)
+
+public interface ILaunchedProcess : IDisposable  // Dispose closes handles; it never kills (lingering programs live on)
+{
+    int ProcessId { get; }
+    Stream StandardInput { get; }
+    Stream StandardOutput { get; }               // raw bytes
+    Stream StandardError { get; }
+    int ConsoleCodePage { get; }                 // the OEM code page of the child's console, for the decoder
+    Task<int> RootExited { get; }                // the root process's exit code
+    ValueTask<InterruptResult> InterruptAsync(); // Ctrl+C through xterminal-bridge (§7.7)
+    void Terminate();                            // ends the whole job
+    IReadOnlyList<LingeringProcess> ListJob();   // processes still in the job, the root excluded
+}
+
+public enum InterruptResult { Sent, BridgeMissing, Failed }
+```
+
+`NoProcessLauncher` is the default: `Launch` throws `CommandException` `core.processes-unavailable`. `FakeProcessLauncher` (tests) plays scripts.
+
+**Host** (`CommandHostBuilder`, added): `UseProcessLauncher(IProcessLauncher)`, `UseTimeProvider(TimeProvider)` (default `TimeProvider.System`; also drives the hint timers), `UseProcessSettings(ProcessSettings)`. `ProcessSettings` holds the defaults of §7.3 and D-082/D-083 as values, so S12's settings registry can expose them later: drain 250 ms, force-stop after 3 s, "Waiting for input?" after 3 s, quiet hint after 10 s, 500 lines per segment, 64 MB of text per block, 1,048,576 characters per stored line. `DataFolder` gains `BlockCache`: `data\cache\blocks\<run>\`, one folder per xTerminal run (named from the start time and process id), deleted when that run exits, because blocks aren't saved until S13. Only the instance that holds the journal (the one writer, 5.11 item 20) also deletes run folders left unchanged for 24 hours (a crash), so a second instance never loses its files. An instance holds the journal once it has opened the journal file, and starting writes nothing, so in a data folder with no journal yet (no undoable change so far) the clean-up waits for a later start. The runner sets `ctx.Processes` for every command and `ctx.Blocks` for `Provenance.Core` commands.
+
+**Programs** (`Processes/ProgramCache.cs`, `ProgramResolver.cs`). One cache per environment snapshot (PATH and PATHEXT), shared by the Consoles that use it.
+- **Listing.** The host lists each PATH folder through `IFileQueries` in the background as soon as it is built. A folder that can't be listed is skipped. Entries that aren't full paths, and empty entries, are skipped: a bare word never runs something from Here (Windows' own search does look in the current folder first).
+- **`IsOnPath(word)`** (the S1 seam, now real): Yes, No, or Unknown while the listing runs. Unknown keeps the S1 rule: the program reading joins a chooser that fills in when the listing ends (`CachesChanged`), and Enter never waits or guesses (§4.2). The listing normally ends long before the window shows.
+- **Staleness.** A No is checked again by listing PATH anew when it is older than 30 s, so a tool installed a minute ago is found on the next line. S5 adds the change notice and `Refresh environment`.
+- **Resolving at run time** reads the disk, not the cache, so a stale cache never runs the wrong file:
+  - A value with `\`, `/` or a drive (`.\build.cmd`, `C:\tools\x.exe`) is a path, full or relative to the working folder. Without an extension, PATHEXT is tried in order.
+  - A bare word is looked up in each PATH folder in order, and in each folder with each PATHEXT extension in order (`git` → `git.exe`; `npm` → `npm.cmd`). A word that already ends in one of them (`where.exe`) is tried as written first.
+  - **Kinds:** `.exe` and `.com` start directly, unless the PE header says the Windows GUI subsystem: such programs (`notepad`, `devenv`) are refused until S5 runs them detached (AQ-60), with `core.windowed-program` "notepad opens its own window; running windowed programs arrives in a later build", and the hint `Open README.md` when an argument names a file (owner question 6). `.cmd` and `.bat` start through `%ComSpec%` (else `%SystemRoot%\System32\cmd.exe`) with `BatchCommandLine`. `.ps1` (an explicit path only, since PATHEXT doesn't hold it) starts through `pwsh.exe -NoProfile -File` when `pwsh` is on PATH, else `powershell.exe -NoProfile -File`. Anything else is refused: `core.not-a-program` "README.md isn't a program", with the hint `Open README.md`.
+  - **Not found:** `core.program-not-found` "npm isn't on PATH". When Here holds a match, the hint says `Run .\npm.cmd`.
+  - **A UNC working folder with `.cmd` or `.bat`** is refused: `core.unc-batch` "cmd.exe can't run in a network folder (it would run in C:\Windows instead)". The S5 row lists this; S4 takes the plain refusal now because cmd.exe silently changing the folder is unsafe, and S5 adds the separate-window offer (owner question 5).
+- `FindProgramAsync` returns every match in that order; `Find program` shows them.
+
+**Command lines** (`Processes/BatchCommandLine.cs`, `WindowsCommandLine.cs`; ported from `spikes/WinProcess/CmdLine.cs`).
+- `BatchCommandLine.Build(script, arguments)` gives `/e:ON /v:OFF /d /c ""<script>" <args>"`. Each argument is quoted when it is empty or has a character outside letters, digits and `#$*+-./:?@\_`; inside quotes `"` becomes `\"` with the backslashes before it doubled, and `%` and a CR are prefixed with `%%cd:~,` (the post-BatBadBut rule, D-083 item 1). A newline in an argument is refused: `core.argument-newline` "cmd.exe can't receive a line break in an argument". A script path with `"` or a trailing `\` is refused the same way.
+- `WindowsCommandLine.Join(arguments)` is the MSVCRT quoting rule. It is used only to show a command line (previews, the block header) and in tests that check `Argv.Split(Join(x)) == x`. Launches pass `ArgumentList`.
+- **`%NAME%` in `Run` arguments.** `Argv.Split` gains an overload that takes the binder's existing `Expand` (path values, S1) and applies it to the **unquoted** spans of the tail while it splits, so the chips show the expanded values (AQ-61). Inside double quotes `%NAME%` stays literal (language.md, Quoting). An unknown name stays as written. An expanded value is never split again: `%ProgramFiles%\x` stays one argument. As for path values, the binding holds the expanded text, so canonical text and history store it, after §10.4's redaction patterns (owner question 8). `$env:NAME` and a leading `~` keep their S1 warning.
+
+**Environment** (`Processes/ProcessEnvironment.cs`). A launch gets the session environment (`ISessionSnapshot.Environment`), then `ProcessSpec.Environment` on top (a null value removes a name), then `NO_COLOR=1`. Nothing else in S4: `TERM` and `FORCE_COLOR` are never set, and the per-program variables of §7.5 (`GIT_PAGER`, `GIT_TERMINAL_PROMPT`, `PYTHONUTF8`, …) arrive with S5's profiles.
+
+**Reading.** `CapturedRun` (`Processes/CapturedRun.cs`, implements `IRunningProcess`) starts one long-running reader per stream (`TaskCreationOptions.LongRunning`, 16 KB reads). Each stream has its own pipeline, and both feed one ordered channel of `OutputChunk`s, so stdout and stderr lines interleave in arrival order.
+
+**The pipeline per stream** (§7.3: decoder, then stripper, then normaliser):
+1. **`OutputDecoder`.** It splits raw bytes at LF and CR (0x0A and 0x0D are never part of a multi-byte character in UTF-8 or in the OEM code pages), so a CR-only progress stream (`git clone`, spinners) is decoded piece by piece. An open unit over 64 KB is passed on in pieces cut at a character boundary. Each finished unit is decoded **on its own**: with `ProcessSpec.Encoding` when given; else as UTF-8 when the bytes are valid UTF-8 (`TextFileCodec.IsValidUtf8`); else with the launcher's `ConsoleCodePage` (D-083 item 2). The open line (no LF yet) is decoded by the same rule, with a cut UTF-8 sequence at its end treated as valid, and decoded again when it finishes. Per line, because one stream can mix both: `cmd /c` scripts call git (UTF-8) and `dir` (OEM). Owner question 3.
+2. **`EscapeStripper`** works on characters, after decoding, with state kept across reads. It removes whole: CSI (`ESC [` to a final character `@`-`~`), OSC (`ESC ]` to BEL or `ESC \`), DCS, SOS, PM and APC (`ESC P`, `ESC X`, `ESC ^`, `ESC _` to `ESC \`), and two-character and intermediate forms (`ESC` + characters `0x20`-`0x2F` + a final character). The C1 forms (U+009B CSI, U+009D OSC, U+0090 DCS, U+0098 SOS, U+009E PM, U+009F APC) are removed the same way, and other C1 characters are dropped. CAN and SUB end a sequence. An unterminated string ends after 4,096 characters and the rest is text again, so a stray `ESC ]` can't swallow a build log. OEM bytes `0x80`-`0x9F` decode to letters (`Ç`, `ü`), not C1, so stripping after decoding never eats them. Nothing is interpreted: colours, cursor moves, titles, hyperlinks and progress sequences are all just removed (D-044, AQ-21).
+3. **`LineNormaliser`.** CRLF and LF end a line. A lone CR means the next text replaces the line (progress bars). A CR at the end of a read waits for the next character, so a CRLF split across two reads is still one line end. BS deletes one character of the open line. TAB stays. Other C0 characters (NUL, BEL, VT, FF, …) are dropped. A line over 1,048,576 characters is cut there and continues as a new line. It emits `Line` for each finished line and one `Partial` per read when the open line changed. At the end of the stream, a non-empty open line becomes a `Line`.
+
+**Binary output** (`Processes/BinaryDetector.cs`, §6.3 with D-083 item 2's counting rule). Per stream: a NUL in the first 8,000 bytes, or control bytes other than CR, LF, TAB, BS and ESC above 1% of the first 8,000 bytes (or of the whole stream, if it ends sooner), make the stream binary. Invalid UTF-8 doesn't count. From then on its bytes, including the first 8,000, go to `BlockCache\<console>-<block>-stdout.bin` (or `-stderr.bin`) and are not decoded. Text already shown stays. The cache file stops at 64 MB; later bytes are only counted. When the stream ends, the block gets the message "Binary output, 1.2 MB" with the action **Save to file…** (S4b), which copies the cache file where the user chooses (§6.3; over the cap, "the first 64 MB can be saved"). With no data folder (tests), the bytes are only counted and there is no action.
+
+**The block's live text** (`Engine/BlockText.cs`; `IBlock.Text`). The text is the queue between the process host and the UI, and it is bounded.
+- **Segments.** Finished lines go into the open segment. It closes when it holds 500 lines, when the command writes another item to the block (a message), or when the run ends. A closed segment is appended to the block's `ResultBuffer` as one `TextOutput` item (`FirstLine` counts from 0 across the block). So the S1 fallback template, `Copy #n` (S8) and the item count see segments as items.
+- **Open state.** `IBlockText` holds the open segment's lines, the current `Partial` of each stream, a `Version` that grows on every change, and a `Changed` event raised at most once per change burst. The UI reads a snapshot when it draws (7.6).
+- **Typed input.** A line sent from the input line is added as a `TextLine` with `OutputStream.Input`, shown as `‹yes›`; a masked one as `‹hidden›`. Input lines are never written to history, logs or the journal (§10.4), and S13 must leave them out when blocks are saved.
+- **The cap.** After 64 MB of text (counted as UTF-8), lines go to `BlockCache\<console>-<block>.txt` instead, and the block shows the `LinkItem` "Output continues in a file (12 MB so far)" whose action is `Open`. S7 replaces it with "Open full output" in the Editor. The 200k-item cap of §6.3 can't be reached first: 64 MB is at most about 130,000 segments.
+
+**Hints** (the run's hint timer in `Processes/CapturedRun.cs`; `BlockHint` in `Engine/BlockText.cs`; `IBlock.Hint`, `HintChanged`). Timers run on the host's `TimeProvider`.
+- **"Waiting for input?"** When a running process has had no output for 3 s and a stream has a non-empty open line, the block enters **NeedsInput** with the hint `WaitingForInput`. Output, or a line sent to it, takes it back to Running.
+- **Quiet.** No output for 10 s and no open line: the hint `Quiet`, "No output for a while", with the action Stop. The block stays Running, with no pulse or notification, and the hint goes when output arrives (D-083 item 4). S5 adds "Run in separate window" to it.
+- **Masking.** `IBlock.InputLine.SuggestMask` is true while the open line matches the words `password`, `passphrase`, `token`, `PIN` or `key` (whole words, case ignored). The UI masks the input line then; the user can also turn masking on or off.
+
+**Completion** (`CapturedRun`, §7.3 Completion).
+1. The root process exits. The readers keep going for up to 250 ms (the drain), or until both pipes end.
+2. Open lines become `Line`s. The pipeline flushes, and the block's open segment closes.
+3. `ListJob()` gives the lingering processes. The block keeps them as `IBlock.Lingering`, writes the message "2 background processes still running: VBCSCompiler, MSBuild. `Stop #12` ends them.", and keeps its Stop action as "End background processes".
+4. After the drain the readers keep reading until the pipes close, but drop what they read, so a lingering program never sees a broken pipe and never blocks on a full one.
+5. `Exited` completes with the exit code, the outcome, the label, the duration (from start to root exit) and the lingering list.
+
+**Exit codes** (`Processes/ExitCodes.cs`, OP-15). `IProgramProfiles.Find(programPath)` gives a profile with an `exitCodes` map: code → outcome and label. S4 ships `BuiltInProgramProfiles` with one entry, which S5's `programs.json` replaces:
+- `robocopy`: 0 Succeeded "No files copied"; 1 Succeeded "Files copied"; 2 Succeeded "Extra files found"; 3 Succeeded "Files copied, extra files found"; 4-7 Warnings "Mismatches found"; 8 and above Failed "Some copies failed".
+- Every other program: 0 Succeeded, anything else Failed "Exit code N".
+- Windows status codes get a label for every program: `0xC0000005` "Crashed (access violation)", `0xC00000FD` "Crashed (stack overflow)", `0xC0000409` "Crashed (fail-fast)", `0xC0000135` "A DLL it needs wasn't found", `0xC0000142` "Couldn't start (DLL initialisation failed)", `0xC000013A` "Interrupted by Ctrl+C". They show in hex: codes from `0xC0000000` to `0xEFFFFFFF` ("Exit code 0xC0000005: Crashed (access violation)"); other codes, -1 included, in decimal. `Run` repeats Core's `ExitCodes.Format` rule, since modules see only Extensibility. A Failed run's error has the code `core.exit-code`.
+- A run stopped by the user is **Stopped** or **ForceStopped** whatever its exit code, and its block ends **Cancelled**: "Stopped by Ctrl+C after 2.1 s" or "Force-stopped after 3 s".
+
+**The `NN%` detector** (`Processes/PercentProgress.cs`, OP-15). When a line has been rewritten by CR at least once and its text ends in a number from 0 to 100 followed by `%` (spaces allowed), that number is the block's progress (`IBlock.Progress`, the S2 bar). A finished line or the end of the run clears it. A line written once ("Coverage: 85%") never counts. It is on for every program; S5's profiles may turn it off.
+
+**The Stop ladder** (`Processes/StopLadder.cs`; §7.6 and D-082 item 2). A pure state machine with the time passed in, tested without threads.
+
+| State | Event | Actions | Next state |
+| --- | --- | --- | --- |
+| Running (or NeedsInput) | Stop (first press) | Close stdin **and** `InterruptAsync()`, at the same time; start the 3 s deadline; the block shows "Stopping… [Force stop]" | Stopping |
+| Stopping | `InterruptAsync` returns `BridgeMissing` or `Failed` | `Terminate()` at once; the summary says why ("Ctrl+C couldn't be sent") | Killing |
+| Stopping | Stop (second press), or the deadline | `Terminate()` | Killing |
+| Stopping or Killing | The root exits | After the drain, `Terminate()` again if the job isn't empty: the user asked to stop, so lingering processes end too | Done: Stopped, or ForceStopped after `Terminate()` |
+| Done with lingering processes | Stop | `Terminate()` | Done, no lingering |
+
+**Blocks without a process.** Stop on a block that runs in-process cancels its token (as in S1-S3). On AwaitingApproval it answers No (Denied, S2). On Pending it cancels before start. A second Stop on an in-process block does nothing more in S4; §5.5's "Abandon" after 5 s waits for S8.
+
+**Effects.** `Effects.RunChangingAsync(spec, observer, ct)` (Core):
+- **Preview:** it resolves the program (resolution errors are the same as in a run), then writes `PlannedChange(Run, <program path>, "git commit -F msg.txt in C:\src\app · sets NO_COLOR")` and returns `ProcessExit(0, Previewed, …)`. This is §3.5's Invocation preview. The digest covers the program path, the arguments, the working folder and the variable names, so a changed command line asks again.
+- **Run:** it resolves, builds the `LaunchRequest`, launches, attaches the `CapturedRun` to the calling block (live text, input, hints, ladder), passes each chunk to `observer`, and returns `Exited`. A cancelled `ct` (the block's Stop) is a ladder press, never an immediate kill.
+- `ProcessRunner.StartCaptured` (Core) is the same pipeline for ReadOnly work. It attaches to the calling block too, so Stop works on it; the caller reads `Output` (S4 has no such caller; the tests do).
+
+**Engine changes.**
+- `IBlock` gains `Text` (`IBlockText`), `InputLine` (`IBlockInput`: `IsOpen`, `SuggestMask`, `WriteLineAsync(text, secret)`, `CloseAsync()`; `IBlock.Input` is S1's typed line), `Hint` and `HintChanged`, `Lingering`, and `NextStopAction` (the label of the Stop button). `Stop()` becomes one ladder press; the S1-S3 behaviour stays for in-process blocks.
+- **Locks.** A reader thread holds the run's lock while it hands output to the block, which takes the block's write lock and then its state lock. So the block never calls into its run while it holds its own lock: `Lingering` and `NextStopAction` read the run first, then ask it. The reader keeps reading when a step of the pipeline or a handler throws (it drops what follows, so the program never blocks on a full pipe), and the timers' callbacks catch everything.
+- **The deadline.** Its timer starts in the same locked step as the first press, so a run that reads as Stopping always has its clock running. A real timer can fire a few milliseconds before its time by the clock; when the deadline's timer fires early, it is set again for the time left, so the force-stop always comes. A token's cancel (`RequestStop`) checks and presses in one step too, so it and a user's Stop arriving together are one press.
+- `ISession.InputStopTarget`: the block that Ctrl+C from the input would stop (AQ-77): the newest block started from this Console's input by the user (not an action or a Stop block) whose `NextStopAction` isn't None. The UI shows it and calls `Stop()` on it (7.6). `ISession.StopAllAsync()` serves `Stop All` and closing.
+- The states NeedsInput and Stopping are now used. Cancelled gets the stop summaries above.
+- The block header shows the command line as it will run (`npm.cmd install is-number@^7` in `C:\src\app`), from `WindowsCommandLine.Join`.
+
+### 7.4 Platform.Windows and the bridge helper (S4b)
+
+Thin adapters, ported from `spikes/WinProcess/`. Every rule they could hold is already in Core.
+
+**`WindowsProcessLauncher : IProcessLauncher`** (`WindowsProcessLauncher.cs`; from `CapturedRun.StartDotNet` and `JobObject.cs`).
+1. `ProcessStartInfo`: `FileName`, `WorkingDirectory`, `UseShellExecute = false`, `CreateNoWindow = true` (each child gets its own invisible console, which xTerminal never reads), all three streams redirected and read as raw bytes (`BaseStream`), the environment cleared and filled from the request, `ArgumentList` or, for `.cmd` and `.bat`, `Arguments` = `RawArguments`. `StartSuspended = true` and `KillOnParentExit = true` (.NET 11; the app-level crash backstop).
+2. `Process.Start`, then `JobObject.Create()` (no `KILL_ON_JOB_CLOSE`), then `AssignProcessToJobObject`, then `SafeProcessHandle.Resume()`. The per-command job nests under the backstop job. If the assignment fails, the suspended process is terminated and `Launch` throws: a process never runs outside its job.
+3. `ConsoleCodePage` = `GetOEMCP()`: a new console starts with the system OEM code page.
+4. `RootExited` = `WaitForExitAsync`, then `ExitCode`.
+5. `InterruptAsync` → `BridgeClient` (below). It first checks `IsProcessInJob(root, job)`, so the bridge is only ever pointed at a process of this job (§7.7).
+6. `Terminate()` = `TerminateJobObject(job, 1)`. It is idempotent.
+7. `ListJob()` = `JobObjectBasicProcessIdList` without the root's id, each named from `Process.GetProcessById(id).ProcessName` (a process that is already gone is skipped).
+8. `Dispose` closes the job and process handles. With no `KILL_ON_JOB_CLOSE`, lingering processes keep running; the backstop still ends them when xTerminal exits.
+- `Win32Exception` codes become `ProcessLaunchException`: 2 and 3 → `core.program-not-found`; 5 → `core.access-denied`; 193 (`ERROR_BAD_EXE_FORMAT`) → `core.not-a-program`; 740 (`ERROR_ELEVATION_REQUIRED`) → `core.needs-elevation` "This program asks to run as administrator; that arrives in a later build" (the elevated helper, D-052, M4); others through the S2 `IFileErrorExplainer`.
+- **Lifetime.** Only `Attached` exists. Detached and separate-window launches (breakaway from the backstop, a separate non-killing job, AQ-60) are S5; the request record already carries `Lifetime`.
+
+**`BridgeClient`** (`BridgeClient.cs`). It starts `xterminal-bridge.exe ctrl-signal <pid>` with `CreateProcessW` and `DETACHED_PROCESS | CREATE_NO_WINDOW` (`LibraryImport`; `Process.Start` can't create a process with no console), outside the job, waits up to 2 s, and maps the exit code: 0 → `Sent`; no file → `BridgeMissing`; anything else, or no exit in 2 s → `Failed` (logged with the code). The bridge is found next to `xTerminal.exe`, else at `XTERMINAL_BRIDGE` (development and CI). When it is missing, Stop still works through the job, and the Console shows once: "xterminal-bridge.exe is missing, so Stop ends programs at once instead of sending Ctrl+C".
+
+**`xterminal-bridge`** (`src/XTerminal.Helpers/Program.cs`). The exact §7.7 recipe, as the triage asks (§3 process host): no early `FreeConsole`, and the exit code is the failure channel.
+
+```csharp
+// xterminal-bridge ctrl-signal <pid>
+if (!OperatingSystem.IsWindows()) return BridgeExitCodes.NotWindows;            // 3
+if (args is not ["ctrl-signal", var text] || !uint.TryParse(text, out uint pid)) return BridgeExitCodes.BadArguments; // 2
+if (!AttachConsole(pid)) return BridgeExitCodes.AttachFailed;                   // 10 (started DETACHED, so it has no console)
+SetConsoleCtrlHandler(null, true);                                               // the bridge ignores the Ctrl+C it sends
+return GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0) ? BridgeExitCodes.Sent : BridgeExitCodes.SendFailed;  // 0 or 11
+```
+
+- No other mode in S4: `edit` and `hold` are S7 and S5, askpass is S7, `mcp` is after v1.
+- **Its own P/Invoke.** §2.2 keeps Win32 P/Invoke in Platform.Windows. The helper is the other place by necessity: §7.7's recipe runs `AttachConsole` in a separate process, and an exe of its own (§2.2 code X) loads nothing from the app. The architecture tests keep the rule for every assembly the app loads.
+- It builds as IL everywhere (`dotnet build`), and as NativeAOT only with `dotnet publish -r win-x64` on Windows (checked: Linux refuses the cross-OS publish).
+- **Publishing.** `build/publish.ps1` runs `dotnet publish src/XTerminal.Helpers -c Release -r win-x64` into the app's publish folder, so the installer packs `xterminal-bridge.exe` next to `xTerminal.exe` and the smoke test checks it is there. `build/publish.sh` prints "xterminal-bridge.exe is published on Windows only (NativeAOT)" and goes on. Helpers are unsigned until D-042's signing; D-083 item 10's Smart App Control check covers it before the first public release.
+
+**`WindowsCodePages`** has `Oem` (`GetOEMCP`) beside S3's `Ansi` (`GetACP`).
+
+### 7.5 Modules: `XTerminal.Modules` (S4a)
+
+Every word is on the approved list (D-073) and every reading is in §9.6: `Run` (a program word or an executable path), `Find` (kind `program`) and `Stop` (BlockRef, keyword `All`). The ids and parameter names are those of the golden fixture (`TestCommands.cs`) and §7.8, and D-075 item 13 accepted `core.run-program` and the `console.*` block commands. `InSeparateWindow` is the fixture's option name (§7.2, a whole PascalCase phrase). No new option. Each command writes `Safety` out (XT0105).
+
+| Line | Id | Parameters (type) | Options | Safety, Traits |
+| --- | --- | --- | --- | --- |
+| `Run [program] <program> [arguments…]` | `core.run-program` (Kind `program`, optional) | `Program` (`ProgramRef`, position 0), `Arguments` (`[RawTail]`, `IReadOnlyList<string>`) | `InSeparateWindow` (refused until S5) | Modifies, `Reversible.Never`; ExternalProcess, LongRunning |
+| `Find program <name>` | `core.find-program` | `Program` (`ProgramRef`, position 0) | none | ReadOnly |
+| `Stop [#n]`, `Stop All` | `console.stop` | `Block` (`BlockRef?`, position 0) | keyword `All` | Modifies, `Reversible.Never` |
+
+**Examples** (`[Example]`, default words, each with its expected id; XT0107):
+
+| Command | Examples |
+| --- | --- |
+| `Run` | `Run dotnet build` (first, so XT0105 previews it), `Run git status`, `Run npm install "is-number@^7"`, `Run .\build.cmd Release` |
+| `Find program` | `Find program git`, `Find program dotnet` |
+| `Stop` | `Stop All` (first), `Stop #1` |
+
+**Behaviour.**
+- **`Run`** (`Modules/Core/Run.cs`):
+  1. `InSeparateWindow` → `core.not-yet` "Running in a separate window arrives in a later build" (S5). Declared now so the word never reaches a program as an argument.
+  2. `FindProgramAsync(Program, Here)`. None → `core.program-not-found`, with the `Run .\x.cmd` hint when Here has a match.
+  3. `ProcessSpec(path, Arguments, Here, AllowInput: true)`; the arguments are already `%NAME%`-expanded by binding.
+  4. `await ctx.Effects.RunChangingAsync(spec, null, ct)`.
+  5. The outcome becomes the block's: Succeeded → summary "Exit code 0 · 4.2 s" (with the label when there is one: "Files copied · exit code 1 · 2 s"); Warnings → a warning message with the label; Failed → an `ErrorItem` "Exit code 1" (the block ends Failed); Stopped and ForceStopped → Cancelled with the stop summary; Previewed → nothing more (the plan holds the Invocation preview).
+  6. A bare program line (`git status`, `dotnet build`) is the S1 resolver's program reading of this command, with the arrow "git status → Run git status" (D-065). Nothing new is needed.
+  7. **Bare `Run`** reads as `core.run-program` with `MissingArgument` ("Run needs Program."), since the M1 registry has no `project.run-project`. `Run project app` gets no reading. Both stay so until M2's .NET module (owner question 1).
+- **`Find program`** (`Modules/Core/FindProgram.cs`): every match from `FindProgramAsync`, as `FileEntry` items from `ctx.Files.GetAsync` (the S3 file list view), in search order. The summary names the one that runs: "git runs C:\Program Files\Git\cmd\git.exe (2 on PATH)". None → `core.program-not-found`. It never starts anything.
+- **`Stop`** (`Modules/Console/Stop.cs`, class `StopBlock`), through `ctx.Blocks`:
+  - `Stop #n`: `Find(n)`. A range (`Stop #1-#2`) or another Console's block (`Stop Logs#1`) binds, but Stop takes one block of this Console: `console.no-block` "Stop takes one block of this Console, not #1-#2: `Stop #14` or `Stop All`". `Undo` refuses them the same way, with `undo.not-undoable`. No block n → `console.no-block` "There's no block #20". `NextAction` None → `console.not-running` "#12 isn't running". Preview → `PlannedChange(Stop, "#14 npm run dev", "Ctrl+C, then force-stop after 3 s")` (or "force-stop", "end 2 background processes", "answer No", "cancel"). Run → `StopAsync(n)`, summary "Stopped #14 npm run dev by Ctrl+C after 0.1 s".
+  - `Stop All`: every `Stoppable` block at once. None → the message "Nothing is running" (Succeeded).
+  - Bare `Stop` → `console.stop-which` "Stop needs a block: `Stop #14` (npm run dev) or `Stop All`", naming up to three stoppable blocks, or "Nothing is running" when there are none. It doesn't guess, even with one running block (as bare `Navigate`, D-089 item 3).
+  - A Stop block never targets itself or another Stop block. Stop isn't `SessionState`, so it runs at once beside the blocks it stops.
+  - `ctx.Blocks` is null for anything but `Provenance.Core`, so a plugin can't stop blocks; `Stop` throws if it is missing (as `Undo` does).
+- **Error codes** (new): `core.processes-unavailable`, `core.program-not-found`, `core.not-a-program`, `core.windowed-program`, `core.unc-batch`, `core.argument-newline`, `core.access-denied`, `core.needs-elevation`, `core.launch-failed`, `core.not-yet`, `core.exit-code`, `core.unsupported-encoding`, `core.preview-run`, `console.no-block`, `console.not-running`, `console.stop-which`.
+- **Spelling packs.** `core.teaching.jsonc` gains `which|where {Program}` and `Get-Command|gcm {Program}` → `core.find-program` (arrow always). `where git` then reads "where git → Find program git", with `Run where git` as the runner-up (checked in the golden registry). `taskkill` and `kill` wait for `Stop process` (S5). §9.6's spellings of the words (`Execute`, `Exec`, `Rerun`, `Restart`, `Retry`, `Repeat` for `Run`; `Kill` for `Stop`) wait for S9, as section 6 says for its synonyms. The Files pack's comment about `which|where` goes.
+- **Registration.** `CoreModule` adds `Run` and `FindProgram`. The new `ConsoleModule` (`ModuleInfo("console", …)`) adds `Stop`; App registers it with `Provenance.Core`. The registry has 19 commands.
+- **XT0105 setup.** `Stop All` previews only when something runs. `FixtureHost.RunAsync` waits for a block to end, so the setup can't use it for a program that runs until stopped. A new `FixtureHost.StartAsync(host, session, line, token)` starts the line and returns once the block is Running. The setup calls it for `Run dotnet watch` (which the fake keeps running) after `Create checkpoint "before cleanup"` and `Create folder seeded`, and the test ends with `session.StopAllAsync()` before the host is disposed (the fake obeys Ctrl+C). `Run dotnet build`'s preview resolves `C:\Tools\dotnet.exe` from the fixture's PATH and changes no file.
+
+### 7.6 UI and App (S4b)
+
+**Text view** (`Views/TextOutputView.cs`; port of `spikes/LIST-UI` `TextLinesView`). A custom control that draws only its visible lines, one `TextLayout` per line, in the monospace theme font.
+- One view per segment: each `TextOutput` item is one list item of the block (D-083 item 8), and the open segment is the last one. Height = lines × line height; no scroll region inside the block (the region is the documented fallback, not built). Block virtualization and follow mode are S8.
+- Lines over 10,000 characters show cut, with "line truncated, show full" (§6.2), which expands that one line.
+- Stdout and stderr look the same (§7.3). Input lines (`‹yes›`, `‹hidden›`) use the muted token. Partial lines draw after the open segment's lines.
+- Selection by mouse and Shift+arrows, over lines and segments; Ctrl+C with a selection copies (§5.5 row 1). Automation: the view's name is "Output of #14", and each line is readable through the text pattern.
+- **Frame-batched drain** (D-083 item 7, triage miss 6). `IBlockText.Changed` (any thread) sets a dirty flag and, if no frame is requested, calls `TopLevel.RequestAnimationFrame`. The frame callback reads one snapshot per block, adds the closed segments as items, and invalidates the open segment. When nothing changed, no frame is requested, so an idle Console draws nothing (the miss 6 fix). This replaces S1's `Dispatcher.Post(Background)` drain for text; items keep their coalesced burst.
+- New theme tokens: `Xt.OutputInput`, `Xt.Hint`.
+
+**Input line** (`Views/InputLine.axaml`). Under a block whose `InputLine.IsOpen` is true:
+- A `TextBox`. Enter sends the line (`WriteLineAsync`) and clears the box and its undo stack. Nothing typed is kept (§10.4).
+- A "Hide what I type" toggle. It turns on when `SuggestMask` turns true and the user hasn't turned it off for this block; masked text shows as `•`, is sent with `secret: true`, and echoes `‹hidden›`.
+- "Close input" sends end of input (`CloseAsync`).
+- Automation names carry the block: "Close input for #14", "Hide what I type for #14"; the quiet hint's Stop button is "Stop #14", as the header's is.
+- Focus moves to it on its own only when its block enters NeedsInput, is the session's `InputStopTarget`, and the Console input is empty. Esc goes back to the Console input. Automation name: "Input for #14 npm init".
+
+**Hints and Stop.**
+- NeedsInput shows "Waiting for input?" above the input line. The quiet hint shows "No output for a while · Stop" under the text; S5 adds "Run in separate window".
+- The block header has a Stop button while `NextStopAction` isn't None. Its label follows the action: "Stop", "Force stop" (Stopping), "End background processes" (lingering). It calls `IBlock.Stop()`. Stop becomes visible within 300 ms of the press (§10.6).
+- The lingering message and the binary message's "Save to file…" (a save dialog that copies the cache file) show as items.
+
+**Ctrl+C** (`ConsoleView`, §5.5 and AQ-77). In order:
+1. A selection in the focused element (text view, item list, input) → copy.
+2. Focus inside a block → `Stop()` on that block, if it can be stopped; else nothing.
+3. Focus in the Console input, empty or unchanged since recall → `Stop()` on `ISession.InputStopTarget`. S4 has no history recall (S8), so it checks for an empty input; "unchanged since recall" comes with recall. While the input is empty and a target exists, the strip names it beforehand: "Ctrl+C stops #14 npm run dev".
+4. Focus in the Console input, holding typed text → the first press focuses the target block and shows "Ctrl+C again stops npm run dev"; the text stays. The second press is rule 2.
+5. Ctrl+C or Stop on a Stopping block is the ladder's second press (force-stop).
+
+**App.**
+- On Windows: `UseProcessLauncher(new WindowsProcessLauncher())`, whose `BridgeClient` is found by `BridgeClient.Find()`. Elsewhere nothing, so `Run` gives `core.processes-unavailable`.
+- `.AddModule(new ConsoleModule(), Provenance.Core)`.
+- Quitting with running blocks asks "2 blocks are still running. Stop them and quit?" (§5.5); yes → `StopAllAsync`, then quit. Lingering processes end with the app (the backstop).
+
+**Flood keystroke harness** (`bench/XTerminal.Latency`, `--flood`; triage miss 6). It ports `FloodSource`, `FloodDriver` and `KeystrokeProbe` from `spikes/LIST-UI`, but drives the real pipeline: a `FakeProcessLauncher` script writes 50 MB/s of mixed lines (with CR progress and escapes) into a real `CapturedRun` and block, shown by the real `ConsoleView`. While it floods, keystrokes are typed into the Console input and timed from input event to the composition batch that draws them (`RequestCompositionBatchCommitAsync().Rendered`, the M0 proxy). It reports the keystroke median and p99, the longest frame gap, the text queue's high-water mark, the drained MB/s and the working set. Two modes, as in M0: headless (CI, every run) and a real window (`bench.yml` nightly on `windows-latest`, and on the owner's PC). Targets: median < 16 ms (Q9), no frame gap > 100 ms, bounded queue (D-083 item 7).
+
+### 7.7 Tests
+
+**S4a: `tests/XTerminal.Core.Tests/`** (Linux and Windows). The pipeline tests feed recorded bytes in reads of every size from 1 byte up, so state across reads is always tested.
+
+| Test | Checks |
+| --- | --- |
+| `Batch_command_line_round_trips` (theory) | The S-02 set of 18 arguments (`^`, `%PATH%`, `&`, `\|`, `<x>`, `"`, trailing `\`, empty, spaces, non-ASCII) gives the spike's exact `cmd.exe` line; a newline, a script with `"` or a trailing `\` is refused |
+| `Windows_command_line_join_round_trips` (property-style theory) | `Argv.Split(Join(args))` equals `args` for generated arguments |
+| `Program_resolution` (theory) | Bare words over PATH × PATHEXT in order; `where.exe` as written; `.\build.cmd` and a relative path without an extension; a non-full PATH entry and an empty one are skipped; Here is never searched for a bare word (and the hint names Here's match); `.ps1` through `pwsh`, else `powershell`; `README.md` → `core.not-a-program`; a GUI-subsystem header → `core.windowed-program`; UNC Here with a `.cmd` → `core.unc-batch` |
+| `Program_cache_states` | Unknown while listing, then Yes or No with `CachesChanged`; a No older than 30 s lists again; resolution reads the disk even when the cache is stale |
+| `Percent_expansion_in_run_arguments` | `Run echo %USERPROFILE%` binds `C:\Users\demo`; `Run echo "%USERPROFILE%"` keeps `%USERPROFILE%`; an unknown `%NOPE%` stays; a value with spaces stays one argument; `$env:X` keeps its warning; the chip shows the expanded text |
+| `Decoder_per_line` (theory) | UTF-8 lines; a CR-only progress stream decoded per piece; a 200 KB line with no line end passed on in pieces; OEM 437 and 850 lines (`dir` output with `é` as `0x82`); a stream mixing both decodes each line right; a UTF-8 character cut by a read; an open line decoded, then decoded again when finished; a profile encoding wins |
+| `Escape_stripper` (theory) | SGR colours; cursor moves; OSC title with BEL and with ST; OSC 8 hyperlinks keep their text; DCS; the C1 forms; CAN ends a sequence; a 5,000-character unterminated OSC ends at 4,096 and the text after it shows; every sequence cut at every byte boundary |
+| `Line_normaliser` (theory) | CRLF, LF; `\r` progress (`10%\r20%\r100%\n` → one line `100%`); CRLF split across reads; BS; TAB kept; BEL and NUL dropped; a prompt with no newline stays `Partial`; a 1,048,577-character line is cut |
+| `Recorded_runs` (theory over `Recordings.cs`) | `dotnet build` with escapes and CR progress, `npm install` with a spinner, `git clone` progress on stderr, a `Password:` prompt, `cmd /c dir` in OEM 850: the exact `Line`/`Partial` sequence each gives |
+| `Binary_detection` | A NUL at byte 7,999 → binary; 1.1% control bytes → binary, 0.9% → text; invalid UTF-8 alone → text; the cache file holds every byte from the first; the 64 MB cache cap; no data folder → only counted |
+| `Segments` | 1,250 lines → items of 500, 500 and 250 with the right `FirstLine`; a message closes the open segment early; a partial line carries over; `Version` grows; `Changed` coalesces |
+| `Text_cap_spills_to_file` | With a small cap in `ProcessSettings`, later lines go to the block's `.txt` cache file and the block shows the link once; the file is flushed every segment's worth of lines, so it keeps up while the program runs |
+| `Input_echo_and_masking` | `‹yes›` echo; a secret line echoes `‹hidden›` and never appears in the block, the journal or history; `SuggestMask` for `Password:`, `Enter passphrase:`, `PIN:` and not for `Keyboard layout:` |
+| `Hints_with_manual_time` | 3 s silence with an open line → NeedsInput and back to Running on output; 10 s silence with no open line → `Quiet`, state stays Running, cleared by output; quiet never shows while waiting for input |
+| `Completion_root_exit_plus_drain` | Root exits while a lingering process holds the pipe: the block ends after 250 ms, not at EOF; output after the drain is read and dropped; the lingering list and message; `Stop #n` afterwards terminates the job |
+| `Stop_ladder` (table theory) | Every row of the 7.3 table: close input and Ctrl+C at the same moment; second press → terminate; 3 s → terminate, also when the timer fires early and on the real clock; `BridgeMissing` and `Failed` → terminate at once; the job is terminated after a stopped root exits; the outcomes and summaries |
+| `Stop_without_a_process` | In-process → token cancelled; AwaitingApproval → Denied; Pending → Cancelled |
+| `Exit_codes` (theory) | 0 and 1 for any program; robocopy 0, 1, 3, 5, 8, 16; `0xC0000005` and `0xC000013A` labels in hex; a stopped run is Cancelled whatever its code |
+| `Percent_progress` | `\r 45%` → 45; `Coverage: 85%` written once → nothing; cleared when the line ends; 101% ignored |
+| `Run_preview_is_an_invocation_preview` | Preview writes one `PlannedChange(Run, …)` with the program path, the joined arguments, the folder and `NO_COLOR`; the digest changes when an argument does; nothing is launched |
+| `Launch_request` | Environment = session + spec + `NO_COLOR=1`, with a spec null removing a name; `.cmd` → ComSpec and `RawArguments`; `.exe` → `ArgumentList`; a launch exception becomes its error code |
+| `Input_stop_target` | The newest user block from the input that can be stopped; skips Stop blocks, action blocks and ended blocks; a block with lingering processes counts |
+| `Captured_output_order` | Interleaved stdout and stderr writes keep their arrival order in one segment |
+| Robustness | An observer that throws is detached and every line still arrives; reading the stoppable blocks while a program floods output never deadlocks; a corrupt PE header offset is not windowed; typed lines use `ProcessSpec.Encoding`; UTF-16 and UTF-32 are refused; `StartCaptured` in a changing command's preview is refused |
+
+**S4a: `tests/XTerminal.Modules.Tests/`:**
+
+| Test | Checks |
+| --- | --- |
+| Registry validation | XT0101-XT0109 for the three new commands; `ModuleOf` knows `console`; 19 registered ids; XT0105 previews `Run dotnet build` and `Stop All` (with the `StartAsync` setup and the `StopAllAsync` teardown) with no file change; XT0107 runs every example of 7.5 |
+| `Run_runs_and_reports` | Through `FakeProcessLauncher`: exit 0 → Succeeded with "Exit code 0"; exit 1 → Failed; robocopy 1 → Succeeded "Files copied"; a stopped run → Cancelled; `InSeparateWindow` → `core.not-yet`; a missing program → `core.program-not-found` with the Here hint |
+| `Bare_program_runs_with_the_arrow` | `git status` and `dotnet build` start `core.run-program` with the strip "git status → Run git status"; a cold cache gives the chooser |
+| `Bare_run_needs_a_program` | `Run` → `MissingArgument`, Enter doesn't run; `Run project app` gets no reading |
+| `Find_program_lists_matches` | `Find program git` → one `FileEntry`; two matches in PATH order; `where git` reads as `Find program git` with the arrow |
+| `Stop_commands` | `Stop #3` on a running fake → the ladder, summary; `Stop #1` (ended) → `console.not-running`; `Stop #99` → `console.no-block`; `Stop #1-#2` and `Stop Logs#1` → `console.no-block`; `Stop All` stops two blocks and not itself; bare `Stop` → `console.stop-which` naming them; a plugin-provenance command gets `ctx.Blocks == null`; a running Stop block is never the Ctrl+C target, listed by bare `Stop`, stoppable by `Stop #n`, or pressed by `StopAllAsync` |
+
+**S4b: `tests/XTerminal.Platform.Windows.Tests/`** (Windows only; each test starts with `Assert.SkipUnless(OperatingSystem.IsWindows(), …)`, so they skip on Linux). They run on `windows-latest` in CI (D-081). Tests that need the bridge find it through `XTERMINAL_BRIDGE`; when `CI=true` and it is missing they fail, so CI can't pass by skipping.
+
+| Test | Checks |
+| --- | --- |
+| `Launch_is_suspended_then_jobbed` | The root is in its job before it runs (the child's `tree` mode reports `IsProcessInJob` on its first line; .NET's startup is slow enough that this can't catch a resume just before the assignment, so the order of the two calls is checked by reading `WindowsProcessLauncher`); a grandchild and a `start /b` child are in the job |
+| `Job_cleanup` | `Terminate` ends the root, grandchildren and `start` children; afterwards `ListJob` is empty and no process of the test is left |
+| `Stop_visible_under_300_ms` (50 runs) | From Stop to root exit for a child that obeys only Ctrl+C (`signal`: it never reads its input), and one that exits at end of input: p95 < 300 ms (D-083 item 7) |
+| `Stop_ignored_ctrl_c_is_forced_in_3_s` | A child that ignores Ctrl+C and input is gone in 3 s + the terminate time |
+| `Bridge_exits_0` (100 runs) | `xterminal-bridge ctrl-signal <pid>` exits 0 every time against a fresh child, and the child sees Ctrl+C (triage §3: 50-100 runs, exit code is the failure channel); bad arguments → 2; a dead pid → 10, through `BridgeClient` (started without a console; a bridge with a console of its own fails `AttachConsole` for any pid) |
+| `Npm_install_with_caret` | `npm install "is-number@^7" --dry-run` through `npm.cmd` and the batch rule exits 0 (skipped when npm isn't on the runner) |
+| `Npm_run_dev_stops` | A `.cmd` that runs a long program that obeys only Ctrl+C (the child's `signal` mode, standing in for `node`) stops with one Stop: no "Terminate batch job (Y/N)?" hang (S-02) |
+| `Lingering_and_build_server` (triage miss 9) | `dotnet build-server shutdown` first; then a build of a small project: the block ends at root exit; VBCSCompiler and MSBuild nodes are listed system-wide with their job membership; the report says whether they were in the job and whether they survived the block. The answer goes into §7.3 |
+| `Start_window_closes` (triage miss 10, Q7) | A `.cmd` running `start "" cmd /k echo hi`: after `Terminate`, is the new window's host (OpenConsole or Windows Terminal) still there? Recorded either way; the test fails only on a crash. The answer goes into §7.3 and the Stop docs |
+| `Code_page_65001` (Q6) | A .NET child and `pwsh` under `cmd /c chcp 65001 >nul & <child>` print 7 non-ASCII names: decoded right or not. Recorded either way; it informs owner question 3 |
+| `Oem_and_utf8_decode` | `cmd /c dir` of a folder with `é` decodes through OEM; `git --version` and a UTF-8 child decode as UTF-8 |
+| `Launch_errors` | A missing file → `core.program-not-found`; a text file renamed `.exe` → `core.not-a-program` |
+
+**S4b: `tests/XTerminal.UI.Tests/`** (headless):
+
+| Test | Checks |
+| --- | --- |
+| `Text_view_draws_visible_lines_only` | 10,000 lines in 20 segments: only the visible lines are laid out; a 20,000-character line is cut with the show-full link |
+| `Frame_drain_stops_when_idle` | With no change, no animation frame is requested; one change → one frame |
+| `Input_line_masks_and_forgets` | A `Password:` partial turns masking on; Enter sends with `secret`; the box and its undo stack are empty after Enter |
+| `Ctrl_c_rules` | The five rules of 7.6 in order, with the strip text "Ctrl+C stops #2 …" and "Ctrl+C again stops …" |
+| `Stop_button_labels` | "Stop", "Force stop", "End background processes" follow `NextStopAction`; automation names |
+| `Hints_show` | "Waiting for input?" and the quiet hint appear and go with the state |
+
+**S4b: `tests/XTerminal.Architecture.Tests/`:** `XTerminal.Helpers.csproj` has no `ProjectReference` or `PackageReference`; no src project references it; it sets `PublishAot`; `Only_platform_windows_starts_processes` and the native-methods rule still hold for Core, Modules, UI and Extensibility (the helper is an exe of its own, §2.2 code X, and is not loaded by these tests).
+
+**S4b: `bench/XTerminal.Latency --flood`:** the harness of 7.6; its headless mode runs in CI as a smoke run (it must finish and report), the real-window mode nightly.
+
+Both parts end with `dotnet build xTerminal.slnx -c Release` (0 warnings), `dotnet test xTerminal.slnx -c Release` and `dotnet format xTerminal.slnx --verify-no-changes` passing on Linux. S4b's Windows tests must pass on `windows-latest`.
+
+### 7.8 What S4b takes from S4a
+
+S4a lands these with the signatures above. S4b changes none of them without updating 7.2-7.3:
+- **Extensibility:** `ProcessSpec`, `IProcessRunner`, `IRunningProcess`, `StopLevel`, `OutputStream`, `OutputChunk`, `OutputChunkKind`, `ProcessExit`, `ProcessOutcome`, `LingeringProcess`, `IProcessObserver`, `TextLine`, `TextOutput`, `LinkSpan`, `PlannedChangeKind.Run` and `Stop`, `IEffects.RunChangingAsync`, `CommandContext.Processes` and `Blocks`, `IBlockControl` and its records.
+- **The seam:** `IProcessLauncher`, `LaunchRequest`, `ProcessLifetime`, `ILaunchedProcess`, `InterruptResult`, `ProcessLaunchException`, `UseProcessLauncher`, `UseTimeProvider`, `ProcessSettings`, `DataFolder.BlockCache`.
+- **What the UI reads:** `IBlock.Text` (`IBlockText`: open lines, partials, `Version`, `Changed`), `IBlock.InputLine` (`IBlockInput`), `Hint`, `HintChanged`, `Lingering`, `NextStopAction`, `Stop()`; `ISession.InputStopTarget`, `StopAllAsync`.
+- **Also shipped by S4a beyond the list above:** `ProcessExit.StopSummary`, the error code `core.exit-code`, and the builder's `UseProcessLauncher`, `UseTimeProvider` and `UseProcessSettings` on `CommandHost.CreateBuilder()`.
+- **Test helpers:** `FakeProcessLauncher`, `ManualTimeProvider`, `Recordings.cs`, `FixtureHost.StartAsync`, and the `FixtureHost` PATH, tools and environment.
+
+### 7.9 Out of scope for S4
+
+- **Profiles and routing** (S5): `programs.json`, user overrides, the shipped routing entries, refusal detectors and "Always for this", `killLingering`, profile `encoding` and `newline`, the per-program variables of §7.5 (`GIT_PAGER=cat`, `GIT_TERMINAL_PROMPT=0`, `GIT_FLUSH=1`, `PYTHONUNBUFFERED=1`, `PYTHONUTF8=1`), and the `Run` classifier from profiles (readOnly, denyArgs, destructive). Until S5, `git` runs captured with no git variables: a sign-in may wait silently (the quiet hint and Stop cover it) or open Git Credential Manager's own window. The seams S5 needs are in place: `IProgramProfiles` (exit codes now, the rest later), `ProcessSpec.Environment` and `Encoding`, `LaunchRequest.Lifetime`, and the hint's action list.
+- **The separate window** (S5): `Run … InSeparateWindow` (refused with `core.not-yet`), `Open window`, `Run #n InSeparateWindow`, `hold`, and the "Run in separate window" action on the quiet and waiting hints.
+- **Windowed and detached programs** (S5, AQ-60): `Lifetime` detached from the PE header, breakaway from the backstop. S4 refuses GUI-subsystem programs (owner question 6).
+- **Environment commands** (S5): `Set`, `Refresh environment`, `Show environment`, `Import environment`. S4 reads the session environment as S1 built it.
+- **`Stop process`**, concurrency keys and the Queued state (S5).
+- **Askpass, the bridge's `edit` and `hold` modes, the Editor, and "Open full output"** (S7). The text cap's link opens the file with `Open` until then.
+- **`Run #n`** (`console.run`, S8), history recall of runs, block virtualization, follow mode, Ctrl+F, `Copy #n`, and §5.5's "Abandon" for in-process blocks (S8).
+- **D-026 detectors** (file paths, `file(line,col)`, URLs, stack frames, MSBuild diagnostics). The roadmap places "Clickable locations" in M2, so `TextOutput.Links` stays empty. This corrects 6.9, which pointed them at S4. S3's owner question 5 (URL links) therefore waits for M2 too.
+- **`QueryAsync`, `MachineRun` and `RawStandardOutput`** (M2's first wrappers), and the AI's approval flow for `Run` (M3; S4 only declares Modifies and builds the Invocation preview).
+- **Elevated programs** (M4, D-052): error 740 is reported, not handled.
+- **The in-block git sign-in** (S-03, D-082 item 1).
+
+### 7.10 Owner questions
+
+These touch Accepted text or move work between slices, so S4 doesn't settle them. Each has a working default in 7.11 that the owner can overturn.
+
+1. **Bare `Run` and `Run project` in M1 (section 4, Q4).** The golden file reads bare `Run` as `project.run-project` (Here's project), and the roadmap's M1 Programs row lists `Run project`. But the project reading goes through providers, and the .NET provider is M2. S4 registers only `core.run-program`, so bare `Run` says "Run needs Program." and `Run project app` gets no reading. Is that acceptable for M1, or should S4 add a minimal `project.run-project` that runs `dotnet run` in Here's project?
+2. **Stop's id, module and gate.** `Stop` is `console.stop` in a new `console` module (a namespace in `XTerminal.Modules`) registered with `Provenance.Core`, and it reaches blocks through `ctx.Blocks` (`IBlockControl`), which only core commands receive, as `Undo` receives the journal. Bare `Stop` names the running blocks instead of stopping the only one. Confirm the id, the module, the gate, and the bare-`Stop` rule (D-075 item 13 accepted the `console.*` ids as a group; D-090 asks for ids to be confirmed before the first release).
+3. **Decoding and stdin (section 4, Q6; D-083 item 2).** S4 chooses UTF-8 or OEM **per line**, so a script that mixes git and `dir` reads right; the cost is that an OEM line that happens to be valid UTF-8 is read as UTF-8 (rare outside ASCII, where both agree). Stdin stays UTF-8 as D-083 says (a `ProcessSpec.Encoding`, when a command gives one, is used for stdin too), but a .NET console child reads its input in the OEM code page, so a typed `é` arrives wrong; ASCII answers (y, n, paths) are fine. The 65001 check (7.7) will say whether `chcp 65001` helps. Keep per line and UTF-8 stdin, or send stdin in the console's OEM code page by default?
+4. **Windows opened with `start` (section 4, Q7; D-083 item 3).** S4b's test records whether a window opened by `start` closes when Stop ends its job. If it stays open, should Stop also close it (it is outside the job, so xTerminal would have to find it by process tree), or should the Stop docs just say so?
+5. **The UNC refusal moves from S5 to S4.** With Here on `\\server\share`, cmd.exe runs a `.cmd` in `C:\Windows` instead, after a warning nobody sees. S4 refuses with `core.unc-batch`; S5 adds the separate-window offer. Agree to the move?
+6. **Windowed programs before S5 (AQ-60).** AQ-60 runs GUI-subsystem programs detached, which needs S5's lifetime work. Run attached in S4, `notepad` would hold its block open, and Stop would force-close it after 3 s, losing unsaved work. S4 refuses them (`core.windowed-program`, with an `Open` hint). Refuse, or run them attached with Stop limited to Ctrl+C (no force-stop)?
+7. **The flood keystroke fallback (section 4, Q9).** If the frame-loop fix (no frame requested while idle) doesn't bring the keystroke median during the 50 MB/s flood under 16 ms, §6.3 and §10.6 have no fallback. Options: lower the drain to every second frame during a flood, cap the text drained per frame, or accept the measured median for M1.
+8. **What history stores for `%NAME%` in `Run` arguments.** AQ-61 shows the expansion on the argv chips, and for path values the stored form keeps the translated text. S4 does the same for `Run`, so `Run curl -H "x" %API_TOKEN%` stores the token's value in history unless a §10.4 redaction pattern catches it. The alternative keeps the typed `%NAME%` in the stored form and expands at each run, which needs the binder to keep which spans were quoted. Store expanded (consistent with paths), or typed (no values in history)?
+9. **What the 64 MB text cap counts, and a limit for the spill file (§6.3, D-067).** The cap counts the text as UTF-8, as 7.3 says, but each line also costs about 40 bytes of memory (the line object, the string header and the list slot), and the UI's rows add more. Measured in Core alone: 6.7 million lines of 9 characters fill the cap and use 514 MB; 2 million empty lines use 77 MB but count 1.9 MB, so an output of empty lines could reach about 2.6 GB before the cap. Past the cap, the spill file has no limit: a runaway program at S4b's measured 24 MB/s writes about 86 GB an hour. Options: charge each line its size in memory (UTF-16 plus about 48 bytes) against a cap of about 128 MB, or add a line cap (say 1 million lines); and stop the spill file at a limit (say 1 GB), then count lines only and say "Output over 1 GB isn't kept". S4 keeps the cap as specified and only flushes the spill file every segment's worth of lines.
+10. **`Preview` at the end of a `Run` line.** Everything after the program is the program's text (`language.md`, Accepted), so `Run git status Preview` passes `Preview` to git, and Enter runs it. Now that `Run` starts programs, a user who types `Run rm -rf build Preview` to see the Invocation preview gets a real run. Options: take a trailing unquoted `Preview` off the tail as the binder already takes `InSeparateWindow` (a quoted `"Preview"` still reaches the program), or keep the rule and warn in the strip.
+11. **`StartCaptured` in a preview.** §7.2 says only `QueryAsync` runs in Preview. S4 refuses `StartCaptured` in the Preview pass of a command that isn't ReadOnly (`core.preview-run`), so a changing command can't run a program before approval, and lets a ReadOnly command's run go ahead. The stricter option refuses it in every Preview until M2's `QueryAsync`. Keep the narrow rule?
+
+### 7.11 Provisional defaults for a decision entry
+
+Each item is marked Provisional (technical default) and follows the architecture's direction. The orchestrator can record them as one decision entry, as was done for S1, S2 and S3.
+
+1. **API staging:** S4 ships `ProcessSpec`, `IProcessRunner` (`FindProgramAsync`, `StartCaptured`), `IRunningProcess` (without `RawStandardOutput`), `OutputChunk`, `ProcessExit`, `StopLevel`, `IProcessObserver` and `TextOutput`. `QueryAsync`, `MachineRun` and `RawStandardOutput` wait for M2, `RunInSeparateWindowAsync` for S5. Paths in `ProcessSpec` are full-path strings, as in S2's effects.
+2. **`StopLevel`:** Graceful = close input, Interrupt = Ctrl+C through the bridge, Kill = end the job. One Stop sends Graceful and Interrupt together (D-082 item 2).
+3. **`OutputChunk`** is a line event: `Line` (finished) or `Partial` (the open line, replacing the previous one of its stream).
+4. **`TextOutput`** is one segment: `TextLine`s with their stream, `FirstLine`, and `Links` (empty until M2). One segment mixes stdout and stderr in arrival order, so the stream is per line, not per item (§3.10 had it per item).
+5. **`Run` goes through `IEffects.RunChangingAsync`** (§3.5): an Invocation preview in Preview mode (`PlannedChangeKind.Run`), and the attached captured run otherwise. `StartCaptured` is the same pipeline for ReadOnly work.
+6. **One seam to the OS:** Core's `IProcessLauncher` hands back raw streams, the root's exit, the console code page, `InterruptAsync`, `Terminate` and `ListJob`. Core never references `System.Diagnostics.Process`; `NoProcessLauncher` is the default elsewhere.
+7. **Program resolution:** PATH × PATHEXT from the session environment, in order; non-full and empty PATH entries skipped; Here never searched for a bare word; path values relative to Here. `.cmd` and `.bat` through ComSpec with the D-083 rule; `.ps1` through `pwsh -NoProfile -File`, else Windows PowerShell; GUI-subsystem programs refused until S5 (owner question 6); other files refused with an `Open` hint.
+8. **The program cache** is listed in the background at startup, answers Unknown until then (the S1 chooser rule; Enter never waits), re-lists a No older than 30 s, and is never trusted at launch, which reads the disk.
+9. **`%NAME%` in `Run` arguments** is expanded by the binder while it splits the tail, in unquoted spans only (inside quotes it stays literal, as for paths), with unknown names kept and no re-splitting. The binding, canonical text and history hold the expanded text, as for path values (AQ-61), after §10.4's redaction (owner question 8).
+10. **Environment:** session environment, then the spec's variables, then `NO_COLOR=1`. Nothing else until S5.
+11. **Decoding per line:** units end at LF or CR, and an open unit over 64 KB is cut at a character boundary; each unit is decoded with the profile encoding, else as UTF-8 when it is valid UTF-8, else with the child console's OEM code page; the open line is decoded provisionally and again when finished. Stdin uses `ProcessSpec.Encoding` when it is given, else UTF-8 (owner question 3). An encoding whose CR and LF aren't single bytes (UTF-16, UTF-32) is refused with `core.unsupported-encoding`.
+12. **Stripping after decoding**, on characters: CSI, OSC, DCS, SOS, PM, APC, the two-character and intermediate forms, and the C1 forms; CAN and SUB end a sequence; an unterminated string ends after 4,096 characters. Nothing is interpreted.
+13. **Normalising:** CRLF and LF end a line; a lone CR makes the next text replace the line; BS deletes one character; TAB kept; other C0 dropped; lines cut at 1,048,576 characters.
+14. **Binary output:** per stream, D-083's counting rule over the first 8,000 bytes; the bytes go to a cache file capped at 64 MB; the message "Binary output, N MB" with "Save to file…".
+15. **Segments:** 500 lines, closed early by another item or the end of the run; the open segment, partials and a version live on `IBlock.Text`; closed segments are `TextOutput` items in the block's buffer.
+16. **The text cap:** 64 MB of text per block, then a cache file in the run's own `data\cache\blocks\<run>` folder (deleted when the run exits; the journal holder clears folders left by a crash after 24 hours) and a link that opens it.
+17. **Completion:** root exit plus a 250 ms drain; output after the drain read and dropped until the pipes close; the lingering list as a message and as the Stop action "End background processes".
+18. **The ladder:** first press closes input and sends Ctrl+C together; the second press, the 3 s deadline, or a bridge that is missing or fails ends the job. After a stopped root exits, the job is ended too, lingering processes included. Stopped runs end Cancelled whatever their exit code.
+19. **The bridge:** `xterminal-bridge ctrl-signal <pid>`, started with `DETACHED_PROCESS` outside the job and only for a process of the caller's job; the exact §7.7 recipe; exit codes 0 sent, 2 bad arguments, 3 not Windows, 10 attach failed, 11 send failed; a 2 s wait. Found next to the app, else through `XTERMINAL_BRIDGE`; when missing, Stop ends the job at once and the Console says so once.
+20. **The helper project** is `src/XTerminal.Helpers`, the one place outside Platform.Windows with Win32 P/Invoke (an exe of its own that the app never loads): one project, published once in S4 as `xterminal-bridge`, again in S7 as askpass; `net11.0-windows`, IL in a normal build, NativeAOT only by `dotnet publish -r win-x64` on Windows (`publish.ps1`, CI); `publish.sh` skips it.
+21. **Exit codes:** 0 Succeeded, other Failed "Exit code N", Windows status codes labelled in hex; robocopy is the one built-in `exitCodes` entry until S5's `programs.json`.
+22. **The `NN%` detector** reads only lines rewritten by CR, 0-100, and is on for every program.
+23. **Hints:** "Waiting for input?" after 3 s of silence with an open line (NeedsInput); the quiet hint after 10 s with no open line (stays Running), with Stop only until S5.
+24. **Masking:** suggested while the open line holds `password`, `passphrase`, `token`, `PIN` or `key` as a whole word; a per-block toggle; masked lines echo `‹hidden›`. Typed lines are never stored.
+25. **The input line** takes focus on its own only when its block is the Ctrl+C target, needs input, and the Console input is empty. Enter sends with `\r\n`; "Close input" sends end of input.
+26. **Commands:** `Run` (`core.run-program`, Modifies, ExternalProcess and LongRunning; `InSeparateWindow` refused until S5), `Find program` (`core.find-program`, ReadOnly, `FileEntry` items in search order), `Stop` (`console.stop`, Modifies, in the new `console` module with core provenance; bare `Stop` names the blocks; owner question 2).
+27. **Stop targets:** never itself or another Stop block; in-process blocks get their token cancelled, approval prompts a No, pending blocks a cancel; ended blocks with lingering processes get the job ended.
+28. **Ctrl+C target from the input:** the newest user block started from the input that can still be stopped, computed in Core (`ISession.InputStopTarget`).
+29. **Teaching rows:** `which|where` and `Get-Command|gcm` → `Find program`.
+30. **The UNC refusal** for `.cmd` and `.bat` comes in S4, without the separate-window offer (owner question 5).
+31. **Text view:** one custom control per segment that draws visible lines only; a frame-batched drain through `RequestAnimationFrame` that requests nothing while idle; no in-block scroll region; lines cut at 10,000 characters with "show full".
+32. **Quitting with running blocks** asks once, then stops them all.
+33. **Tests:** pipeline tests feed recorded bytes in every read size; Windows integration tests skip on Linux but fail on CI when the bridge is missing; the 65001, `start`-window and build-server checks record their answer and fail only on a crash.
+34. **Error codes:** the S4 list in 7.5.
+35. **Robustness:** the block never calls into its run while holding its own lock; the readers keep reading after a pipeline or handler failure, dropping what follows; an observer that throws is detached; timer callbacks catch everything; a deadline timer that fires early is set again for the time left; `RequestStop` checks and presses in one step.
+36. **Previews of programs:** `StartCaptured` in the Preview pass of a command that isn't ReadOnly is refused with `core.preview-run` (owner question 11).

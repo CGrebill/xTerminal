@@ -1,5 +1,6 @@
 using System.Globalization;
 using XTerminal.Core.Language;
+using XTerminal.Core.Processes;
 using XTerminal.Extensibility;
 
 namespace XTerminal.Core.Engine;
@@ -16,7 +17,8 @@ internal sealed record EffectsScope(string SessionName, int BlockNumber, Command
 /// <summary>The effects service of one block (architecture §3.5, §3.6). In Run mode it does each change, then journals
 /// its inverse; in Preview mode it checks what a run would check, writes a <see cref="PlannedChange"/> and changes
 /// nothing. The journal entry is created with the first step.</summary>
-internal sealed class EffectsService(RunMode mode, UndoJournal journal, EffectsScope scope, IResultWriter? writer = null) : IEffects
+internal sealed class EffectsService(RunMode mode, UndoJournal journal, EffectsScope scope, IResultWriter? writer = null,
+    ProcessRunner? processes = null) : IEffects
 {
     private readonly object _gate = new();
     private readonly FileServices _files = journal.Files;
@@ -33,6 +35,14 @@ internal sealed class EffectsService(RunMode mode, UndoJournal journal, EffectsS
 
     /// <summary>True only after the user confirmed a Destructive block: then the service may delete for good.</summary>
     public bool PermanentAllowed { get; init; }
+
+    public ValueTask<ProcessExit> RunChangingAsync(ProcessSpec spec, IProcessObserver? observer, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return processes is null
+            ? throw new CommandException("Running programs isn't available in this build.", "core.processes-unavailable")
+            : processes.RunChangingAsync(spec, observer, writer, cancellationToken);
+    }
 
     public async ValueTask<FileEntry> CreateFolderAsync(string folder, CancellationToken cancellationToken)
     {

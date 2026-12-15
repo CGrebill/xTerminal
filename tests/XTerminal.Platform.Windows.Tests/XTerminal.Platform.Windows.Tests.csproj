@@ -16,5 +16,7 @@
     <ProjectReference Include="..\..\src\XTerminal.Platform.Windows\XTerminal.Platform.Windows.csproj" />
     <ProjectReference Include="..\..\src\XTerminal.Core\XTerminal.Core.csproj" />
     <ProjectReference Include="..\..\src\XTerminal.Modules\XTerminal.Modules.csproj" />
+    <!-- The child program the process tests start; built next to the tests (build plan 7.7). -->
+    <ProjectReference Include="..\XTerminal.Platform.Windows.Tests.Child\XTerminal.Platform.Windows.Tests.Child.csproj" />
   </ItemGroup>
 </Project>

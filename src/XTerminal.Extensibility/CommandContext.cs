@@ -35,6 +35,13 @@ public sealed class CommandContext
     /// <summary>Opens files and folders in their default apps (§2.5).</summary>
     public required IShellOpen Shell { get; init; }
 
+    /// <summary>Starts programs (§7.2). Changing runs go through <see cref="IEffects.RunChangingAsync"/>.</summary>
+    public required IProcessRunner Processes { get; init; }
+
+    /// <summary>The Console's blocks, for <c>Stop</c>. Set only for commands of <see cref="Provenance.Core"/> (§2.3 rule
+    /// 1); null otherwise.</summary>
+    public IBlockControl? Blocks { get; init; }
+
     /// <summary>The undo journal. Set only for commands of <see cref="Provenance.Core"/> (§2.3 rule 1); null otherwise.</summary>
     public IUndoService? Undo { get; init; }
 }

@@ -66,3 +66,9 @@ if [ ! -f "$exe" ]; then
   exit 1
 fi
 echo "Published $exe"
+
+# xterminal-bridge.exe (build plan 7.4) is published NativeAOT, which can't cross-compile to Windows: build/publish.ps1
+# publishes it on Windows. Without it, Stop ends programs at once instead of sending Ctrl+C first.
+case "$runtime" in
+  win-*) echo "xterminal-bridge.exe is published on Windows only (NativeAOT): run build/publish.ps1 there for a complete app folder." ;;
+esac

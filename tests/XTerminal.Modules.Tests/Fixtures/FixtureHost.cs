@@ -3,6 +3,7 @@ using XTerminal.Core.Engine;
 using XTerminal.Core.Language;
 using XTerminal.Core.Tests.Fakes;
 using XTerminal.Extensibility;
+using XTerminal.Modules.Console;
 using XTerminal.Modules.Core;
 using XTerminal.Modules.Files;
 
@@ -11,8 +12,8 @@ namespace XTerminal.Modules.Tests.Fixtures;
 // Shared by source link with UI.Tests and bench/XTerminal.Latency once they move off the demo (S1b), so it uses
 // nothing from xUnit.
 
-/// <summary>A <see cref="CommandHost"/> with the real Core and Files modules over an in-memory copy of the walking
-/// skeleton's repository at <c>C:\src\app</c>.</summary>
+/// <summary>A <see cref="CommandHost"/> with the real Core, Console and Files modules over an in-memory copy of the walking
+/// skeleton's repository at <c>C:\src\app</c>, with a few tools on PATH that a <see cref="FakeProcessLauncher"/> runs.</summary>
 internal static class FixtureHost
 {
     public const string Here = @"C:\src\app";
@@ -25,29 +26,36 @@ internal static class FixtureHost
     public static readonly byte[] Logo = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGP4z8DwHxkzkC4AADxAH+HggXe0AAAAAElFTkSuQmCC");
 
+    /// <summary>The folders on the fixture's PATH.</summary>
+    public const string PathVariable = @"C:\Tools;C:\Windows\System32";
+
     /// <summary>The fixture's files: a small .NET repository, with a hidden <c>.gitignore</c>. The files under
-    /// <c>docs</c> have content (CRLF text and an image); the others keep their S1 shape.</summary>
+    /// <c>docs</c> have content (CRLF text and an image); the others keep their S1 shape. The tools on PATH are
+    /// <c>git</c>, <c>dotnet</c>, <c>npm</c> (a batch file), <c>cmd</c>, <c>where</c> and <c>robocopy</c>.</summary>
     public static InMemoryFileSystem Files() => new InMemoryFileSystem()
         .AddEntries(Here, @"src\", @"src\App\", @"src\App\App.csproj", @"src\App\Program.cs", @"tests\", @"docs\",
             "app.slnx", "README.md", ".gitignore")
         .AddEntries(Home, @"Documents\")
+        .AddEntries(@"C:\Tools", "git.exe", "dotnet.exe", "npm.cmd")
+        .AddEntries(@"C:\Windows\System32", "cmd.exe", "where.exe", "robocopy.exe")
         .AddText(Here + @"\docs\guide.md", "# Guide\r\nStep one\r\nTODO: step two\r\n")
         .AddText(Here + @"\docs\guide.old.md", "# Guide\r\nStep one\r\n")
         .AddBytes(Here + @"\docs\logo.png", Logo);
 
     /// <summary>A host over the fixture's files (or <paramref name="files"/>), with a fake Recycle Bin and no data folder.</summary>
     public static CommandHost Build(InMemoryFileSystem? files = null, IReadOnlyDictionary<string, string>? environment = null,
-        FakeRecycleBin? recycleBin = null, FakeShellOpen? shell = null)
+        FakeRecycleBin? recycleBin = null, FakeShellOpen? shell = null, FakeProcessLauncher? launcher = null)
     {
         files ??= Files();
-        return Builder(files, recycleBin ?? new FakeRecycleBin(files), environment, shell).Build();
+        return Builder(files, recycleBin ?? new FakeRecycleBin(files), environment, shell, launcher).Build();
     }
 
     /// <summary>The builder <see cref="Build"/> uses, for tests that add to it (a data folder). The shell is a
     /// <see cref="FakeShellOpen"/> (or <paramref name="shell"/>), the known folders are under Home, and the ANSI code page is
-    /// 1252, so results don't depend on the machine.</summary>
+    /// 1252, so results don't depend on the machine. The environment is <c>PATH</c>, <c>PATHEXT</c> and <c>SystemRoot</c>,
+    /// then <paramref name="environment"/>; programs run in <paramref name="launcher"/>, else <see cref="Launcher"/>.</summary>
     public static CommandHostBuilder Builder(InMemoryFileSystem files, FakeRecycleBin recycleBin, IReadOnlyDictionary<string, string>? environment = null,
-        FakeShellOpen? shell = null) =>
+        FakeShellOpen? shell = null, FakeProcessLauncher? launcher = null) =>
         CommandHost.CreateBuilder()
             .UseFileQueries(files)
             .UseFileOperations(files)
@@ -56,9 +64,51 @@ internal static class FixtureHost
             .UseKnownFolders(new HomeKnownFolders(Home))
             .UseTextCodec(new TextFileCodec(1252))
             .UseHome(Home)
-            .UseEnvironment(environment ?? new Dictionary<string, string>())
+            .UseEnvironment(Environment(environment))
+            .UseProcessLauncher(launcher ?? Launcher())
             .AddModule(new CoreModule(), Provenance.Core)
+            .AddModule(new ConsoleModule(), Provenance.Core)
             .AddModule(new FilesModule());
+
+    /// <summary>The fixture's environment, with <paramref name="extra"/> on top.</summary>
+    public static Dictionary<string, string> Environment(IReadOnlyDictionary<string, string>? extra = null)
+    {
+        var environment = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["PATH"] = PathVariable,
+            ["PATHEXT"] = ".COM;.EXE;.BAT;.CMD",
+            ["SystemRoot"] = @"C:\Windows",
+        };
+        foreach (KeyValuePair<string, string> pair in extra ?? new Dictionary<string, string>())
+        {
+            environment[pair.Key] = pair.Value;
+        }
+
+        return environment;
+    }
+
+    /// <summary>The fixture's programs: each prints a line and exits 0, except <c>dotnet watch</c>, which runs until it
+    /// gets Ctrl+C or its input closes.</summary>
+    public static FakeProcessLauncher Launcher() => new FakeProcessLauncher()
+        .On("git", p =>
+        {
+            p.Out("On branch main\r\nnothing to commit, working tree clean\r\n");
+            p.Exit(0);
+            return Task.CompletedTask;
+        })
+        .On("dotnet", async p =>
+        {
+            if (p.Request.ArgumentList is ["watch", ..])
+            {
+                p.Out("dotnet watch 🔥 Started\r\n");
+                await p.Interrupted.ConfigureAwait(false);
+                p.Exit(unchecked((int)0xC000013A));
+                return;
+            }
+
+            p.Out("Build succeeded.\r\n");
+            p.Exit(0);
+        });
 
     /// <summary>A session at <paramref name="here"/>, once its first listing is cached.</summary>
     public static async Task<ISession> SessionAsync(CommandHost host, string here = Here, CancellationToken cancellationToken = default)
@@ -114,6 +164,23 @@ internal static class FixtureHost
         }
 
         return session.Start(interpretation.Top!, line, Invoker.User);
+    }
+
+    /// <summary>Starts a line that Enter runs and returns once its block is Running and has shown its first line of
+    /// output (or has already ended): for a program that runs until it is stopped, such as <c>Run dotnet watch</c>, whose
+    /// first line says it has started.</summary>
+    /// <exception cref="InvalidOperationException">Enter doesn't run the line.</exception>
+    public static async Task<IBlock> StartRunningAsync(CommandHost host, ISession session, string line, CancellationToken cancellationToken = default)
+    {
+        IBlock block = await StartAsync(host, session, line, cancellationToken).ConfigureAwait(false);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        while ((block.State is BlockState.Pending or BlockState.Queued || block.Text.LineCount == 0) && !block.Completion.IsCompleted)
+        {
+            await Task.Delay(5, timeout.Token).ConfigureAwait(false);
+        }
+
+        return block;
     }
 
     /// <summary>Runs a line to completion. A prompt fails the call, so a block parked at a prompt never hangs a test.</summary>

@@ -39,7 +39,7 @@ jobs:
         run: dotnet run --no-build --configuration Release --project bench/XTerminal.Benchmarks -- --label windows-latest
       - name: Startup and keystroke latency
         if: always()
-        run: dotnet run --no-build --configuration Release --project bench/XTerminal.Latency -- --label windows-latest --app artifacts/publish/app/xTerminal.exe
+        run: dotnet run --no-build --configuration Release --project bench/XTerminal.Latency -- --label windows-latest --app artifacts/publish/app/xTerminal.exe --flood
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v7

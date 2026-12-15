@@ -35,6 +35,11 @@
       <Color x:Key="Xt.Color.DiffAdded">#14301F</Color>
       <Color x:Key="Xt.Color.DiffRemoved">#3A1A1F</Color>
       <Color x:Key="Xt.Color.Link">#67E8F9</Color>
+      <!-- Program text (build plan 7.6): a line typed into the input line, a block's hint, and selected text.
+           Provisional hues, like the status colours. -->
+      <Color x:Key="Xt.Color.OutputInput">#7DD3FC</Color>
+      <Color x:Key="Xt.Color.Hint">#C4B5FD</Color>
+      <Color x:Key="Xt.Color.Selection">#5522D3EE</Color>
 
       <SolidColorBrush x:Key="Xt.Surface0" Color="{StaticResource Xt.Color.Surface0}" />
       <SolidColorBrush x:Key="Xt.Surface1" Color="{StaticResource Xt.Color.Surface1}" />
@@ -51,6 +56,9 @@
       <SolidColorBrush x:Key="Xt.DiffAdded" Color="{StaticResource Xt.Color.DiffAdded}" />
       <SolidColorBrush x:Key="Xt.DiffRemoved" Color="{StaticResource Xt.Color.DiffRemoved}" />
       <SolidColorBrush x:Key="Xt.Link" Color="{StaticResource Xt.Color.Link}" />
+      <SolidColorBrush x:Key="Xt.OutputInput" Color="{StaticResource Xt.Color.OutputInput}" />
+      <SolidColorBrush x:Key="Xt.Hint" Color="{StaticResource Xt.Color.Hint}" />
+      <SolidColorBrush x:Key="Xt.Selection" Color="{StaticResource Xt.Color.Selection}" />
       <!-- 1 px low-contrast borders. -->
       <SolidColorBrush x:Key="Xt.Border" Color="{StaticResource Xt.Color.Surface3}" />
 

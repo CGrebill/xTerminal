@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using XTerminal.Core.Language;
+using XTerminal.Core.Processes;
 using XTerminal.Extensibility;
 
 namespace XTerminal.Core.Engine;
@@ -28,8 +29,17 @@ public interface ISession
     /// <summary>Raised when a block is added, while it is still Pending.</summary>
     event EventHandler<IBlock>? BlockAdded;
 
-    /// <summary>Completes when the first listing of Here is cached.</summary>
+    /// <summary>Completes when the first listing of Here is cached, and the programs on PATH are listed.</summary>
     Task Ready { get; }
+
+    /// <summary>The block Ctrl+C from the Console input would stop (AQ-77): the newest block the user started from this
+    /// Console's input (not an action or a Stop block) that can still be stopped; null when there is none.</summary>
+    IBlock? InputStopTarget { get; }
+
+    /// <summary>Presses Stop on every block that can be stopped (<c>Stop All</c>, closing the window) and waits until they
+    /// have ended and their lingering processes are gone.</summary>
+    /// <param name="cancellationToken">Stops waiting; the presses stay.</param>
+    Task StopAllAsync(CancellationToken cancellationToken = default);
 
     /// <summary>A snapshot to interpret a line against: the registry, the Vocabulary, Here and its caches, and the
     /// environment.</summary>
@@ -105,7 +115,8 @@ internal sealed class Session : ISession, IBlockCache
         Name = name;
         _here = here;
         _cache = new HereCache(host.Files, () => CachesChanged?.Invoke(this, EventArgs.Empty));
-        Ready = _cache.WarmAsync(here);
+        host.Processes.Programs.Changed += (_, _) => CachesChanged?.Invoke(this, EventArgs.Empty);
+        Ready = Task.WhenAll(_cache.WarmAsync(here), host.Processes.Programs.Ready);
         _ = Task.Run(DrainAsync);
     }
 
@@ -171,12 +182,78 @@ internal sealed class Session : ISession, IBlockCache
         }
     }
 
+    public IBlock? InputStopTarget
+    {
+        get
+        {
+            Block[] blocks;
+            lock (_gate)
+            {
+                blocks = [.. _blocks];
+            }
+
+            return blocks.LastOrDefault(b => b.Invoker == Invoker.User && !IsStop(b) && b.NextStopAction != StopAction.None);
+        }
+    }
+
+    public async Task StopAllAsync(CancellationToken cancellationToken = default)
+    {
+        Block[] blocks;
+        lock (_gate)
+        {
+            blocks = [.. _blocks];
+        }
+
+        Block[] stopping = [.. blocks.Where(b => !IsStop(b) && b.NextStopAction != StopAction.None)];
+        await Task.WhenAll(stopping.Select(b => PressAsync(b, cancellationToken))).ConfigureAwait(false);
+    }
+
+    /// <summary>The id of <c>Stop</c>: a Stop block is never a target of Stop or Ctrl+C.</summary>
+    internal const string StopCommandId = "console.stop";
+
+    internal static bool IsStop(IBlock block) => string.Equals(block.Command.Descriptor.Id, StopCommandId, StringComparison.Ordinal);
+
+    /// <summary>The Console's blocks as <c>Stop</c> sees them from block <paramref name="caller"/>.</summary>
+    internal IBlockControl ControlFor(int caller) => new BlockControl(this, caller);
+
+    /// <summary>One press of Stop, then the wait: until the block has ended, or its lingering processes are gone.</summary>
+    private static async Task<StopResult> PressAsync(Block block, CancellationToken cancellationToken)
+    {
+        StopAction action = block.NextStopAction;
+        if (action == StopAction.None)
+        {
+            return new StopResult(block.Number, block.CanonicalText, action, Describe(block));
+        }
+
+        block.Stop();
+        if (action == StopAction.EndLingering)
+        {
+            return new StopResult(block.Number, block.CanonicalText, action, "Ended the processes it left running");
+        }
+
+        await block.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
+        string summary = action switch
+        {
+            StopAction.Deny => "Answered No",
+            StopAction.Cancel => "Cancelled before it started",
+            _ => Describe(block),
+        };
+        return new StopResult(block.Number, block.CanonicalText, action, summary);
+    }
+
+    private static string Describe(Block block) => block.State switch
+    {
+        BlockState.Cancelled => block.Summary is { Length: > 0 } summary ? summary : "Stopped",
+        BlockState.Denied => "Answered No",
+        _ => block.Summary is { Length: > 0 } other ? other : block.State.ToString(),
+    };
+
     public ParseContext CreateParseContext() => CreateParseContext(withUndo: true);
 
     private ParseContext CreateParseContext(bool withUndo)
     {
         string here = Here;
-        var snapshot = new HereSnapshot(here, _host.Home, _cache.For(here), EmptyCaches.Instance, EmptyCaches.Instance, EmptyCaches.Instance, this)
+        var snapshot = new HereSnapshot(here, _host.Home, _cache.For(here), EmptyCaches.Instance, _host.Processes.Programs, EmptyCaches.Instance, this)
         {
             Undo = withUndo ? new UndoCache(this) : EmptyUndoCache.Instance,
             KnownFolders = _host.KnownFolders,
@@ -197,7 +274,7 @@ internal sealed class Session : ISession, IBlockCache
 
         string canonical = _host.Language.ToCanonicalText(result.Command.Unbound, context).Text ?? candidate.Text;
         RunMode mode = result.Command.Preview ? RunMode.Preview : RunMode.Run;
-        return _host.CommandRunner.Start(result.Command, this, invoker, mode, new BlockText(typedText, candidate.Arrow, canonical));
+        return _host.CommandRunner.Start(result.Command, this, invoker, mode, new BlockLine(typedText, candidate.Arrow, canonical));
     }
 
     public ActionStart StartAction(CommandForm form)
@@ -229,18 +306,21 @@ internal sealed class Session : ISession, IBlockCache
     internal string? Render(CommandForm form) => _host.Language.ToCanonicalText(form, CreateParseContext(withUndo: false)).Text;
 
     /// <summary>The line of a command started without one: its unbound form in the user's words.</summary>
-    internal BlockText Describe(BoundCommand command)
+    internal BlockLine Describe(BoundCommand command)
     {
         string text = _host.Language.ToCanonicalText(command.Unbound, CreateParseContext()).Text ?? command.Descriptor.Word;
-        return new BlockText(text, null, text);
+        return new BlockLine(text, null, text);
     }
 
-    internal Block AddBlock(BlockText text, BoundCommand command, Invoker invoker, RunMode mode = RunMode.Run)
+    internal Block AddBlock(BlockLine text, BoundCommand command, Invoker invoker, RunMode mode = RunMode.Run)
     {
         Block block;
         lock (_gate)
         {
-            block = new Block(++_lastNumber, text, command, invoker, mode);
+            int number = ++_lastNumber;
+            var live = new LiveText(_host.Processes.Settings,
+                () => _host.Processes.CachePath(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Name}-{number}.txt")));
+            block = new Block(number, text, command, invoker, mode, live);
             _blocks.Add(block);
         }
 
@@ -355,6 +435,61 @@ internal sealed class Session : ISession, IBlockCache
             NewerBlocks = newer,
             Undone = entry.State == UndoEntryState.Undone,
         };
+    }
+
+    /// <summary>The Console's blocks for <c>Stop</c> (build plan 7.5): never the calling block, never a Stop block.</summary>
+    private sealed class BlockControl(Session session, int caller) : IBlockControl
+    {
+        public IReadOnlyList<StoppableBlock> Stoppable
+        {
+            get
+            {
+                Block[] blocks;
+                lock (session._gate)
+                {
+                    blocks = [.. session._blocks];
+                }
+
+                return [.. blocks.Where(b => b.Number != caller && !IsStop(b)).Reverse().Select(Describe)
+                    .Where(b => b.NextAction != StopAction.None)];
+            }
+        }
+
+        public StoppableBlock? Find(int blockNumber)
+        {
+            Block? block;
+            lock (session._gate)
+            {
+                block = session._blocks.FirstOrDefault(b => b.Number == blockNumber);
+            }
+
+            if (block is null)
+            {
+                return null;
+            }
+
+            StoppableBlock found = Describe(block);
+            return block.Number == caller || IsStop(block) ? found with { NextAction = StopAction.None } : found;
+        }
+
+        public async ValueTask<StopResult> StopAsync(int blockNumber, CancellationToken cancellationToken)
+        {
+            Block? block;
+            lock (session._gate)
+            {
+                block = session._blocks.FirstOrDefault(b => b.Number == blockNumber);
+            }
+
+            if (block is null || block.Number == caller || IsStop(block))
+            {
+                return new StopResult(blockNumber, block?.CanonicalText ?? string.Empty, StopAction.None, "Not stopped");
+            }
+
+            return await PressAsync(block, cancellationToken).ConfigureAwait(false);
+        }
+
+        private static StoppableBlock Describe(Block block) =>
+            new(block.Number, block.CanonicalText, block.NextStopAction, block.Lingering.Count);
     }
 
     /// <summary>Changes the session for a <see cref="Traits.SessionState"/> command (§3.2).</summary>

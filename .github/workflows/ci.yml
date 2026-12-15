@@ -31,8 +31,27 @@ jobs:
         run: dotnet restore xTerminal.slnx
       - name: Build
         run: dotnet build xTerminal.slnx --no-restore --configuration Release
+      # The Ctrl+C bridge (build plan 7.4) is NativeAOT, so it is published on Windows only; the Windows process tests
+      # find it through XTERMINAL_BRIDGE and fail without it in CI. On Linux they skip.
+      - name: Publish xterminal-bridge (NativeAOT)
+        if: matrix.os == 'windows-latest'
+        run: |
+          dotnet publish src/XTerminal.Helpers --configuration Release --runtime win-x64 --output artifacts/helpers
+          "XTERMINAL_BRIDGE=$PWD\artifacts\helpers\xterminal-bridge.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Test
         run: dotnet test xTerminal.slnx --no-build --configuration Release
+      # Smoke run of the flood keystroke harness (build plan 7.7, triage miss 6): it must finish and report; the
+      # numbers are not gated on hosted runners.
+      - name: Flood keystroke harness (headless smoke)
+        run: dotnet run --no-build --configuration Release --project bench/XTerminal.Latency -- --skip-startup --skip-keystroke --flood --label ci-${{ matrix.os }} --results artifacts/bench
+      - name: Upload the flood results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flood-${{ matrix.os }}-${{ github.run_number }}
+          path: artifacts/bench/
+          if-no-files-found: warn
+          overwrite: true
       - name: Format check
         if: matrix.os == 'ubuntu-latest'
         run: dotnet format xTerminal.slnx --verify-no-changes --no-restore

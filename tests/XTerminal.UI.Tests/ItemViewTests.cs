@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -193,6 +194,25 @@ public sealed class ItemViewTests
         Assert.Equal(Invoker.Action, open.Block.Invoker);
         Assert.Equal(BlockState.Succeeded, open.State);
         Assert.Equal([match.Path], shell.Opened);
+    }
+
+    [AvaloniaFact]
+    public async Task Ctrl_c_on_a_selected_row_copies_it()
+    {
+        // §5.5 rule 1 inside a block: a selected row copies as its text; Ctrl+C goes no further.
+        MainWindow window = await ConsoleViewTests.ShowWindowAsync();
+        BlockViewModel block = await ConsoleViewTests.RunAsync(window, "List");
+        TableView table = Single<TableView>(window, block);
+
+        table.List.SelectedIndex = 4;
+        Dispatcher.UIThread.RunJobs();
+        Assert.IsType<ListBoxItem>(table.List.ContainerFromIndex(4)).Focus();
+        window.KeyPress(Key.C, RawInputModifiers.Control, PhysicalKey.C, "c");
+        window.KeyRelease(Key.C, RawInputModifiers.Control, PhysicalKey.C, "c");
+        Dispatcher.UIThread.RunJobs();
+
+        IResultItem row = Assert.IsAssignableFrom<IResultItem>(table.List.SelectedItem);
+        Assert.Equal(row.ToText(), await window.Clipboard!.TryGetTextAsync());
     }
 
     [AvaloniaFact]

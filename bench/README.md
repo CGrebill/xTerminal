@@ -30,6 +30,8 @@ dotnet run -c Release --project bench/XTerminal.Latency -- --label owner
 | `--runs <n>`, `--warmup <n>` | Latency | Counted startup runs (default 10) and uncounted runs made first (default 1; the target is a warm start) |
 | `--rounds <n>` | Latency | How often every line is typed after an uncounted warm-up round (default 20) |
 | `--skip-startup`, `--skip-keystroke` | Latency | Leave a part out |
+| `--flood` | Latency | Also measure keystrokes while a program floods its block (headless; build plan 7.6) |
+| `--flood-seconds <n>`, `--flood-rate <n>` | Latency | How long the program floods (default 1 s) and the MB/s it aims at (default 50). Their product stays under 60 MB, below the block's 64 MB text cap |
 
 The startup target (§10.6) is for a self-contained ReadyToRun build, so measure one:
 `dotnet publish src/XTerminal.App -c Release -r win-x64 --self-contained -p:PublishReadyToRun=true -o artifacts/publish/app`,
@@ -74,3 +76,16 @@ from the frame time.
 
 The §10.6 keystroke target (< 16 ms median, < 33 ms p99) is keystroke to painted input; spike S-08
 measures it on the owner's machine.
+
+## The flood harness (`--flood`)
+
+Build plan 7.6, triage miss 6. A fake program (the scripted launcher the tests use) writes
+build-log lines with colour escapes and `\r` progress at a paced rate into a real captured run and
+block, shown by the real Console under Avalonia.Headless. Like a real pipe, the program waits while
+1 MB is unread. A short warm-up block runs first, untimed. While the program floods, keystrokes are
+typed into the Console input and timed to the next rendered frame, with an idle frame between them.
+It reports the keystroke median and p99, the longest frame gap, the pipe's and the Console's
+high-water marks, the drained MB/s and the working set. Targets: median < 16 ms (Q9), no frame gap
+over 100 ms, bounded queues (D-083 item 7). CI runs it on every push as a smoke run that must finish
+and report; `bench.yml` runs it nightly. Only the headless mode exists so far: the real-window mode of
+build plan 7.6 is not built.

@@ -64,6 +64,11 @@ jobs:
         run: dotnet restore xTerminal.slnx
       - name: Build
         run: dotnet build xTerminal.slnx --no-restore --configuration Release
+      # The Windows process tests need the Ctrl+C bridge (NativeAOT; build plan 7.4), as in ci.yml.
+      - name: Publish xterminal-bridge (NativeAOT)
+        run: |
+          dotnet publish src/XTerminal.Helpers --configuration Release --runtime win-x64 --output artifacts/helpers
+          "XTERMINAL_BRIDGE=$PWD\artifacts\helpers\xterminal-bridge.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Test
         run: dotnet test xTerminal.slnx --no-build --configuration Release
       - name: Publish the app (self-contained, ReadyToRun)

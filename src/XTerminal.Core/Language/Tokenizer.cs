@@ -171,9 +171,13 @@ internal static class Argv
 {
     public static List<string> Split(string text) => [.. SplitQuoted(text).Select(a => a.Text)];
 
-    /// <summary>Splits like <see cref="Split"/>, and says for each argument whether a quote character took part in it
+    /// <summary>Splits like <see cref="Split(string)"/>, and expands <c>%NAME%</c> in unquoted spans with
+    /// <paramref name="variable"/> (build plan 7.3). An unknown name stays as written; a value is never split again.</summary>
+    public static List<string> Split(string text, Func<string, string?> variable) => [.. SplitQuoted(text, variable).Select(a => a.Text)];
+
+    /// <summary>Splits like <see cref="Split(string)"/>, and says for each argument whether a quote character took part in it
     /// and where in the text it starts.</summary>
-    public static List<(string Text, bool Quoted, int Start)> SplitQuoted(string text)
+    public static List<(string Text, bool Quoted, int Start)> SplitQuoted(string text, Func<string, string?>? variable = null)
     {
         var args = new List<(string Text, bool Quoted, int Start)>();
         var current = new StringBuilder();
@@ -238,6 +242,14 @@ internal static class Argv
                 continue;
             }
 
+            if (!inQuotes && c == '%' && variable is not null && Name(text, i) is { } name && variable(name) is { } value)
+            {
+                current.Append(value);
+                i += name.Length + 1;
+                any = true;
+                continue;
+            }
+
             if (!inQuotes && char.IsWhiteSpace(c))
             {
                 if (any)
@@ -263,7 +275,28 @@ internal static class Argv
         return args;
     }
 
-    /// <summary>Quotes one argument so <see cref="Split"/> reads it back unchanged.</summary>
+    /// <summary>The name of a <c>%NAME%</c> that starts at <paramref name="open"/>: up to the next <c>%</c>, with no
+    /// space or quote in it. Null when there is none.</summary>
+    private static string? Name(string text, int open)
+    {
+        for (int i = open + 1; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '%')
+            {
+                return i == open + 1 ? null : text[(open + 1)..i];
+            }
+
+            if (c == '"' || char.IsWhiteSpace(c))
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Quotes one argument so <see cref="Split(string)"/> reads it back unchanged.</summary>
     public static string Quote(string arg)
     {
         if (arg.Length > 0 && arg.AsSpan().IndexOfAny(" \t\"") < 0 && !Tokenizer.IsOperator(arg))

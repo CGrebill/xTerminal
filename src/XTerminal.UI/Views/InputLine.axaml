@@ -1,0 +1,18 @@
+<!-- The input line under a program's block (build plan 7.6, §7.3 Input): Enter sends the line and forgets it (§10.4);
+     "Hide what I type" masks it (on by itself while the program asks for a secret); "Close input" sends end of input.
+     Esc goes back to the Console's input. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:XTerminal.UI"
+             x:Class="XTerminal.UI.Views.InputLine"
+             x:DataType="ui:BlockViewModel">
+  <DockPanel Margin="0,4,0,0">
+    <Button x:Name="CloseInputButton" DockPanel.Dock="Right" Content="Close input" Margin="6,0,0,0"
+            AutomationProperties.Name="{Binding CloseInputAutomationName}" />
+    <ToggleButton x:Name="MaskToggle" DockPanel.Dock="Right" Content="Hide what I type" Margin="6,0,0,0"
+                  IsChecked="{Binding MaskInput, Mode=TwoWay}" AutomationProperties.Name="{Binding MaskAutomationName}" />
+    <TextBlock DockPanel.Dock="Left" Text="›" Classes="glyph" VerticalAlignment="Center" Margin="0,0,6,0" />
+    <TextBox x:Name="Answer" AcceptsReturn="False" Classes="answer"
+             AutomationProperties.Name="{Binding InputAutomationName}" />
+  </DockPanel>
+</UserControl>

@@ -81,6 +81,10 @@ public sealed class UndoJournal : IDisposable
     /// it. Null when all is well. Read it once <see cref="Ready"/> completes.</summary>
     public string? Notice => _store?.Notice;
 
+    /// <summary>True while this instance holds the journal file: the one writer, which also clears what crashed runs
+    /// left in the data folder's cache.</summary>
+    internal bool OwnsFile => _store?.Owned == true;
+
     /// <summary>Every entry, oldest first.</summary>
     public IReadOnlyList<UndoEntry> Entries
     {

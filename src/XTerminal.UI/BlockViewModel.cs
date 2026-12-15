@@ -43,6 +43,10 @@ public sealed class BlockViewModel : INotifyPropertyChanged
     private CappedRows? _shownRows;
     private int _rowCount;
     private Action? _cancelApply;
+    private readonly TextPump? _pump;
+    private int _textScanned;
+    private int _runDirty = 1;
+    private bool? _maskOverride;
 
     /// <summary>Wraps a block and starts following it.</summary>
     /// <param name="block">The session block.</param>
@@ -50,20 +54,47 @@ public sealed class BlockViewModel : INotifyPropertyChanged
     /// <param name="offersRunIt">True when the Console can start a Previewed block's command (<b>Run it</b>).</param>
     /// <param name="itemTypes">The host's item types, for the table's columns; without them every type gets its schema's.</param>
     public BlockViewModel(IBlock block, TimeProvider? clock = null, bool offersRunIt = false, ItemTypeRegistry? itemTypes = null)
+        : this(block, clock, offersRunIt, itemTypes, pump: null)
+    {
+    }
+
+    /// <summary>Wraps a block whose program text drains in the Console's frame-batched drain.</summary>
+    internal BlockViewModel(IBlock block, TimeProvider? clock, bool offersRunIt, ItemTypeRegistry? itemTypes, TextPump? pump)
     {
         ArgumentNullException.ThrowIfNull(block);
         Block = block;
         _clock = clock ?? TimeProvider.System;
         _offersRunIt = offersRunIt;
+        _pump = pump;
         Rows = new ItemQueryView(block.Items, itemTypes ?? new ItemTypeRegistry());
         Header = $"#{block.Number}  {block.Arrow ?? block.Input}";
+        InputAutomationName = $"Input for #{block.Number} {block.Input}";
+        CloseInputAutomationName = $"Close input for #{block.Number}";
+        MaskAutomationName = $"Hide what I type for #{block.Number}";
         block.Items.ItemsAppended += (_, _) => Wake();
-        block.StateChanged += (_, _) => Wake();
+        block.StateChanged += (_, _) => WakeRun();
         block.PromptChanged += (_, _) => Wake();
         block.ProgressChanged += (_, _) => Wake();
+        block.RunChanged += (_, _) => WakeRun();
+        block.HintChanged += (_, _) => WakeRun();
+        block.InputLine.Changed += (_, _) => WakeRun();
+
+        // Program text: the frame-batched drain when the Console has one, else the coalesced catch-up job.
+        block.Text.Changed += (_, _) =>
+        {
+            if (_pump is { } frames)
+            {
+                frames.Mark(this);
+            }
+            else
+            {
+                Wake();
+            }
+        };
 
         // The runner may have written items or changed the state before these handlers were added: catch up now.
         Drain();
+        DrainText();
     }
 
     /// <inheritdoc/>
@@ -71,6 +102,100 @@ public sealed class BlockViewModel : INotifyPropertyChanged
 
     /// <summary>Raised on the UI thread when a prompt opens, or closes (<see cref="Prompt"/> is then null).</summary>
     public event EventHandler? PromptToggled;
+
+    /// <summary>Raised on the UI thread when the block enters NeedsInput: its program seems to wait for an answer.</summary>
+    public event EventHandler? NeedsInputEntered;
+
+    /// <summary>Raised on the UI thread when what Stop would do, the state or the input line changed.</summary>
+    public event EventHandler? RunStateChanged;
+
+    /// <summary>The program's text, once it has some; null for a block without a program.</summary>
+    public TextRows? TextRows { get; private set; }
+
+    /// <summary>True when the block shows program text.</summary>
+    public bool HasText => TextRows is not null;
+
+    /// <summary>What one press of Stop does now (build plan 7.6), as last seen.</summary>
+    public StopAction NextStopAction { get; private set; } = StopAction.None;
+
+    /// <summary>True while the block has a Stop button.</summary>
+    public bool CanStop => NextStopAction != StopAction.None && !IsPreviewOnly;
+
+    /// <summary>The Stop button's label: "Stop", "Force stop" or "End background processes".</summary>
+    public string StopLabel => NextStopAction switch
+    {
+        StopAction.ForceStop => "Force stop",
+        StopAction.EndLingering => "End background processes",
+        _ => "Stop",
+    };
+
+    /// <summary>The Stop button's automation name: <c>Stop #14</c>.</summary>
+    public string StopAutomationName => $"{StopLabel} #{Number}";
+
+    /// <summary>True while the program seems to wait for input: "Waiting for input?" shows above the input line.</summary>
+    public bool IsWaitingForInput { get; private set; }
+
+    /// <summary>True while the program has been quiet for a while: "No output for a while" shows under the text.</summary>
+    public bool IsQuiet { get; private set; }
+
+    /// <summary>True while the program can be sent a line: the input line shows.</summary>
+    public bool HasInput { get; private set; }
+
+    /// <summary>True while the program's open line asks for a secret (build plan 7.3 Masking).</summary>
+    public bool SuggestMask { get; private set; }
+
+    /// <summary>True while what is typed into the input line is hidden: the suggestion, unless the user turned it on or
+    /// off for this block.</summary>
+    public bool MaskInput
+    {
+        get => _maskOverride ?? SuggestMask;
+        set
+        {
+            if (value == MaskInput)
+            {
+                return;
+            }
+
+            _maskOverride = value;
+            Changed(nameof(MaskInput));
+        }
+    }
+
+    /// <summary>The input line's automation name: <c>Input for #14 npm init</c>.</summary>
+    public string InputAutomationName { get; }
+
+    /// <summary>The "Close input" button's automation name, with its block: <c>Close input for #14</c>.</summary>
+    public string CloseInputAutomationName { get; }
+
+    /// <summary>The "Hide what I type" toggle's automation name, with its block: <c>Hide what I type for #14</c>.</summary>
+    public string MaskAutomationName { get; }
+
+    /// <summary>The block as Ctrl+C's strip names it: <c>#14 npm run dev</c>.</summary>
+    public string StopTargetText => $"#{Number} {Block.Input}";
+
+    private bool IsPreviewOnly => Block.Mode == RunMode.Preview;
+
+    /// <summary>One press of Stop (build plan 7.3 ladder): the Stop button, and Ctrl+C on the block.</summary>
+    public void Stop() => Block.Stop();
+
+    /// <summary>Sends a line typed into the input line; nothing typed is kept (§10.4).</summary>
+    /// <param name="text">The line.</param>
+    /// <returns>A task that completes when the line was written, or failed because the input closed.</returns>
+    public async Task SendInputAsync(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        try
+        {
+            await Block.InputLine.WriteLineAsync(text, MaskInput).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            // The program's input closed meanwhile: there is nobody to send it to.
+        }
+    }
+
+    /// <summary>Closes the program's input (end of input).</summary>
+    public Task CloseInputAsync() => Block.InputLine.CloseAsync().AsTask();
 
     /// <summary>The session block.</summary>
     public IBlock Block { get; }
@@ -116,7 +241,7 @@ public sealed class BlockViewModel : INotifyPropertyChanged
 
     /// <summary>True when the "Show all N" line shows: more rows pass the query than the first view shows. A tree shows
     /// every node.</summary>
-    public bool HasMore => _rowCount > FirstView && _rowsView is not TreeIndex;
+    public bool HasMore => _rowCount > FirstView && _rowsView is not (null or TreeIndex);
 
     /// <summary>What the Preview pass planned (§6.2): <see cref="PlannedChange"/> rows and their messages, as last seen.</summary>
     public ObservableCollection<object> PlanItems { get; } = [];
@@ -194,6 +319,73 @@ public sealed class BlockViewModel : INotifyPropertyChanged
 
     private bool Answer(bool yes) => Prompt is { } prompt && !PromptGuarded && prompt.Answer(yes);
 
+    /// <summary>The run changed (state, Stop, hint or input line): the next catch-up job reads them again.</summary>
+    private void WakeRun()
+    {
+        Volatile.Write(ref _runDirty, 1);
+        Wake();
+    }
+
+    /// <summary>On the UI thread, from the frame-batched drain: shows the program text as it is now. The closed segments
+    /// are taken from the block's items only up to where the open part starts, so the two always meet at the same line:
+    /// nothing shows twice and nothing is missing.</summary>
+    /// <returns>True when a segment has closed but isn't in the block's items yet: drain again on the next frame.</returns>
+    internal bool DrainText()
+    {
+        BlockTextSnapshot open = Block.Text.Snapshot();
+        int total = Block.Items.Count;
+        List<TextOutput>? closed = null;
+        while (_textScanned < total)
+        {
+            object item = Block.Items[_textScanned];
+            if (item is TextOutput segment)
+            {
+                if (segment.FirstLine >= open.FirstLine)
+                {
+                    // Closed after the snapshot was taken: its lines are still in the open part shown now.
+                    break;
+                }
+
+                (closed ??= []).Add(segment);
+            }
+
+            _textScanned++;
+        }
+
+        bool hasText = closed is not null || open.Lines.Count > 0 || open.StdoutPartial.Length > 0 || open.StderrPartial.Length > 0;
+        if (TextRows is null && !hasText)
+        {
+            return false;
+        }
+
+        bool created = false;
+        if (TextRows is null)
+        {
+            TextRows = new TextRows(Number);
+            created = true;
+        }
+
+        foreach (TextOutput segment in closed ?? [])
+        {
+            TextRows.AddSegment(segment);
+        }
+
+        if (created)
+        {
+            Changed(nameof(TextRows));
+            Changed(nameof(HasText));
+        }
+
+        if (TextRows.ClosedLines < open.FirstLine && !Block.State.IsFinal())
+        {
+            // The segment before the open part is on its way into the items: keep showing what is shown.
+            return true;
+        }
+
+        TextRows.SetOpen(open);
+        return false;
+    }
+
     /// <summary>Called on the block's threads: posts one catch-up job unless one is already waiting.</summary>
     private void Wake()
     {
@@ -246,8 +438,11 @@ public sealed class BlockViewModel : INotifyPropertyChanged
 
         DrainPlan();
 
+        bool enteredNeedsInput = false;
         if (state != State)
         {
+            enteredNeedsInput = state == BlockState.NeedsInput;
+            Volatile.Write(ref _runDirty, 1);
             State = state;
             Changed(nameof(State));
             Changed(nameof(IsActive));
@@ -278,6 +473,60 @@ public sealed class BlockViewModel : INotifyPropertyChanged
         {
             DurationText = duration;
             Changed(nameof(DurationText));
+        }
+
+        if (Interlocked.Exchange(ref _runDirty, 0) == 1)
+        {
+            DrainRun(enteredNeedsInput);
+        }
+
+        // Without the Console's frame-batched drain (a view model on its own), the text drains here.
+        if (_pump is null && DrainText() && !state.IsFinal())
+        {
+            Wake();
+        }
+    }
+
+    /// <summary>What Stop would do, the hints and the input line, read only when the block said they changed.</summary>
+    private void DrainRun(bool enteredNeedsInput)
+    {
+        StopAction next = Block.NextStopAction;
+        BlockHint hint = Block.Hint;
+        bool hasInput = Block.InputLine.IsOpen;
+        bool suggestMask = Block.InputLine.SuggestMask;
+        bool maskBefore = MaskInput;
+        if (next != NextStopAction)
+        {
+            NextStopAction = next;
+            Changed(nameof(NextStopAction));
+            Changed(nameof(CanStop));
+            Changed(nameof(StopLabel));
+            Changed(nameof(StopAutomationName));
+        }
+
+        Set(hint == BlockHint.WaitingForInput, IsWaitingForInput, v => IsWaitingForInput = v, nameof(IsWaitingForInput));
+        Set(hint == BlockHint.Quiet, IsQuiet, v => IsQuiet = v, nameof(IsQuiet));
+        Set(hasInput, HasInput, v => HasInput = v, nameof(HasInput));
+        Set(suggestMask, SuggestMask, v => SuggestMask = v, nameof(SuggestMask));
+        if (maskBefore != MaskInput)
+        {
+            Changed(nameof(MaskInput));
+        }
+
+        if (enteredNeedsInput)
+        {
+            NeedsInputEntered?.Invoke(this, EventArgs.Empty);
+        }
+
+        RunStateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void Set(bool value, bool current, Action<bool> set, string property)
+    {
+        if (value != current)
+        {
+            set(value);
+            Changed(property);
         }
     }
 
@@ -322,6 +571,12 @@ public sealed class BlockViewModel : INotifyPropertyChanged
             TreeIndex? tree = _rowsView as TreeIndex;
             foreach (object item in Block.Items.Slice(_scanned, total - _scanned))
             {
+                // Program text shows in the text view (DrainText), never as rows.
+                if (item is TextOutput)
+                {
+                    continue;
+                }
+
                 if (_rowType is null && item is not (MessageItem or ErrorItem))
                 {
                     _rowType = item.GetType();

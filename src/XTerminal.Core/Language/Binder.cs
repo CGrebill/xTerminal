@@ -373,7 +373,7 @@ internal sealed class Binder(VocabularySnapshot vocabulary, HereSnapshot here, I
         }
 
         string tail = last > 0 ? line.Text[first.End..tokens[last].End] : string.Empty;
-        List<string> arguments = Argv.Split(tail);
+        List<string> arguments = Argv.Split(tail, Variable);
         if (arguments.Count > 0)
         {
             binding.Values[rawTail] = arguments;

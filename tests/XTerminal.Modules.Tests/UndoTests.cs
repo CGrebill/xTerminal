@@ -103,6 +103,21 @@ public sealed class UndoTests : IDisposable
         Assert.Equal("undo.not-undoable", Error(block).Code);
     }
 
+    [Theory]
+    [InlineData("Undo #1-#2")]
+    [InlineData("Undo Logs#1")]
+    public async Task Undo_of_a_range_or_another_console_fails_plainly(string line)
+    {
+        ISession session = await SessionAsync();
+        await RunAsync(session, "Create folder one");
+        await RunAsync(session, "Create folder two");
+
+        IBlock block = await RunAsync(session, line);
+
+        Assert.Equal(BlockState.Failed, block.State);
+        Assert.Equal("undo.not-undoable", Error(block).Code);
+    }
+
     [Fact]
     public async Task Undo_of_an_undone_block_fails()
     {

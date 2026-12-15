@@ -161,7 +161,7 @@ public sealed class PipelineTests : IDisposable
     [Fact]
     public async Task ConfirmAsync_in_a_live_view_says_no_without_a_prompt_and_preview_never_asks()
     {
-        var block = new Block(1, new BlockText("Ask", null, "Ask"), await BindAsync("Ask"), Invoker.LiveView);
+        var block = new Block(1, new BlockLine("Ask", null, "Ask"), await BindAsync("Ask"), Invoker.LiveView);
         var live = new BlockInteraction(block, new InvocationInfo(Invoker.LiveView, Provenance.BuiltIn, 1, RunMode.Run));
         var preview = new BlockInteraction(block, new InvocationInfo(Invoker.User, Provenance.BuiltIn, 1, RunMode.Preview));
         bool prompted = false;

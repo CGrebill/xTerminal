@@ -211,6 +211,40 @@ public sealed class DependencyRuleTests
         Assert.Equal(["XTerminal.App"], SrcProjectsReferencing("XTerminal.UI"));
     }
 
+    [Fact]
+    public void Helpers_project_references_nothing()
+    {
+        // §2.2 code X: the helper exe loads nothing from the app; it is the one other place with P/Invoke (build plan 7.4).
+        XDocument project = HelpersProject();
+
+        Assert.Empty(project.Descendants("ProjectReference"));
+        Assert.Empty(project.Descendants("PackageReference"));
+    }
+
+    [Fact]
+    public void No_src_project_references_the_helpers()
+    {
+        Assert.Empty(SrcProjectsReferencing("XTerminal.Helpers"));
+    }
+
+    [Fact]
+    public void Helpers_are_published_native_aot()
+    {
+        // Only the helper exes are NativeAOT (§2.3).
+        XDocument project = HelpersProject();
+
+        Assert.Equal("true", project.Descendants("PublishAot").Select(e => e.Value.Trim()).SingleOrDefault(), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal("xterminal-bridge", project.Descendants("AssemblyName").Select(e => e.Value.Trim()).SingleOrDefault());
+        string[] others = Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src"), "*.csproj", SearchOption.AllDirectories)
+            .Where(file => !file.EndsWith("XTerminal.Helpers.csproj", StringComparison.Ordinal)
+                && XDocument.Load(file).Descendants("PublishAot").Any(e => e.Value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+        Assert.Empty(others);
+    }
+
+    private static XDocument HelpersProject() =>
+        XDocument.Load(Path.Combine(RepositoryRoot(), "src", "XTerminal.Helpers", "XTerminal.Helpers.csproj"));
+
     private static string[] SrcProjectsReferencing(string project)
     {
         string src = Path.Combine(RepositoryRoot(), "src");

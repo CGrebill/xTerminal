@@ -79,6 +79,12 @@ public enum PlannedChangeKind
 
     /// <summary>Something is moved or renamed.</summary>
     Move,
+
+    /// <summary>A program is started: the Invocation preview (§3.5). The target is the program's path.</summary>
+    Run,
+
+    /// <summary>A block is stopped.</summary>
+    Stop,
 }
 
 /// <summary>One change a command would make, as Preview shows it (architecture §3.5, D-050). The plan's digest is
@@ -142,4 +148,33 @@ public class CommandException : Exception
 
     /// <summary>Whole lines to offer as actions, in default words, or null.</summary>
     public IReadOnlyList<string>? Suggestions { get; }
+}
+
+/// <summary>One line of a program's output (architecture §3.10, §6.2).</summary>
+/// <param name="Text">The line, without its end and with escape sequences removed.</param>
+/// <param name="Stream">Where it came from.</param>
+public sealed record TextLine(string Text, OutputStream Stream);
+
+/// <summary>A clickable span in a <see cref="TextOutput"/>: a path, a location or a URL (D-026). Empty until the
+/// detectors arrive (M2).</summary>
+/// <param name="Line">The line's index in its segment.</param>
+/// <param name="Start">Where the span starts in the line.</param>
+/// <param name="Length">How many characters it covers.</param>
+/// <param name="Target">What it opens.</param>
+public sealed record LinkSpan(int Line, int Start, int Length, string Target);
+
+/// <summary>A segment of a program's output (architecture §3.10, §6.2): about 500 lines of both streams, in arrival
+/// order (D-083 item 8). A block shows one item per segment. Preview API (D-032, AQ-34).</summary>
+/// <param name="Lines">The lines.</param>
+/// <param name="FirstLine">The index of the first line in the block's output, counted from 0.</param>
+public sealed record TextOutput(IReadOnlyList<TextLine> Lines, int FirstLine) : IResultItem
+{
+    /// <summary>The clickable spans; empty until the D-026 detectors (M2).</summary>
+    public IReadOnlyList<LinkSpan> Links { get; init; } = [];
+
+    /// <inheritdoc/>
+    public string Key => "text:" + FirstLine.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <inheritdoc/>
+    public string ToText() => string.Join("\n", Lines.Select(line => line.Stream == OutputStream.Input ? "‹" + line.Text + "›" : line.Text));
 }

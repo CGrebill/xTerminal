@@ -212,7 +212,7 @@ internal static class KeystrokeLatency
 
     /// <summary>Asks for a composition batch and drives the headless render timer until that batch is rendered: the
     /// layout pass, the commit and the Skia frame.</summary>
-    private static void RenderFrame(Compositor compositor)
+    internal static void RenderFrame(Compositor compositor)
     {
         Task rendered = compositor.RequestCompositionBatchCommitAsync().Rendered;
         long deadline = Stopwatch.GetTimestamp() + (long)(FrameTimeout.TotalSeconds * Stopwatch.Frequency);

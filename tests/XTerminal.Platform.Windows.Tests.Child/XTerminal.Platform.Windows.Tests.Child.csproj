@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The small console program the Windows process tests start (build plan 7.7; a port of spikes/WinProcess/Child):
+       it prints, prompts, reads, obeys or ignores Ctrl+C and starts grandchildren. Not a test project; never shipped. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <OutputType>Exe</OutputType>
+    <!-- One LibraryImport: IsProcessInJob, for the tree mode's first line. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <RootNamespace>XTerminal.Platform.Windows.Tests.Child</RootNamespace>
+  </PropertyGroup>
+</Project>

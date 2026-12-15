@@ -85,4 +85,15 @@ public interface IEffects
     /// <param name="action">The step.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
     ValueTask RecordUndoAsync(IUndoAction action, CancellationToken cancellationToken);
+
+    /// <summary>Runs a program that may change things (§3.5, §7.2). Run mode: starts it captured, attaches it to the
+    /// block (its live text, input line and Stop) and waits until it has exited and its output is drained. Preview mode:
+    /// resolves it, writes a <see cref="PlannedChange"/> of kind <see cref="PlannedChangeKind.Run"/> (the Invocation
+    /// preview) and returns <see cref="ProcessOutcome.Previewed"/>.</summary>
+    /// <param name="spec">What to run.</param>
+    /// <param name="observer">A tap on the output, or null.</param>
+    /// <param name="cancellationToken">Cancelling it is one press of Stop, never an immediate kill.</param>
+    /// <returns>How the run ended.</returns>
+    /// <exception cref="CommandException">The program can't be found or started.</exception>
+    ValueTask<ProcessExit> RunChangingAsync(ProcessSpec spec, IProcessObserver? observer, CancellationToken cancellationToken);
 }

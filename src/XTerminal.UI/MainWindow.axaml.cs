@@ -14,6 +14,14 @@ public sealed partial class MainWindow : Window
         Console = console;
         Content = console;
         Opened += (_, _) => console.FocusInput();
+        // Closing with running blocks asks first (§5.5); the system shutting down doesn't wait for an answer.
+        Closing += (_, e) =>
+        {
+            if (e.CloseReason != WindowCloseReason.OSShutdown && console.AskBeforeQuit(this))
+            {
+                e.Cancel = true;
+            }
+        };
     }
 
     /// <summary>The Console the window shows.</summary>

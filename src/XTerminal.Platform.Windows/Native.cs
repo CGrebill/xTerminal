@@ -56,6 +56,54 @@ internal unsafe struct RmProcessInfo
     public int Restartable;
 }
 
+/// <summary>STARTUPINFOW (x64: 104 bytes; the spike's layout, size checked on windows-latest).</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct StartupInfoW
+{
+    public uint Cb;
+    public IntPtr Reserved;
+    public IntPtr Desktop;
+    public IntPtr Title;
+    public uint X;
+    public uint Y;
+    public uint XSize;
+    public uint YSize;
+    public uint XCountChars;
+    public uint YCountChars;
+    public uint FillAttribute;
+    public uint Flags;
+    public ushort ShowWindow;
+    public ushort Reserved2Size;
+    public IntPtr Reserved2;
+    public IntPtr StdInput;
+    public IntPtr StdOutput;
+    public IntPtr StdError;
+}
+
+/// <summary>PROCESS_INFORMATION (x64: 24 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct ProcessInformation
+{
+    public IntPtr Process;
+    public IntPtr Thread;
+    public uint ProcessId;
+    public uint ThreadId;
+}
+
+/// <summary>JOBOBJECT_BASIC_ACCOUNTING_INFORMATION (x64: 48 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct JobBasicAccountingInformation
+{
+    public long TotalUserTime;
+    public long TotalKernelTime;
+    public long ThisPeriodTotalUserTime;
+    public long ThisPeriodTotalKernelTime;
+    public uint TotalPageFaultCount;
+    public uint TotalProcesses;
+    public uint ActiveProcesses;
+    public uint TotalTerminatedProcesses;
+}
+
 internal static unsafe partial class Native
 {
     internal const uint DriveRemovable = 2;
@@ -78,6 +126,15 @@ internal static unsafe partial class Native
 
     /// <summary>CCH_RM_SESSION_KEY + 1.</summary>
     internal const int RmSessionKeyLength = 33;
+
+    // Processes and jobs (build plan 7.4; from spikes/WinProcess).
+    internal const uint DetachedProcess = 0x00000008;
+    internal const uint CreateNoWindow = 0x08000000;
+    internal const int JobObjectBasicAccountingInformation = 1;
+    internal const int JobObjectBasicProcessIdList = 3;
+    internal const uint ProcessQueryLimitedInformation = 0x1000;
+    internal const uint WaitObject0 = 0;
+    internal const uint StillActive = 259;
 
     [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     internal static partial uint GetDriveTypeW(string rootPathName);
@@ -118,4 +175,51 @@ internal static unsafe partial class Native
 
     [LibraryImport("kernel32.dll")]
     internal static partial uint GetACP();
+
+    [LibraryImport("kernel32.dll")]
+    internal static partial uint GetOEMCP();
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    internal static partial IntPtr CreateJobObjectW(IntPtr jobAttributes, IntPtr name);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool QueryInformationJobObject(IntPtr job, int infoClass, void* info, uint length, out uint returnLength);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool TerminateJobObject(IntPtr job, uint exitCode);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool IsProcessInJob(IntPtr process, IntPtr job, [MarshalAs(UnmanagedType.Bool)] out bool result);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool CloseHandle(IntPtr handle);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    internal static partial IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool TerminateProcess(IntPtr process, uint exitCode);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    internal static partial uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GetExitCodeProcess(IntPtr process, out uint exitCode);
+
+    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool CreateProcessW(
+        string? applicationName, char* commandLine, IntPtr processAttributes, IntPtr threadAttributes,
+        [MarshalAs(UnmanagedType.Bool)] bool inheritHandles, uint creationFlags, IntPtr environment, string? currentDirectory,
+        ref StartupInfoW startupInfo, out ProcessInformation processInformation);
 }

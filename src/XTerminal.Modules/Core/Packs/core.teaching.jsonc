@@ -1,10 +1,12 @@
-// Shell spellings for Navigate (architecture §4.5 shell rows). Unmatched trailing tokens are appended to the
-// expansion, so `cd src` is `Navigate src` and `cd Program Files` binds one folder. The full shell pack (AQ-80)
-// arrives with the input editor.
-{ "pack": "core.teaching", "title": "Shell spellings for Navigate", "arrow": "always",
+// Shell spellings for Navigate and Find program (architecture §4.5 shell rows). Unmatched trailing tokens are
+// appended to the expansion, so `cd src` is `Navigate src` and `cd Program Files` binds one folder. The full shell
+// pack (AQ-80) arrives with the input editor.
+{ "pack": "core.teaching", "title": "Shell spellings for Navigate and Find program", "arrow": "always",
   "spellings": [
     { "match": "cd ..", "id": "core.navigate", "args": { "Up": true } },
     { "match": "cd -",  "id": "core.navigate", "args": { "Back": true } },
     { "match": "cd ~",  "id": "core.navigate", "args": { "Home": true } },
-    { "match": "cd",    "id": "core.navigate" }
+    { "match": "cd",    "id": "core.navigate" },
+    { "match": "which|where {Program}",       "id": "core.find-program" },
+    { "match": "Get-Command|gcm {Program}",   "id": "core.find-program" }
   ] }

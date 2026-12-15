@@ -2,6 +2,7 @@ using System.Reflection;
 using XTerminal.Core.Content;
 using XTerminal.Core.Data;
 using XTerminal.Core.Language;
+using XTerminal.Core.Processes;
 using XTerminal.Extensibility;
 
 namespace XTerminal.Core.Engine;
@@ -13,7 +14,7 @@ public sealed class CommandHost : IDisposable
 {
     internal CommandHost(CommandRegistry registry, IVocabulary vocabulary, FileServices files, string home,
         IReadOnlyDictionary<string, string> environment, ISafetyPolicy policy, ISafetyClassifier classifier, DataFolder? data,
-        HostContent content)
+        HostContent content, HostProcesses processes)
     {
         Registry = registry;
         Vocabulary = vocabulary;
@@ -26,8 +27,17 @@ public sealed class CommandHost : IDisposable
         Shell = content.Shell;
         KnownFolders = content.KnownFolders;
         Journal = new UndoJournal(data is null ? null : new JournalStore(data), files);
-        CommandRunner = new CommandRunner(policy, classifier, files.Queries, Journal, home, content.Text, content.Shell);
+        Processes = new ProcessHost(processes.Launcher, processes.Settings, processes.Time, files.Queries, environment,
+            new BuiltInProgramProfiles(), data);
+        CommandRunner = new CommandRunner(policy, classifier, files.Queries, Journal, home, content.Text, content.Shell, Processes);
+        Ready = AfterJournalAsync();
     }
+
+    /// <summary>Completes when the journal is open and the programs on PATH are listed. Sessions don't wait for it.</summary>
+    internal Task Ready { get; }
+
+    /// <summary>The process services: the launcher, the program cache and resolver, the block cache (build plan 7.3).</summary>
+    internal ProcessHost Processes { get; }
 
     /// <summary>The commands.</summary>
     public CommandRegistry Registry { get; }
@@ -89,8 +99,30 @@ public sealed class CommandHost : IDisposable
         return new Session(this, name, WindowsPath.Full(here, "."));
     }
 
-    /// <summary>Closes the journal file.</summary>
-    public void Dispose() => Journal.Dispose();
+    /// <summary>Closes the journal file and deletes this run's block cache folder.</summary>
+    public void Dispose()
+    {
+        Journal.Dispose();
+        Processes.DeleteRunFolder();
+    }
+
+    /// <summary>Once the journal is open, its holder clears block cache folders a crashed run left (build plan 7.3).</summary>
+    private async Task AfterJournalAsync()
+    {
+        try
+        {
+            await Journal.Ready.ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return;
+        }
+
+        if (Journal.OwnsFile)
+        {
+            await Task.Run(Processes.DeleteCrashedRuns).ConfigureAwait(false);
+        }
+    }
 }
 
 /// <summary>Builds a <see cref="CommandHost"/> (architecture §2.4).</summary>
@@ -110,6 +142,9 @@ public sealed class CommandHostBuilder
     private IShellOpen? _shell;
     private IKnownFolders? _knownFolders;
     private string? _userLayer;
+    private IProcessLauncher? _launcher;
+    private TimeProvider _time = TimeProvider.System;
+    private ProcessSettings _processSettings = ProcessSettings.Default;
 
     internal CommandHostBuilder()
     {
@@ -214,6 +249,31 @@ public sealed class CommandHostBuilder
         return this;
     }
 
+    /// <summary>Starts programs for <c>Run</c> and <see cref="CommandContext.Processes"/> (build plan 7.3). Default: none, so
+    /// running a program fails with <c>core.processes-unavailable</c>; the App passes the Windows one.</summary>
+    /// <param name="launcher">The launcher.</param>
+    public CommandHostBuilder UseProcessLauncher(IProcessLauncher launcher)
+    {
+        _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
+        return this;
+    }
+
+    /// <summary>The clock for process timers: the hints, the drain, the force-stop deadline. Default: the system clock.</summary>
+    /// <param name="time">The clock.</param>
+    public CommandHostBuilder UseTimeProvider(TimeProvider time)
+    {
+        _time = time ?? throw new ArgumentNullException(nameof(time));
+        return this;
+    }
+
+    /// <summary>The process timings and limits. Default: <see cref="ProcessSettings.Default"/>.</summary>
+    /// <param name="settings">The settings.</param>
+    public CommandHostBuilder UseProcessSettings(ProcessSettings settings)
+    {
+        _processSettings = settings ?? throw new ArgumentNullException(nameof(settings));
+        return this;
+    }
+
     /// <summary>The user's Vocabulary layer (§4.5), as the text of <c>data\vocabulary.json</c>. For tests until the
     /// Vocabulary commands arrive.</summary>
     /// <param name="userLayer">The layer's JSON.</param>
@@ -288,7 +348,8 @@ public sealed class CommandHostBuilder
 
         var content = new HostContent(itemTypes, _text ?? new TextFileCodec(), _shell ?? new NoShellOpen(), known.AsReadOnly());
         return new CommandHost(registry, vocabulary, files, fullHome, environment.AsReadOnly(), _policy,
-            _classifier ?? new SafetyClassifier(queries, recycleBin), _data, content);
+            _classifier ?? new SafetyClassifier(queries, recycleBin), _data, content,
+            new HostProcesses(_launcher ?? new NoProcessLauncher(), _processSettings, _time));
     }
 
     private sealed class ModuleBuilder(IModule module) : IModuleBuilder
@@ -339,3 +400,6 @@ public sealed class CommandHostBuilder
 
 /// <summary>What the host gives commands besides files: item types, the codec, the shell and the known folders.</summary>
 internal sealed record HostContent(ItemTypeRegistry ItemTypes, ITextFileCodec Text, IShellOpen Shell, IReadOnlyDictionary<string, string> KnownFolders);
+
+/// <summary>What the host runs programs with.</summary>
+internal sealed record HostProcesses(IProcessLauncher Launcher, ProcessSettings Settings, TimeProvider Time);

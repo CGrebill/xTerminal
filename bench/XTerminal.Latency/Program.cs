@@ -9,7 +9,8 @@ namespace XTerminal.Latency;
 /// <param name="Environment">Where the run happened.</param>
 /// <param name="Startup">The startup result, or null when skipped.</param>
 /// <param name="Keystroke">The keystroke result, or null when skipped.</param>
-internal sealed record LatencyResult(RunEnvironment Environment, StartupResult? Startup, KeystrokeResult? Keystroke);
+/// <param name="Flood">The flood result, or null unless <c>--flood</c> was given.</param>
+internal sealed record LatencyResult(RunEnvironment Environment, StartupResult? Startup, KeystrokeResult? Keystroke, FloodResult? Flood);
 
 /// <summary>Measures startup and keystroke latency of the Console window and writes
 /// <c>latency.&lt;label&gt;.md</c> and <c>.json</c> to the results folder.</summary>
@@ -25,6 +26,10 @@ internal static class Program
           --rounds <n>        times every line is typed after a warm-up round; default: 20
           --skip-startup      don't measure startup
           --skip-keystroke    don't measure keystroke latency
+          --flood             also measure keystrokes while a program floods its block (headless; build plan 7.6)
+          --flood-seconds <n> how long the program floods; default: 1
+          --flood-rate <n>    MB per second it tries to write; default: 50. Seconds x rate stays under 60 MB, below the
+                              block's 64 MB text cap
         Exits with 1 when a part that was asked for couldn't be measured.
         """;
 
@@ -34,7 +39,8 @@ internal static class Program
         string? results = null;
         string? app = null;
         int runs = 10, warmup = 1, rounds = 20;
-        bool startup = true, keystroke = true;
+        bool startup = true, keystroke = true, flood = false;
+        double floodSeconds = 1, floodRate = 50;
         try
         {
             for (int i = 0; i < args.Length; i++)
@@ -52,6 +58,9 @@ internal static class Program
                     case "--rounds": rounds = Count(1); break;
                     case "--skip-startup": startup = false; break;
                     case "--skip-keystroke": keystroke = false; break;
+                    case "--flood": flood = true; break;
+                    case "--flood-seconds": floodSeconds = Count(1); break;
+                    case "--flood-rate": floodRate = Count(1); break;
                     case "--help" or "-h" or "-?":
                         Console.WriteLine(Usage);
                         return 0;
@@ -63,6 +72,12 @@ internal static class Program
         {
             Console.Error.WriteLine(e.Message);
             Console.Error.WriteLine(Usage);
+            return 2;
+        }
+
+        if (floodSeconds * floodRate >= 60)
+        {
+            Console.Error.WriteLine("--flood-seconds x --flood-rate must stay under 60 MB, below the block's 64 MB text cap.");
             return 2;
         }
 
@@ -88,11 +103,19 @@ internal static class Program
             Console.WriteLine(keystrokeResult.Measured ? "  done." : $"  not measured: {keystrokeResult.Reason}");
         }
 
-        var result = new LatencyResult(RunEnvironment.Current(label, typeof(CommandLanguage).Assembly), startupResult, keystrokeResult);
+        FloodResult? floodResult = null;
+        if (flood)
+        {
+            Console.WriteLine($"Keystrokes while a program floods its block at {floodRate} MB/s (headless):");
+            floodResult = await FloodLatency.MeasureAsync(floodSeconds, floodRate);
+            Console.WriteLine(floodResult.Measured ? "  done." : $"  not measured: {floodResult.Reason}");
+        }
+
+        var result = new LatencyResult(RunEnvironment.Current(label, typeof(CommandLanguage).Assembly), startupResult, keystrokeResult, floodResult);
         string folder = BenchResults.ResultsFolder(results);
         (string json, string md) = BenchResults.Write(folder, "latency", label, result, Markdown(result));
         Console.WriteLine($"Wrote {BenchResults.Display(md)} and {BenchResults.Display(json)}.");
-        return startupResult is { Measured: false } || keystrokeResult is { Measured: false } ? 1 : 0;
+        return startupResult is { Measured: false } || keystrokeResult is { Measured: false } || floodResult is { Measured: false } ? 1 : 0;
     }
 
     private static string Markdown(LatencyResult result)
@@ -167,6 +190,40 @@ internal static class Program
                     "< 16 ms median, < 33 ms p99 (keystroke to painted input, photon) |");
                 Line();
                 foreach ((string name, string covers) in keystroke.Covers)
+                {
+                    Line($"- `{name}`: {covers}");
+                }
+            }
+        }
+
+        if (result.Flood is { } flood)
+        {
+            Line();
+            Line("## Keystrokes while a program floods (headless; build plan 7.6, triage miss 6)");
+            Line();
+            if (!flood.Measured || flood.KeystrokeMs is null)
+            {
+                Line($"Not measured: {flood.Reason}");
+            }
+            else
+            {
+                Line($"A fake program wrote {BenchResults.Number(flood.WrittenMb, "F1")} MB of build-log lines (colour escapes, `\\r` " +
+                    $"progress) in {BenchResults.Number(flood.Seconds, "F0")} s, aiming at {BenchResults.Number(flood.TargetMbPerSecond, "F0")} MB/s, " +
+                    $"into a real captured run shown by the real Console: {flood.Lines} lines. {flood.KeystrokeMs.Count} keystrokes were " +
+                    "typed into the Console input meanwhile.");
+                Line();
+                Line("| Metric | Value | Target |");
+                Line("| --- | --- | --- |");
+                Distribution keys = flood.KeystrokeMs;
+                Line($"| Keystroke to headless frame, median | {Ms(keys.Median)} | < 16 ms (Q9) |");
+                Line($"| Keystroke to headless frame, p99 | {Ms(keys.P99)} | |");
+                Line($"| Longest frame gap | {Ms(flood.LongestFrameGapMs)} | < 100 ms |");
+                Line($"| Pipe high-water mark | {BenchResults.Number(flood.PipeHighWaterKb, "F0")} KB | bounded (the program waits at 1024 KB) |");
+                Line($"| Console lag high-water mark | {flood.UiLagHighWaterLines} lines | bounded |");
+                Line($"| Drained | {BenchResults.Number(flood.DrainedMbPerSecond, "F1")} MB/s | |");
+                Line($"| Working set at the end, peak | {Mb(flood.WorkingSetMb)}, {Mb(flood.PeakWorkingSetMb)} | |");
+                Line();
+                foreach ((string name, string covers) in flood.Covers)
                 {
                     Line($"- `{name}`: {covers}");
                 }

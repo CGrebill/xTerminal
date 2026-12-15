@@ -23,7 +23,13 @@ public sealed class Undo : ICommand
         UndoEntryInfo? entry;
         if (Target is { } target)
         {
-            int number = int.Parse(target.Value.TrimStart('#'), NumberStyles.None, CultureInfo.InvariantCulture);
+            // A range (#1-#2) or another Console's block (Logs#1) binds, but Undo takes one block of this Console.
+            if (!target.Value.StartsWith('#') || !int.TryParse(target.Value.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out int number))
+            {
+                throw new CommandException($"Undo takes one block of this Console, not {target.Value}: `Undo #7`.", "undo.not-undoable",
+                    "`Show history Undoable` lists what can be undone.");
+            }
+
             entry = await journal.ForBlockAsync(number, cancellationToken).ConfigureAwait(false)
                 ?? throw new CommandException(string.Create(CultureInfo.InvariantCulture, $"#{number} changed nothing that can be undone."),
                     "undo.not-undoable", "`Show history Undoable` lists what can be undone.");

@@ -33,14 +33,18 @@ public sealed class RegistryValidationTests
     public void The_word_list_has_58_words() => Assert.Equal(58, ApprovedWords.Count);
 
     [Fact]
-    public void The_modules_register_the_slice_3_commands()
+    public void The_modules_register_the_slice_4_commands()
     {
         Assert.Equal(
             ["core.navigate", "core.undo", "core.show-history", "core.create-checkpoint", "core.undo-checkpoint",
+             "core.run-program", "core.find-program", "console.stop",
              "files.list", "files.copy", "files.move", "files.rename", "files.delete", "files.create-folder",
              "files.find", "files.find-text", "files.view", "files.open", "files.compare"],
             Host.Registry.Commands.Select(c => c.Id));
+        Assert.Equal(19, Host.Registry.Commands.Count);
         Assert.Equal(Provenance.Core, Host.Registry.Find("core.navigate")!.Provenance);
+        Assert.Equal(Provenance.Core, Host.Registry.Find("console.stop")!.Provenance);
+        Assert.Equal("console", Host.Registry.Find("console.stop")!.Module?.Id);
         Assert.Equal(Provenance.BuiltIn, Host.Registry.Find("files.list")!.Provenance);
         Assert.Equal("core", Host.Registry.Find("core.navigate")!.Module?.Id);
         Assert.Equal("files", Host.Registry.Find("files.list")!.Module?.Id);
@@ -130,23 +134,36 @@ public sealed class RegistryValidationTests
         CancellationToken token = TestContext.Current.CancellationToken;
         InMemoryFileSystem files = FixtureHost.Files();
         var recycleBin = new FakeRecycleBin(files);
-        using CommandHost host = FixtureHost.Build(files, recycleBin: recycleBin);
+        // A program that runs until it is stopped gives Stop All something to plan; the test stops it before the host goes.
+        FakeProcessLauncher launcher = FixtureHost.Launcher();
+        using CommandHost host = FixtureHost.Build(files, recycleBin: recycleBin, launcher: launcher);
         ISession session = await FixtureHost.SessionAsync(host, cancellationToken: token);
-        await FixtureHost.RunAsync(host, session, "Create checkpoint \"before cleanup\"", token);
-        Assert.Equal(BlockState.Succeeded, (await FixtureHost.RunAsync(host, session, "Create folder seeded", token)).State);
-        string before = files.Snapshot();
+        try
+        {
+            await FixtureHost.RunAsync(host, session, "Create checkpoint \"before cleanup\"", token);
+            Assert.Equal(BlockState.Succeeded, (await FixtureHost.RunAsync(host, session, "Create folder seeded", token)).State);
+            Assert.Equal(BlockState.Running, (await FixtureHost.StartRunningAsync(host, session, "Run dotnet watch", token)).State);
+            string before = files.Snapshot();
+            int launched = launcher.Processes.Count;
 
-        string line = command.Examples[0].Text;
-        Interpretation interpretation = await FixtureHost.InterpretAsync(host, session, line, token);
-        BindResult bound = host.Language.Bind(interpretation.Top!, session.CreateParseContext());
-        Assert.True(bound.Succeeded, line);
-        IBlock block = host.Runner.Start(bound.Command!, session, new InvocationInfo(Invoker.User, command.Provenance, 0, RunMode.Preview));
-        await FixtureHost.CompleteAsync(block, answer: null, token);
+            string line = command.Examples[0].Text;
+            Interpretation interpretation = await FixtureHost.InterpretAsync(host, session, line, token);
+            BindResult bound = host.Language.Bind(interpretation.Top!, session.CreateParseContext());
+            Assert.True(bound.Succeeded, line);
+            IBlock block = host.Runner.Start(bound.Command!, session, new InvocationInfo(Invoker.User, command.Provenance, 0, RunMode.Preview));
+            await FixtureHost.CompleteAsync(block, answer: null, token);
 
-        Assert.Equal(BlockState.Previewed, block.State);
-        Assert.Contains(block.Plan.Slice(0, int.MaxValue), item => item is PlannedChange);
-        Assert.Equal(before, files.Snapshot());
-        Assert.Equal(0, recycleBin.Count);
+            Assert.Equal(BlockState.Previewed, block.State);
+            Assert.Contains(block.Plan.Slice(0, int.MaxValue), item => item is PlannedChange);
+            Assert.Equal(before, files.Snapshot());
+            Assert.Equal(0, recycleBin.Count);
+            Assert.Equal(launched, launcher.Processes.Count);
+            Assert.All(launcher.Processes, p => Assert.Equal(0, p.Interrupts));
+        }
+        finally
+        {
+            await session.StopAllAsync(token);
+        }
     }
 
     [Theory]
@@ -203,6 +220,7 @@ public sealed class RegistryValidationTests
     {
         _ when command.CommandType.Namespace!.EndsWith(".Core", StringComparison.Ordinal) => "core",
         _ when command.CommandType.Namespace!.EndsWith(".Files", StringComparison.Ordinal) => "files",
+        _ when command.CommandType.Namespace!.EndsWith(".Console", StringComparison.Ordinal) => "console",
         _ => "?",
     };
 

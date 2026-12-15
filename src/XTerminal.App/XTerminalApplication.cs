@@ -7,6 +7,7 @@ using XTerminal.Core.Content;
 using XTerminal.Core.Data;
 using XTerminal.Core.Engine;
 using XTerminal.Extensibility;
+using XTerminal.Modules.Console;
 using XTerminal.Modules.Core;
 using XTerminal.Modules.Files;
 using XTerminal.Platform.Windows;
@@ -39,7 +40,9 @@ internal sealed class XTerminalApplication(bool startupProbe, string dataFolder)
                 .UseHome(home)
                 .UseEnvironment(ProcessEnvironment())
                 .AddModule(new CoreModule(), Provenance.Core)
+                .AddModule(new ConsoleModule(), Provenance.Core)
                 .AddModule(new FilesModule());
+            WindowsProcessLauncher? launcher = null;
             if (OperatingSystem.IsWindows())
             {
                 // The real Recycle Bin, the Windows explanations, the shell's default apps, the known folders and the
@@ -51,6 +54,11 @@ internal sealed class XTerminalApplication(bool startupProbe, string dataFolder)
                     .UseShellOpen(new WindowsShellOpen())
                     .UseKnownFolders(new WindowsKnownFolders())
                     .UseTextCodec(new TextFileCodec(WindowsCodePages.Ansi));
+
+                // Programs run captured, each in a job of its own (build plan 7.4). Elsewhere there is no launcher, so
+                // Run says running programs isn't available.
+                launcher = new WindowsProcessLauncher();
+                builder.UseProcessLauncher(launcher);
             }
 
             CommandHost host = builder.Build();
@@ -74,6 +82,14 @@ internal sealed class XTerminalApplication(bool startupProbe, string dataFolder)
                     }
                 },
                 CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
+            // Without the bridge, Stop still works through the job, but can't send Ctrl+C first (build plan 7.4).
+            if (launcher is { Bridge.IsAvailable: false })
+            {
+                console.AddStartupNotice(NoticeBlock.Startup(
+                    "Stop",
+                    "xterminal-bridge.exe is missing, so Stop ends programs at once instead of sending Ctrl+C"));
+            }
             if (startupProbe)
             {
                 StartupProbe.Attach(window, desktop);
