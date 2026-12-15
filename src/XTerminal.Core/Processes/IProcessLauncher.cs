@@ -117,13 +117,14 @@ public sealed class ProcessLaunchException : Exception
     public int Win32Error { get; }
 
     /// <summary>The error code a block shows (build plan 7.4): <c>core.program-not-found</c> for 2 and 3,
-    /// <c>core.access-denied</c> for 5, <c>core.not-a-program</c> for 193, <c>core.needs-elevation</c> for 740, else
+    /// <c>core.access-denied</c> for 5, <c>core.not-a-program</c> for the bad-image errors (11, 191, 193, 216),
+    /// <c>core.needs-elevation</c> for 740, else
     /// <c>core.launch-failed</c>.</summary>
     public string Code => Win32Error switch
     {
         2 or 3 => "core.program-not-found",
         5 => "core.access-denied",
-        193 => "core.not-a-program",
+        11 or 191 or 193 or 216 => "core.not-a-program",
         740 => "core.needs-elevation",
         _ => "core.launch-failed",
     };

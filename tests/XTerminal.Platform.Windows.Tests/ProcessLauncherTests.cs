@@ -83,7 +83,7 @@ public sealed class ProcessLauncherTests
             string fake = Path.Combine(folder, "notes.exe");
             File.WriteAllText(fake, "not a program");
             ProcessLaunchException notProgram = Assert.Throws<ProcessLaunchException>(() => LaunchFile(null, fake, []));
-            Assert.Equal("core.not-a-program", notProgram.Code);
+            Assert.True(notProgram.Code == "core.not-a-program", $"Windows error {notProgram.Win32Error}: {notProgram.Message}");
         }
         finally
         {

@@ -130,6 +130,9 @@ public sealed class ProcessHostTests : IDisposable
     [InlineData(2, "core.program-not-found")]
     [InlineData(5, "core.access-denied")]
     [InlineData(193, "core.not-a-program")]
+    [InlineData(11, "core.not-a-program")]
+    [InlineData(191, "core.not-a-program")]
+    [InlineData(216, "core.not-a-program")]
     [InlineData(740, "core.needs-elevation")]
     [InlineData(1450, "core.launch-failed")]
     public async Task A_launch_exception_becomes_its_error_code(int win32Error, string code)
