@@ -516,3 +516,523 @@ None of these is settled here. "Provisional" means S1 needs a working default th
 | Q18 | Module registration granularity. §9.2's `IModuleBuilder.AddCommands(Assembly)` scans a whole assembly, while §2.1 and §2.2 put several namespace-level modules, each with its own `IModule`, in one assembly (`XTerminal.Modules`). | §2.1, §2.2, §9.2 | S1 (provisional: an explicit-types overload) |
 | Q19 | How a stored form's values are parsed back. §3.3 says `Format` must round-trip through `Parse`, but `Parse` takes a `ValueToken(Text, Quoted)`, and a form keeps only the text. `SearchText` accepts only quoted tokens; `PathPattern`, `Number`, `BlockRef` and `EnvAssignment` accept only unquoted ones. Which `Quoted` flag applies when history recall, keybindings, `Run #n` or the journal rebuild values (§4.10)? | §3.3 Culture and `Format`, §4.10 | S8 (and S2's journal descriptions) |
 
+## 5. Slice 2 in detail: file changes, preview and undo
+
+**Goal.** The owner's second daily task works: copy, move, rename and delete files and folders, see what a change would do first, and undo it, also after a restart. Every write goes through `ctx.Effects`, so `Preview` is exact and undo is journaled. Destructive runs stop at an inline confirmation that shows the plan. A minimal chooser makes collisions and ties pickable.
+
+**Implements.**
+- §1.4 M3 (policy Confirm for the user), M5 (effects service, Run and Preview modes), M8 (`ConfirmAsync` only).
+- §2.2 and §2.5: `XTerminal.Platform.Windows` with `IRecycleBin` and `IFileErrorExplainer`.
+- §3.4 (the safety classifier), §3.5 (Exact and Described previews, the digest), §3.6 (journaled inverses, no silent permanent deletes, the `$I` check), §3.8 (user Destructive → inline confirm), §3.9 (`ctx.Progress`, `ctx.User.ConfirmAsync`, the file-error explainer, per-item errors).
+- §5.2 (AwaitingApproval, NeedsInput, Previewed), §5.4 (a persistent app-wide journal, `Undo`, `Undo #n`, `Show history Undoable`, AQ-83), §6.1 (inline prompt and its focus rules, minimal), §6.2 (Plan and Progress views, minimal), §10.2 (data folder, durability rules for the journal).
+- OP-07 (checkpoints) and OP-14 (`--data` only).
+- Decisions: D-012, D-050, D-061, D-070, D-072, D-073 (words), D-083 item 11, D-089. Rule 4 of AGENTS.md.
+
+**Defaults.** Where the docs leave a choice open, S2 takes the simplest option that fits the architecture. Each is Provisional (technical default) and listed in 5.11; the body states them without repeating the mark. Points that touch Accepted text are owner questions (5.10).
+
+**Two parts.** S2 is built by two agents in order. **S2a** is headless: Extensibility, Core, Modules, a `FakeRecycleBin` and an in-memory file system, and their tests. It passes every gate alone, on Linux, with no Windows project. **S2b** adds `XTerminal.Platform.Windows` and its tests, the UI (prompt, plan, progress, the minimal chooser), App wiring with `--data`, and the TFM changes in App, Architecture.Tests, the bench and CI. Section 5.8 lists everything S2b takes from S2a. Between the two parts the desktop app has no way to answer a prompt; the orchestrator merges both before any release.
+
+**Verified first (2026-12-15): a `net11.0-windows` test project builds on Linux and reports skipped.** This answers the "Verify first in S2" item of section 2. In a scratch copy of `master` at `e6ebe19`, with SDK 11.0.100 on linux-x64 and `CI=true`, I added `src/XTerminal.Platform.Windows` (`net11.0-windows`, `EnableWindowsTargeting`, one `LibraryImport` and one registry read) and `tests/XTerminal.Platform.Windows.Tests` (`net11.0-windows`, xUnit v3, two facts starting with `Assert.SkipUnless(OperatingSystem.IsWindows(), ...)`). App and Architecture.Tests moved to `net11.0-windows`, and App referenced Platform.Windows. Results:
+
+| Step (the `ci.yml` sequence) | Result |
+| --- | --- |
+| `dotnet restore xTerminal.slnx` | OK |
+| `dotnet build xTerminal.slnx --no-restore -c Release` | 0 warnings, 0 errors |
+| `dotnet test xTerminal.slnx --no-build -c Release` | exit 0. Platform.Windows.Tests: "Skipped! Failed 0, Passed 0, Skipped 2, Total 2". Architecture.Tests (now `net11.0-windows`, loading `xTerminal.dll`): 12 passed. Core 637 passed and 4 skipped, Modules 48, UI 31, unchanged. |
+| `dotnet format xTerminal.slnx --verify-no-changes --no-restore` | exit 0 |
+| `build/publish.sh` (win-x64, self-contained, ReadyToRun) | `xTerminal.exe` and `XTerminal.Platform.Windows.dll` published from Linux |
+
+- The fallback `<IsTestProject>false</IsTestProject>` is not needed.
+- `SupportedOSPlatformVersion` must not be set on a plain `net11.0-windows` project: it fails with NETSDK1135 ("cannot be higher than TargetPlatformVersion 7.0"). A versioned TFM (`net11.0-windows10.0.22000.0`) would allow it; S2 doesn't need one.
+- `LibraryImport` needs `AllowUnsafeBlocks` on the project, as the spike's project has.
+- Not verified here: the run on `windows-latest` (the tests must pass there, not skip), and the real port of the P/Invoke code.
+
+### 5.1 Projects and solution
+
+**S2a** changes no project list.
+- `tests/XTerminal.Core.Tests/Fakes/InMemoryFileQueries.cs` becomes `Fakes/InMemoryFileSystem.cs`: the same lexical Windows rules, now with file contents (`byte[]`), volumes by root, and `IFileOperations` (5.3). Update its three source links (Modules.Tests, UI.Tests, `bench/XTerminal.Latency`).
+- New `tests/XTerminal.Core.Tests/Fakes/FakeRecycleBin.cs` over `InMemoryFileSystem`, linked the same way into Modules.Tests, UI.Tests and the bench (D-089 item 5).
+- `CHANGELOG.md`: one entry for S2a.
+
+**S2b:**
+- **New `src/XTerminal.Platform.Windows/XTerminal.Platform.Windows.csproj`**: `net11.0-windows`, `EnableWindowsTargeting`, `AllowUnsafeBlocks`, no `SupportedOSPlatformVersion`. It references `XTerminal.Core` only (§2.3: Platform.Windows → Core). `InternalsVisibleTo XTerminal.Platform.Windows.Tests`. Add it to `xTerminal.slnx` under `/src/`.
+- **New `tests/XTerminal.Platform.Windows.Tests/`**: `net11.0-windows`, `EnableWindowsTargeting`, references Platform.Windows and Core. Every test starts with `Assert.SkipUnless(OperatingSystem.IsWindows(), "...")`. Add it to the slnx under `/tests/`.
+- **`src/XTerminal.App/XTerminal.App.csproj`**: `net11.0-windows` with `EnableWindowsTargeting`, and a `ProjectReference` to Platform.Windows.
+- **`tests/XTerminal.Architecture.Tests/`**: `net11.0-windows` with `EnableWindowsTargeting`, and a `ProjectReference` to Platform.Windows (the rules in 5.7).
+- **`bench/XTerminal.Latency/StartupLatency.cs:55`** hard-codes `bin/Release/net11.0`; it becomes `net11.0-windows`.
+- **CI.** `ci.yml`, `release.yml` and `bench.yml` name no TFM, and the publish scripts publish App by project path, so they need no change (checked above). The first S2b push must show Platform.Windows.Tests *passing* on `windows-latest`.
+- `CHANGELOG.md`: one entry for S2b.
+
+### 5.2 Public API: `XTerminal.Extensibility` (S2a)
+
+All preview (D-032, AQ-34), with XML docs (CS1591 is enforced here).
+
+```csharp
+// Effects.cs (fill in) — §3.5, §3.6. Paths are absolute Windows paths (D-089 item 2): commands hold resolved values.
+public enum DeleteMode { RecycleBin, Permanent }
+public enum DeleteOutcome { Recycled, DeletedPermanently }        // DeletedPermanently: can't be undone (D-083 item 11)
+public interface IEffects
+{
+    RunMode Mode { get; }
+    // Each method does the change and journals its inverse in Run mode. In Preview mode it changes nothing, writes a
+    // PlannedChange to ctx.Out and returns what would exist. A failure throws CommandException (code, hint) from the
+    // file-error explainer, so a command can write an ErrorItem per item and go on (§3.9).
+    ValueTask<FileEntry> CreateFolderAsync(string folder, CancellationToken ct);              // one folder; the parent exists
+    ValueTask<FileEntry> CopyFileAsync(string source, string destination, bool overwrite, CancellationToken ct); // destination: the new file's path
+    ValueTask<FileEntry> MoveAsync(string source, string destination, CancellationToken ct);  // file or folder; rename = same parent
+    ValueTask<DeleteOutcome> DeleteAsync(string target, DeleteMode mode, CancellationToken ct); // file or folder, as one item
+    ValueTask RecordUndoAsync(IUndoAction action, CancellationToken ct);                      // custom steps; ignored in Preview
+}
+
+// ParameterAttributes.cs (add) — §3.4 classifier input, declarative so plugins can use it too
+/// Marks a path parameter whose files and folders the command deletes to the Recycle Bin. The safety classifier raises
+/// the command to Destructive when one of them can't be recycled (§3.6).
+[AttributeUsage(AttributeTargets.Property)] public sealed class RecyclesAttribute : Attribute;
+
+// Results.cs (change) — the size enters the digest (§3.5)
+public sealed record PlannedChange(PlannedChangeKind Kind, string Target, string? Detail = null, long? Size = null) : IResultItem;
+
+// Progress.cs (new) — §3.9
+public interface IProgressReporter { IProgressLane Begin(string label, long? total = null); }  // one lane per call
+public interface IProgressLane : IDisposable { void Report(long done, string? detail = null); } // Dispose ends the lane
+
+// Interaction.cs (new) — §3.9, M8 minimal: confirm only; Ask, Choose and EditText are S7
+public sealed record ConfirmRequest(string Question, string ConfirmLabel, string CancelLabel = "Cancel",
+                                    Safety Safety = Safety.Modifies);  // Destructive: never a bare Enter (§6.1)
+public interface IUserInteraction
+{
+    // The block goes to NeedsInput until the user answers. False when the user says no: the block is then cancelled,
+    // so the command's next ct check ends it Cancelled. Throws InvalidOperationException in Preview mode.
+    ValueTask<bool> ConfirmAsync(ConfirmRequest request, CancellationToken ct);
+}
+
+// Undo.cs (new) — §5.4, OP-07. The hook the Core module needs (§2.3 rule 1): set only for Provenance.Core commands.
+public enum UndoEntryKind { Command, Checkpoint }
+public enum UndoEntryState { Running, Open, Undone }               // Running: its block hasn't finished (not sealed)
+public sealed record UndoEntryInfo(long Id, UndoEntryKind Kind, string ConsoleName, int BlockNumber, bool ThisRun,
+    string Text, DateTimeOffset Time, IReadOnlyList<string> Steps, UndoEntryState State, bool Interrupted) : IResultItem;
+    // Text: the command in the user's words, or the checkpoint's name. Key "undo:{Id}".
+public sealed record UndoStepCheck(long EntryId, string Description, bool CanUndo, string? Reason, PlannedChange Change);
+public sealed record UndoPlan(IReadOnlyList<UndoEntryInfo> Entries, IReadOnlyList<UndoStepCheck> Steps); // newest step first
+public sealed record UndoStepResult(UndoStepCheck Step, bool Done, string? Problem);
+public interface IUndoService                                       // bound to the calling block's Console
+{
+    ValueTask<IReadOnlyList<UndoEntryInfo>> ListAsync(CancellationToken ct);            // every Console and run, oldest first
+    ValueTask<UndoEntryInfo?> LatestAsync(CancellationToken ct);                        // this Console's newest Open command entry, any run
+    ValueTask<UndoEntryInfo?> ForBlockAsync(int blockNumber, CancellationToken ct);     // this Console, this run
+    ValueTask<UndoEntryInfo?> CheckpointAsync(string? name, CancellationToken ct);      // newest checkpoint with that name (any Console), or the newest
+    ValueTask<IReadOnlyList<UndoEntryInfo>> SinceAsync(UndoEntryInfo checkpoint, CancellationToken ct); // entries after it, newest first
+    ValueTask<UndoPlan> PlanAsync(IReadOnlyList<UndoEntryInfo> entries, CancellationToken ct);         // CanUndoAsync on every step
+    ValueTask<IReadOnlyList<UndoStepResult>> UndoAsync(UndoPlan plan, CancellationToken ct);           // Run mode only; marks the entries Undone
+    ValueTask<UndoEntryInfo> CreateCheckpointAsync(string name, CancellationToken ct);                  // Run mode only
+}
+
+// CommandContext.cs (add)
+public required IProgressReporter Progress { get; init; }
+public required IUserInteraction User { get; init; }
+public IUndoService? Undo { get; init; }                            // null unless the command's provenance is Core
+```
+
+- `IUndoAction` keeps S1's `UndoAsync(CancellationToken)`. §3.6's `UndoContext` arrives with persistent custom steps (5.3 Journal).
+- `IFileQueries` is unchanged. Commands read the disk only through it, so Preview reads real state (§3.5).
+
+### 5.3 Core: `XTerminal.Core` (S2a)
+
+**Language** (`Language/`):
+- **`Preview` binds.** `CommandBinding.Bind` stops refusing `Preview`. `BoundCommand` gains `bool Preview`; `Session.Start` runs it with `RunMode.Preview`.
+- **`CommandForm.FromJson(string)`**, the inverse of `ToJson`, for journal lines. Values are plain strings, lists and booleans; nothing is parsed back into value types, so Q19 doesn't block S2.
+- **The Undo target in the strip (AQ-83).** `HereSnapshot` gains `IUndoCache Undo { get; init; }` (default: empty), a synchronous view of the journal for this Console: `UndoTargetInfo? Latest` and `UndoTargetInfo? ForBlock(int n)`, with `record UndoTargetInfo(int BlockNumber, bool ThisRun, string Text, int Steps, bool IsNewestBlock)`. `CommandLanguage.UndoAction = "core.undo"` joins `FolderAction` and `FileAction`. For a `core.undo` reading the strip line adds the target and what it reverses (`▸ Undo · #12 Copy src ToHere (3 steps) · Modifies · Preview`). When the target isn't the Console's newest block, a second line says "#12 isn't the newest block: Enter asks first. Newer blocks stay as they are: #13, #14". With nothing to undo it says "Nothing to undo in this Console". Enter stays `Run`.
+- **A lexical note for deletes.** For a parameter marked `[Recycles]`, a UNC path or a path of 260 characters or more adds a strip line "May be permanent: \\server\share has no Recycle Bin". Enter stays `Run`; the runner decides (below). Golden `delete-unknown-existence-single-reading` keeps `Enter == Run`.
+- `Desktop` and `Downloads` stay `NotYetSupported` (5.9).
+
+**Runner pipeline** (`Engine/CommandRunner.cs`), replacing S1's:
+1. Create the block (Pending). The policy and everything after it now run on the block's task, so `Start` never waits.
+2. **Classify.** When the declared safety is `Modifies` and a `[Recycles]` parameter is bound, `ISafetyClassifier.ClassifyAsync` may raise the command to Destructive with reasons. `IBlock.EffectiveSafety` and `IBlock.SafetyReasons` show the result.
+3. **Policy** (`SafetyPolicy`, the S1 table): user Destructive or Elevated → `Confirm`; non-user rows are unchanged (denied until M3/M5).
+4. **`Preview` option:** a Preview pass writes the plan to `IBlock.Plan`, and the block ends **Previewed**. A preview changes nothing, so it never confirms; Deny still applies.
+5. **Confirm:** a Preview pass fills `IBlock.Plan` and its digest. The block goes to **AwaitingApproval** with a `BlockPrompt` ("Delete 2 items permanently? They can't be undone." / "Delete permanently"). No, or Stop → **Denied**, with the summary "Not run: you said no". Yes → a second Preview pass into a scratch buffer. A different digest replaces `Plan` and asks again; the same digest runs (§3.5, checked once).
+6. **Run** as in S1: Running, items, the §5.6 outcomes, the seal. The effects service may delete permanently only when step 5 confirmed a Destructive effective safety.
+7. `ConfirmAsync` during the run: NeedsInput while the prompt is open, then Running again.
+
+**Digest.** SHA-256 over the sorted lines `kind|target|detail|size` of the `PlannedChange` items in a plan; nothing else enters it (§3.5: no order, temporary names or timestamps). A Described preview (`Undo`) writes `PlannedChange` items too.
+
+**Block additions** (`IBlock`, UI-free):
+
+```csharp
+ResultBuffer Plan { get; }                        // what the Preview pass planned; the content of a Previewed block
+Safety EffectiveSafety { get; }  IReadOnlyList<string> SafetyReasons { get; }   // after classification
+BlockPrompt? Prompt { get; }  event EventHandler? PromptChanged;               // the open confirmation, or null
+IReadOnlyList<ProgressLaneInfo> Progress { get; }  event EventHandler? ProgressChanged;
+RunMode Mode { get; }
+
+public sealed class BlockPrompt
+{
+    public PromptKind Kind { get; }               // Confirm (runner, before the run: AwaitingApproval) | Question (ConfirmAsync: NeedsInput)
+    public string Question { get; }  public string ConfirmLabel { get; }  public string CancelLabel { get; }
+    public Safety Safety { get; }                 // Destructive: the UI never accepts a bare Enter (§6.1)
+    public bool Answer(bool confirm);             // false when already answered; thread-safe
+}
+public sealed record ProgressLaneInfo(string Label, long Done, long? Total, string? Detail, bool Ended);
+```
+
+The progress reporter only stores the latest value per lane and raises `ProgressChanged`; the UI coalesces to the frame (§3.9).
+
+**Safety classifier** (`Engine/SafetyClassifier.cs`, `ISafetyClassifier`):
+- `ValueTask<BoundCommand> ClassifyAsync(BoundCommand command, CancellationToken ct)` returns the command, or a copy with `EffectiveSafety = Destructive` and `SafetyReasons`. It may only raise (§3.4).
+- For each `[Recycles]` path: `IFileQueries.GetAsync` for the size; a folder's size is summed by listing it (cancellable). Then `IRecycleBin.CanRecycleAsync(path, size)`. A "no" gives the reason "permanent: {reason}".
+- A missing target is left for the command to report.
+
+**Effects service** (`Engine/EffectsService.cs`, replacing S1's skeleton):
+- Holds the mode, the journal entry, `IFileQueries`, `IFileOperations`, `IRecycleBin`, `IFileErrorExplainer`, the blob store, the block's writer and `PermanentAllowed`.
+- **Run mode:** do the change, then append the inverse as a journal action line; a failure is passed through the explainer.
+- **Preview mode:** check what a run would check (exists, would overwrite, `CanRecycle`), write a `PlannedChange`, and return the entry that would exist.
+
+| Effect | Run | Preview row | Journaled inverse (type id) |
+| --- | --- | --- | --- |
+| `CreateFolderAsync` | Create the folder | `Create` | `files.created-folder` {path}: remove it if it is still empty |
+| `CopyFileAsync` | `File.Copy` (BCL); with `overwrite`, save the old content first | `Create`, or `Modify` "replaces" with the old size; "can't be undone: over the size limit" above the blob cap | `files.created-file` {path, sha256 or size+time}: if unchanged, recycle it. `files.overwritten` {path, blob, sha256}: if the file still has the copied content, write the blob back |
+| `MoveAsync` | `File.Move` / `Directory.Move`; across volumes, copy then delete the source once every copy succeeded | `Move` with the destination as detail | `files.moved` {from, to, size, time}: move back if `to` is unchanged and `from` is free |
+| `DeleteAsync(RecycleBin)` | `CanRecycleAsync`; yes → `RecycleAsync` and the `$I` check (D-083 item 11); no → permanent only if `PermanentAllowed`, else `CommandException("…has no Recycle Bin, so it wasn't deleted", "files.no-recycle-bin", suggestions: ["Delete <path> Permanently"])` | `Delete` "to the Recycle Bin", or "permanently: {reason}" | `files.recycled` {originalPath, record}: restore it if `originalPath` is free; none when the outcome is `DeletedPermanently` |
+| `DeleteAsync(Permanent)` | Delete the file, or the folder recursively (links are removed, never followed) | `Delete` "permanently" | none |
+
+- **Copy preconditions:** SHA-256 for files up to 64 MB; size and last-write time above that and for cloud placeholders (§3.6, §7.8).
+- **Undoing a copy recycles the copy.** If the copy can't be recycled, its step can't be undone, with the reason. A permanent delete is never hidden inside an undo.
+- **Blobs** are written and flushed before the overwrite. Above 64 MB, or for a cloud placeholder, nothing is saved and the step is reported as irreversible (§3.6).
+- An action line is written only after its effect succeeds. A cancelled block keeps its finished steps (§3.6).
+
+**Seams in Core** (§2.5: Core is the only consumer in S2), with Core defaults:
+
+```csharp
+public interface IFileOperations                       // default PhysicalFileOperations (BCL, D-089 item 4)
+{
+    ValueTask CreateFolderAsync(string path, CancellationToken ct);
+    ValueTask CopyFileAsync(string source, string destination, bool overwrite, CancellationToken ct);
+    ValueTask MoveAsync(string source, string destination, CancellationToken ct);   // IOException 0x80070011 across volumes
+    ValueTask DeleteFileAsync(string path, CancellationToken ct);
+    ValueTask DeleteFolderAsync(string path, bool recursive, CancellationToken ct);
+    ValueTask<Stream> OpenReadAsync(string path, CancellationToken ct);
+    ValueTask WriteFileAsync(string path, Stream content, CancellationToken ct);
+}
+
+public sealed record RecycleCheck(bool CanRecycle, string? Reason);
+public sealed record RecycleOutcome(DeleteOutcome Outcome, string? Record);       // Record: opaque, e.g. the $I path
+public interface IRecycleBin                           // default NoRecycleBin: "no Recycle Bin xTerminal can use here"
+{
+    ValueTask<RecycleCheck> CanRecycleAsync(string path, long size, CancellationToken ct);
+    ValueTask<RecycleOutcome> RecycleAsync(string path, CancellationToken ct);  // no UI, never a permanent fallback on purpose; then the $I check
+    ValueTask<UndoCheck> CanRestoreAsync(string record, string originalPath, CancellationToken ct);
+    ValueTask RestoreAsync(string record, string originalPath, CancellationToken ct);
+}
+
+public enum FileVerb { Read, Create, Copy, Move, Rename, Delete }
+public interface IFileErrorExplainer                   // default BasicFileErrorExplainer (exception types and HResult numbers)
+{ CommandException Explain(Exception error, string path, FileVerb verb); }
+```
+
+**Pure Recycle Bin rules in Core** (`Engine/RecycleBinRules.cs`), unit-tested on Linux:
+- `RecyclePrediction.Decide(VolumeFacts facts, string fullPath, long size) → RecycleCheck`. It is the S-11 candidate: UNC, network, CD and RAM drives → no; removable → no; no bin (`SHQueryRecycleBin` failed) → no; `NukeOnDelete` → no; size over `MaxCapacity` → no; 260 characters or more → no; else yes.
+- `record VolumeFacts(string? Root, DriveKind Kind, bool BinWorks, bool DeleteImmediately, long? MaxCapacityBytes)`.
+- `RecycleBinRecord.Parse(ReadOnlySpan<byte>) → (string OriginalPath, long Size, DateTime DeletedUtc)?` reads `$I` versions 1 and 2, ported from `spikes/WinProcess/RecycleBin.cs`.
+
+**Undo journal** (`Engine/UndoJournal.cs`, `Engine/JournalStore.cs`):
+- **Entries.** Every entry carries `RunId` (a GUID per `CommandHost`), the Console's name and the block number. `Undo #n` means this run's block n. Bare `Undo` means this Console's newest Open entry, in this run or an earlier one.
+- **File.** `data\undo\journal.jsonl`. The first line is `{"format":"xterminal.undo-journal","version":1}`. Then one event per line:
+
+```jsonc
+{"e":"begin","id":17,"run":"<guid>","console":"app","block":12,"time":"2026-12-15T10:02:03+01:00","form":{"id":"files.copy","args":{...},"options":{}}}
+{"e":"action","id":17,"type":"files.created-file","description":"Delete the copy C:\\work\\a.txt","data":{"path":"C:\\work\\a.txt","sha256":"…"}}
+{"e":"seal","id":17,"state":"Succeeded"}           // or Cancelled; "Interrupted" when sealed at load
+{"e":"undone","id":17,"by":"<guid>:15","skipped":1}
+{"e":"checkpoint","id":18,"run":"<guid>","console":"app","block":13,"time":"…","name":"before cleanup"}
+```
+
+- **Writing.** The store holds `journal.jsonl` open for appending, shared for reading only. That makes it the single-writer guard until S13's instance lock: a second instance runs with an in-memory journal and one notice block. Seal, undone and checkpoint lines are flushed to the disk (`Flush(true)`); action lines are flushed normally.
+- **Reading** (at host start, on a background task; `UndoJournal.Ready` completes when it is done, and recording and `Undo` await it). Anything the user should know goes to `UndoJournal.Notice` (a string, or null):
+  - Drop a torn final line and truncate the file to the last good line before appending (§10.2). Skip a bad line in the middle.
+  - An unsealed entry from an earlier run gets a `seal` line with `Interrupted` (§10.9). S2 does this; S13 adds the crash sentinels.
+  - A newer `version` → neither read nor written; this run uses an in-memory journal, with the notice "The undo journal was written by a newer xTerminal" (§10.2 downgrade rule).
+  - A file that can't be read at all is moved to `data\quarantine\journal.jsonl.<time>`, and the journal starts empty, with a notice.
+- **Retention** (§5.4): 200 command entries or 30 days. Compaction runs at load when either limit is passed: write the kept lines to a temporary file, then `File.Replace` with a `.bak` (§10.2). Blobs of dropped entries, and blobs no line names, are deleted.
+- **Step types.** Only the step types in the table above persist. A step a module records with `RecordUndoAsync` lives in memory; after a restart it is listed with the reason "Recorded by {module}; can't be undone after xTerminal restarts".
+- **`UndoEntry`** (the S1 public record) holds `IReadOnlyList<UndoStep>`, where `UndoStep(string Type, string Description, IUndoAction Action)`, plus `RunId`, `Kind`, `State` and `Interrupted`.
+
+**Undo service** (`Engine/UndoService.cs`) implements `IUndoService` for one block.
+- `PlanAsync` runs `CanUndoAsync` on every step, newest entry first and the last-recorded step first.
+- `UndoAsync` runs the steps that pass and writes an `undone` line. An entry counts as Undone even when steps were skipped; the skipped steps are listed in the Undo block.
+- An entry's `Text` is `ToCanonicalText(form)` in the user's words. When that fails, it is the id and the first argument.
+- Entries in state Running (from blocks still running) are never planned; they are listed as skipped with "still running".
+
+**Data folder and durability** (`DataFolder.cs`, `Durable.cs`):
+- `public sealed class DataFolder(string root)` exposes `Root`, `UndoJournal` (`undo\journal.jsonl`), `UndoBlobs` (`undo\blobs\`) and `Quarantine` (`quarantine\`). Folders are created on the first write, so starting the app writes nothing; the installer smoke test stays as it is.
+- `Durable.WriteAllTextAsync(path, text, ct)`: write a temporary file, flush it, then `File.Replace` keeping a `.bak` (or `File.Move` when there is no original).
+- `Durable.ReadJsonLinesAsync(path, ct) → (IReadOnlyList<string> Lines, bool TornTail, int BadLines)`.
+- With no data folder (tests, `FixtureHost`, the bench), the journal is in memory and nothing touches the disk.
+
+**Host** (`CommandHostBuilder`, added): `UseFileOperations(IFileOperations)`, `UseRecycleBin(IRecycleBin)`, `UseFileErrorExplainer(IFileErrorExplainer)`, `UseDataFolder(DataFolder)`, `UseSafetyClassifier(ISafetyClassifier)`. `CommandHost.Journal` stays.
+
+**Who gets the undo service.** `CommandContext.Undo` is set only for commands whose descriptor has `Provenance.Core`. `User` and `Progress` are set for every command. `ConfirmAsync` from a `LiveView` invoker returns false without asking, and live views never prompt.
+
+### 5.4 Platform.Windows: `XTerminal.Platform.Windows` (S2b)
+
+Thin P/Invoke adapters only; every rule stays in Core (section 2).
+- **`WindowsRecycleBin : IRecycleBin`**, ported from `spikes/WinProcess/RecycleBin.cs`.
+  - It gathers `VolumeFacts` with `GetVolumePathNameW`, `GetDriveTypeW`, `SHQueryRecycleBinW`, `GetVolumeNameForVolumeMountPointW` and the `BitBucket\Volume\{guid}` registry values, then asks `RecyclePrediction.Decide`.
+  - `RecycleAsync` calls `SHFileOperationW` with `FO_DELETE` and `FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT`. Then it looks in `<root>\$Recycle.Bin\<SID>\` for a `$I` record whose original path matches and that was deleted at or after the call started (`RecycleBinRecord.Parse`). No record → `DeletedPermanently` (D-083 item 11).
+  - `RestoreAsync` moves `$R…` back to the original path and deletes `$I…`, the S-11 path (1-2 ms). The shell's "undelete" verb (378 ms, STA) is not used.
+  - Use `LibraryImport` with source-generated marshalling.
+- **`WindowsFileErrorExplainer : IFileErrorExplainer`**, wrapping the Core default:
+  - a sharing violation (`0x80070020`, `0x80070021`) names the processes holding the file, from the Restart Manager (`RmStartSession`, `RmRegisterResources`, `RmGetList`);
+  - plain explanations for reserved names (`CON`, `aux`), trailing dots and spaces, and too-long paths.
+  - No suggestions yet: `Stop process` is S5 and `Run #n` is S8 (§3.9 adds them then).
+- Known folders, `CopyFile2`, shell open and the rest of §2.5 wait for their slices.
+
+### 5.5 Modules: `XTerminal.Modules` (S2a)
+
+Every word is on the approved list (D-073) and every kind is in §9.6: `Create` (`folder`, `checkpoint`), `Undo` (plain, `checkpoint`), `Show` (`history`). The `files.*` ids are Accepted (§7.8, D-075). Parameter names follow the golden fixtures (`TestCommands.cs`), because forms store them. A prototype of these declarations was interpreted and bound against the S1 fixture; the results are noted below.
+
+| Line | Id | Parameters (type) | Options | Safety, Reversible, Traits |
+| --- | --- | --- | --- | --- |
+| `Copy <targets> <destination>` | `files.copy` | `Targets` (`IReadOnlyList<FileOrFolder>`, `MustExist`), `Destination` (`FolderPath`, arg 1, role Goal: `To`, `ToHere`) | `Overwrite` | Modifies, WhenJournaled, LongRunning |
+| `Move <targets> <destination>` | `files.move` | as `Copy` | none | Modifies, WhenJournaled, LongRunning |
+| `Rename <target> <new name>` | `files.rename` | `Target` (`FileOrFolder`, `MustExist`), `NewName` (`Text`) | none | Modifies, WhenJournaled |
+| `Delete <targets>` | `files.delete` | `Targets` (`IReadOnlyList<FileOrFolder>`, `MustExist`, `[Recycles]`) | `Permanently` (raises to Destructive) | Modifies, WhenJournaled |
+| `Create folder <name>` | `files.create-folder` | `Name` (`FolderPath`) | none | Modifies, WhenJournaled |
+| `Undo [#n]` | `core.undo` | `Target` (`BlockRef?`) | none | Modifies, Never |
+| `Show history Undoable` | `core.show-history` | none | `Undoable` | ReadOnly |
+| `Create checkpoint <name>` | `core.create-checkpoint` | `Name` (`Text`) | none | Modifies, Never |
+| `Undo checkpoint [name]` | `core.undo-checkpoint` | `Name` (`Text?`) | none | Modifies, Never |
+
+`Preview` is the reserved option of every command above except `Show history` (§3.5).
+
+**Examples** (all in default words; checked against the fixture, see 5.7):
+
+| Id | `[Example]` lines |
+| --- | --- |
+| `files.copy` | `Copy README.md docs`, `Copy src\App\Program.cs ToHere`, `Copy app.slnx docs Overwrite`, `Copy README.md docs Preview` |
+| `files.move` | `Move README.md docs`, `Move docs To src` |
+| `files.rename` | `Rename README.md Notes.md`, `Rename docs "User guide"` |
+| `files.delete` | `Delete docs`, `Delete README.md app.slnx`, `Delete docs Permanently` (Enter is `Confirm`) |
+| `files.create-folder` | `Create folder assets`, `Create folder docs\images` |
+| `core.undo` | `Undo`, `Undo #1`, `Undo Preview` |
+| `core.show-history` | `Show history Undoable` |
+| `core.create-checkpoint` | `Create checkpoint "before cleanup"` |
+| `core.undo-checkpoint` | `Undo checkpoint "before cleanup"`, `Undo checkpoint` |
+
+Prototype results: every line above gives the expected id and binds, except two. `Undo #1` needs a block `#1` in the fixture Console (5.7). The `Preview` lines bind once S2a removes the `NotYetSupported` refusal. `Rename README.md docs\x.md` also binds (`Text` takes it), so the command refuses it.
+
+**Behaviour.**
+- **Destination (`Copy`, `Move`).**
+  - An existing folder: each target goes inside it, under its own name.
+  - Missing, with one target: the copy or the moved item takes that path as its name (`Copy a.txt b.txt`, §4.4).
+  - Missing, with several targets: `CommandException("There is no folder <d>.", "files.not-found", suggestions: ["Create folder <d>"])`.
+  - An existing file with one file target: `Copy` replaces it only with `Overwrite`; otherwise `files.already-exists` with the hint "Add Overwrite to replace it".
+  - A folder into itself or one of its own folders: `files.into-itself`.
+  - A target already in the destination (same path): `files.already-there`.
+- **`Copy` of a folder** lists it with `ctx.Files.ListAsync(IncludeHidden: true)` and walks it with `CreateFolderAsync` and `CopyFileAsync`. Reparse points inside are not followed: each is skipped with a warning message (§7.8).
+  - It lists everything first for the totals, then copies with one progress lane ("Copying", bytes).
+  - An existing file inside the destination: a per-item `ErrorItem` unless `Overwrite`, and the copy goes on. The block ends Warnings (§3.9).
+  - Items: one `FileEntry` per top-level copy. Summary: "Copied 214 files (38 MB) to C:\work\src; 3 skipped". In Preview: "Would copy 214 files (38 MB) to C:\work\src; 3 would be overwritten".
+- **`Move`:** one `MoveAsync` per target (a folder moves as one item). Summary: "Moved 2 items to C:\src\app\docs".
+- **`Rename`:** `NewName` must be a plain name: no `\`, `/` or `:`, otherwise `files.invalid-name` with the hint "To put it in another folder: `Move …`". It must not exist already (`files.already-exists`). A change of case only goes through a temporary name.
+- **`Delete`:** one `DeleteAsync` per target, `Permanently ? Permanent : RecycleBin`. Outcome messages: "Moved to the Recycle Bin", and for `DeletedPermanently` a warning "Deleted permanently: can't be undone" (D-083 item 11). Summary: "Deleted 2 items (1 permanently)".
+- **`Create folder`:** creates missing parent folders too, one `CreateFolderAsync` each, so undo removes them deepest first while they are empty. An existing folder gives `files.already-exists`; an existing file gives `files.not-a-folder`.
+- **`Undo`:**
+  1. Find the target: `Target` given → `ForBlockAsync(n)`, else `LatestAsync`. None → `undo.nothing` ("Nothing to undo in this Console", hint `Show history Undoable`). A block with no entry → `undo.not-undoable` ("#7 List changed nothing that can be undone"). An Undone entry → `undo.already-undone`.
+  2. `PlanAsync`. Preview: write each step's `PlannedChange` and stop. Run: write the steps as `MessageItem`s ("Will restore C:\src\app\bin from the Recycle Bin").
+  3. **AQ-83:** if the target isn't `ctx.Invocation.BlockNumber - 1` in this run, `ConfirmAsync("Undo #12 Copy src ToHere? It isn't the newest block; newer blocks stay as they are.", "Undo")`. No → the block is Cancelled.
+  4. `UndoAsync`. Each skipped step becomes an `ErrorItem("Skipped: … ", "undo.precondition", hint: reason)`. Summary: "Undid #12 Copy src ToHere: 3 of 4 steps; 1 skipped". A skipped step gives Warnings.
+- **`Show history Undoable`:** `ListAsync`, keep Open command entries, newest first, written as `UndoEntryInfo` items. Their `ToText` is `#12 Copy src ToHere · 3 steps · 10:02`, and entries of other runs or Consoles say so. Summary: "4 blocks can be undone"; `Undo #n` works for this run's blocks. Bare `Show history` throws `history.not-yet` ("The command history arrives in a later build. `Show history Undoable` lists what can be undone.") until S8.
+- **`Create checkpoint`:** `CreateCheckpointAsync(name)`. Preview writes `PlannedChange(Create, "checkpoint before cleanup")`. Names may repeat; the newest one wins.
+- **`Undo checkpoint`:**
+  - `CheckpointAsync(name)`. None → `undo.no-checkpoint`, with the names of the existing checkpoints in the hint.
+  - `SinceAsync` gives the entries after it, from every Console (the file system is global, §5.4), then `PlanAsync`.
+  - With more than one entry, `ConfirmAsync` names them ("Undo 3 blocks since before cleanup: #12, #14, #15?").
+  - Then `UndoAsync`, reported as for `Undo`. The checkpoint stays.
+- **Error codes** (each gets a Docs page in S12, D-061): `files.already-exists`, `files.already-there`, `files.into-itself`, `files.invalid-name`, `files.no-recycle-bin`, `files.in-use`, `files.access-denied`, `files.read-only`, `files.path-too-long`, `files.reserved-name`, plus S1's `files.not-found` and `files.not-a-folder`; `undo.nothing`, `undo.not-undoable`, `undo.already-undone`, `undo.precondition`, `undo.no-checkpoint`; `history.not-yet`.
+- **Spelling packs.** `Files/Packs/files.teaching.jsonc` gains the two rows of the fixture pack: `rm|del|rmdir|Remove-Item` → `files.delete` (never `Permanently`; the `-r`, `-f`, `/s`, `/q` flags are accepted with their notes, AQ-80b) and `mkdir|md` → `files.create-folder`. `cp`, `mv`, `history` and the synonyms pack are S9.
+- **Registration.** `CoreModule` adds `typeof(Undo)`, `typeof(ShowHistory)`, `typeof(CreateCheckpoint)` and `typeof(UndoCheckpoint)`. `FilesModule` adds `Copy`, `Move`, `Rename`, `Delete` and `CreateFolder` (D-089 item 6).
+
+### 5.6 UI and App (S2b)
+
+- **Enter.** `EnterAction.Run` and `EnterAction.Confirm` both call `session.Start`; the runner holds a Destructive block at its confirmation. The S1 notice "Destructive commands arrive with their confirmation in a later build" goes.
+- **Minimal chooser.** On `EnterAction.Chooser`, a list under the input shows `Interpretation.Choices` (each `Candidate.Text`, its safety, and `ChooserFooter`).
+  - Up and Down move; Esc closes and keeps the line.
+  - Enter on a runnable choice calls `session.Start(choice, line, Invoker.User)`; on a choice that isn't runnable, it puts `choice.Text` in the input.
+  - Tab, badges, preview buttons and "Remember this choice" are S9.
+- **Inline prompt** (`BlockViewModel.Prompt`, from `IBlock.Prompt`):
+  - The question, a Confirm button labelled with `ConfirmLabel` and an access key it shows (for example Alt+D, "Delete permanently"), and a Cancel button (Esc).
+  - Both ignore input for about 500 ms after they appear, and a Destructive confirm never accepts a bare Enter (§6.1, AQ-82).
+  - A prompt from the block just started from the input takes focus. Others never take focus while the input has it; the block's rail shows that it is waiting. The tray chip and Ctrl+Shift+Enter arrive with S6 and S11.
+- **Plan view.** The block shows `IBlock.Plan` for AwaitingApproval and Previewed blocks: one row per `PlannedChange` (kind glyph, target, detail, size), then the summary. A Previewed block has a **Run it** button that calls `host.Runner.Start(block.Command, session, new InvocationInfo(Invoker.Action, …, RunMode.Run))` (§6.2 "Run it"). Expandable diffs are S3.
+- **Progress view.** A bar with label and counts per lane in the block header, from `ProgressChanged`, coalesced with one `Dispatcher.UIThread.Post(…, Background)` per burst. Taskbar progress is S11.
+- **Data templates.** `PlannedChange`, `UndoEntryInfo` (block number, text, step count, time, "earlier session"), and `MessageItem` warnings with a warning glyph. Rail classes for AwaitingApproval (add an `Xt.Approval` violet token, §6.6), NeedsInput (the existing token) and Previewed (muted). Each new control gets automation names (§10.5).
+- **App** (`Program.cs`, `XTerminalApplication.cs`):
+  - `--data <path>` (OP-14) is parsed and added to `Usage`. A relative path is taken from the current folder; a path that is a file exits 2 with "--data needs a folder".
+  - Without `--data`: the installed layout (the exe in a folder named `app`) uses `..\data` (D-040, as the installer creates it). Otherwise it is a development build: walk up from the exe to the folder holding `xTerminal.slnx` and use `artifacts\devdata` (OP-14). If no such folder is found, use `%LOCALAPPDATA%\xTerminal\devdata`.
+  - The host adds `.UseDataFolder(new DataFolder(root))`, `.UseFileOperations(new PhysicalFileOperations())`, `.UseRecycleBin(new WindowsRecycleBin())` and `.UseFileErrorExplainer(new WindowsFileErrorExplainer())`.
+  - A journal notice (read-only, quarantined, second instance) becomes the Console's first `NoticeBlock`.
+
+### 5.7 Tests
+
+**S2a: `tests/XTerminal.Core.Tests/Engine/`** (Linux and Windows; `InMemoryFileSystem`, `FakeRecycleBin`, test commands):
+
+| Test | Checks |
+| --- | --- |
+| `Preview_writes_nothing` (theory over Copy, Move, Rename, Delete, Create folder test shapes) | The file system and the fake bin are byte-for-byte unchanged; `Plan` has the expected `PlannedChange` rows; the state is Previewed; no journal entry |
+| `Preview_returns_planned_entries` | `CopyFileAsync` in Preview returns the `FileEntry` that would exist; "would overwrite" is detected |
+| `Digest_ignores_order_and_counts_size` | Same changes in another order → same digest; a different size → a different digest |
+| `Confirm_flow_yes_runs_no_denies` | A user Destructive block: Pending → AwaitingApproval with `Prompt` and `Plan` → `Answer(true)` → Running → Succeeded; `Answer(false)` → Denied, nothing changed; `Stop()` while waiting → Denied |
+| `Confirm_rechecks_the_digest` | A file added between the preview and `Answer(true)` → a new plan and a new prompt; the second yes runs |
+| `Classifier_raises_unrecyclable_delete` | A target on a "no bin" root, a UNC path and a 260-character path are each raised to Destructive with a reason; a recyclable target stays Modifies; `Permanently` is not re-checked |
+| `Effects_never_delete_permanently_unconfirmed` | `DeleteAsync(RecycleBin)` on an unrecyclable target without `PermanentAllowed` → `files.no-recycle-bin`, nothing deleted |
+| `Silent_permanent_delete_is_reported` | The fake bin "loses" the `$I` record → `DeletedPermanently`, a warning, no undo step (D-083 item 11) |
+| `Undo_restores_each_effect` (theory) | Create folder, copy, overwrite (blob), move, rename and recycle are each reversed exactly |
+| `Undo_preconditions_skip_with_reason` | A copy changed after the copy, a move target that's gone, a restore path that's taken → skipped with the reason; the other steps run; Warnings |
+| `Cancelled_block_keeps_finished_steps` | A copy stopped halfway can be undone for the files it copied (§3.6) |
+| `ConfirmAsync_needs_input_and_no_cancels` | NeedsInput while waiting; false → Cancelled; LiveView → false without a prompt; Preview → `InvalidOperationException` |
+| `Progress_lanes_report_and_end` | Begin, Report and Dispose are seen through `ProgressChanged`; two lanes stay apart |
+| `Undo_service_only_for_core_provenance` | `ctx.Undo` is null for BuiltIn and Plugin commands |
+| `Policy_matrix` (updated theory) | User Destructive → Confirm → AwaitingApproval (no longer Denied); Preview runs aren't confirmed; non-user rows unchanged |
+| `Journal_round_trip` | Entries, steps, seals, undone and checkpoint lines survive a new host on the same data folder (a temp folder, deleted after) |
+| `Journal_torn_tail_is_dropped_and_truncated` | A half line at the end is ignored, then truncated before the next append |
+| `Journal_interrupted_entries_are_sealed_at_load` | An unsealed entry of an earlier run → Interrupted, undoable through its preconditions |
+| `Journal_newer_version_is_left_alone` | `version: 2` → the file isn't changed; the host has an in-memory journal and a notice |
+| `Journal_unreadable_is_quarantined` | Moved to `quarantine\`; empty journal; notice |
+| `Journal_retention_compacts_with_backup` | 250 entries → 200 after load; `.bak` written; orphan blobs deleted |
+| `Journal_second_writer_gets_memory_journal` | Two hosts on one data folder: the second gets the notice and writes nothing |
+| `Custom_steps_are_memory_only` | A `RecordUndoAsync` step can be undone in its run; after a new host it is listed with the restart reason |
+| `No_data_folder_touches_no_disk` | A host without `UseDataFolder` writes no file |
+| `RecyclePrediction_table` (theory) | The S-11 rules row by row: UNC, network, removable, CD, RAM, bin missing, `NukeOnDelete`, over capacity, ≥ 260 characters, a local fixed volume |
+| `RecycleBinRecord_parses_v1_and_v2` | The spike self-test records, with a non-ASCII path |
+| `Durable_write_keeps_a_backup` | Temp file + replace; `.bak` present; the original kept when the write fails |
+| `Strip_names_the_undo_target` | `Undo` and `Undo #n` lines name the target; "isn't the newest block" names the newer blocks; "Nothing to undo"; Enter stays Run |
+| `Strip_notes_unc_delete_without_changing_enter` | `Delete \\server\share\x` keeps `Enter == Run` and adds "May be permanent" |
+| `CommandForm_json_round_trips` | `FromJson(ToJson(f))` equals `f` for strings, lists and booleans |
+
+S1 tests that change: `BindTests` `"Change Preview"` binds with `Preview == true`; `RunnerTests.User_destructive_is_denied_until_confirmation_exists` becomes the confirm flow above; the "Provisional: a preview run ends Succeeded" assertion becomes Previewed.
+
+**S2a: `tests/XTerminal.Modules.Tests/`:**
+
+| Test | Checks |
+| --- | --- |
+| `RegistryValidationTests` (updated) | The registered ids are the nine of 5.5 plus Navigate and List. **XT0105:** each non-ReadOnly command's first example, run in Preview against the fixture, gives at least one `PlannedChange` and leaves the files unchanged. This replaces S1's `Assert.Fail`. **XT0107:** the fixture session first runs `List`, so `#1` exists. `Enter` must be `Run`, or `Confirm` when the candidate's safety is Destructive (`Delete docs Permanently`). XT0101, XT0104, XT0106 and XT0109 are unchanged. |
+| `Copy_*` | Into a folder; to a new name; several targets into a missing folder fail; existing without `Overwrite` → per-item error and Warnings; `Overwrite` saves the old content; a folder tree; a link inside is skipped with a warning; into itself fails; the summaries in Run and Preview; cancellation mid-copy keeps finished steps |
+| `Move_*` | Into a folder; to a new name; across volumes (two fake roots) as copy and delete; undo moves back |
+| `Rename_*` | Plain name; a name with `\` fails with the Move hint; an existing name fails; a case-only rename |
+| `Delete_*` | To the bin and back with `Undo`; several targets; `Permanently` confirms, then nothing can be undone; an unrecyclable target confirms and is reported permanent; `rm -rf docs` reaches `Delete docs` and never `Permanently` |
+| `Create_folder_*` | With missing parents; existing fails; undo removes only empty folders |
+| `Undo_*` | Bare Undo takes the newest Open entry; `Undo #n`; nothing to undo; not undoable; already undone; an older target asks first (AQ-83) and No cancels it; Preview lists the steps and changes nothing; an entry from an earlier run (new host, same data folder) |
+| `Show_history_undoable_*` | Lists Open entries newest first, across runs; bare `Show history` fails with `history.not-yet` |
+| `Checkpoint_*` | Create then change three things then `Undo checkpoint` reverses all three, newest first, after one confirm; by name; newest of a repeated name; no checkpoint fails; Preview |
+
+`FixtureHost.Build` uses the `InMemoryFileSystem` for queries and operations, and a `FakeRecycleBin`, with no data folder.
+
+**S2b: `tests/XTerminal.Platform.Windows.Tests/`** (each test: `Assert.SkipUnless(OperatingSystem.IsWindows(), …)`; each uses its own folder under `%TEMP%` and removes its bin items with a purge helper):
+
+| Test | Checks |
+| --- | --- |
+| `Recycle_and_restore_file_and_folder` | Recycle, find the `$I` record, restore by move, same content hash. If `CanRecycle` says no on the runner's volume, the test is skipped with that reason, so a missing bin on `windows-latest` can't fail CI silently or pass falsely |
+| `Prediction_matches_the_shell` | For a small file: predicted yes → recycled; outcome read from `$Recycle.Bin` |
+| `Long_path_is_predicted_permanent` | The S-15 Files check: a path of 275 characters is predicted "no, path longer than MAX_PATH"; `Delete` of it through a real host is raised to Destructive and confirms; after yes it is gone, with no undo step |
+| `Missing_I_record_is_reported_permanent` | The internal `$I` lookup, called for a path the bin doesn't hold, finds nothing, and `RecycleAsync`'s outcome mapping gives `DeletedPermanently` |
+| `Sharing_violation_names_the_process` | A file held open with `FileShare.None` → `files.in-use`, and the hint names this test process |
+| `Reserved_name_is_explained` | `CON` → `files.reserved-name` |
+
+**S2b: `tests/XTerminal.UI.Tests/`** (headless, `FixtureHost`):
+- Enter on `Delete docs Permanently`: the block shows the plan and the prompt; Enter alone doesn't confirm; the Confirm button runs it; Cancel gives Denied and keeps `docs`.
+- Enter on `Copy README.md docs Preview`: a Previewed block with plan rows; **Run it** copies.
+- `Delete docs`, then `Undo`: `docs` is back. `Undo #1` after a newer block asks first.
+- A collision line (`Navigate Up` with a folder `Up`): the chooser opens; Down and Enter runs the second choice; Esc keeps the line.
+- A slow fake copy shows a progress bar that ends.
+- `Enter_on_any_line_adds_one_entry` keeps passing. `"Delete bin"` (no `bin` in the fixture) stays a notice.
+
+**S2b: `tests/XTerminal.Architecture.Tests/DependencyRuleTests.cs`:**
+- add `"XTerminal.Platform.Windows"` to `SrcAssemblies`;
+- `Platform_windows_references_only_core_extensibility_and_the_runtime`: every reference is `XTerminal.Core`, `XTerminal.Extensibility`, or starts with `System` or `Microsoft.Win32`;
+- `Only_app_references_platform_windows_among_the_src_projects`;
+- `Only_platform_windows_declares_native_methods`: no method with `MethodAttributes.PinvokeImpl` in Extensibility, Core, Modules or UI (§2.2 "the only place with Win32 P/Invoke");
+- the existing rules keep Core and Modules free of `XTerminal.Platform`.
+
+Both parts end with `dotnet build xTerminal.slnx -c Release` (0 warnings), `dotnet test xTerminal.slnx -c Release` and `dotnet format xTerminal.slnx --verify-no-changes` passing on Linux. S2b's Windows tests must pass on `windows-latest`.
+
+### 5.8 What S2b takes from S2a
+
+S2a lands these, with the signatures above, and S2b changes none of them without updating 5.2-5.3:
+- **Core seams:** `IRecycleBin`, `RecycleCheck`, `RecycleOutcome`, `IFileErrorExplainer`, `FileVerb`, `IFileOperations`, `PhysicalFileOperations`, `BasicFileErrorExplainer`.
+- **Pure rules:** `RecyclePrediction.Decide`, `VolumeFacts`, `DriveKind`, `RecycleBinRecord.Parse`.
+- **Host:** `DataFolder`, and the `CommandHostBuilder` calls `UseDataFolder`, `UseRecycleBin`, `UseFileErrorExplainer` and `UseFileOperations`.
+- **The journal notice** that App shows: `CommandHost.Journal.Notice` (string or null) and `CommandHost.Journal.Ready` (a `Task`).
+- **Prompt API:** `IBlock.Prompt`, `PromptChanged`, `BlockPrompt` (`Kind`, `Question`, `ConfirmLabel`, `CancelLabel`, `Safety`, `Answer`).
+- **Plan and progress:** `IBlock.Plan`, `Mode`, `EffectiveSafety`, `SafetyReasons`, `Progress`, `ProgressChanged`, `ProgressLaneInfo`.
+- **Chooser inputs:** `Interpretation.Choices`, `Candidate.Text`, `Candidate.Runnable`, `Candidate.Safety`, `ChooserFooter` (these exist from S1).
+- **Item records** for the templates: `PlannedChange` (with `Size`) and `UndoEntryInfo`.
+- **Test helpers:** `InMemoryFileSystem` and `FakeRecycleBin` (source-linked into UI.Tests), and `FixtureHost.Build` wiring them.
+
+### 5.9 Out of scope for S2
+
+- **Known folders.** `Desktop` and `Downloads` stay `NotYetSupported`. The S1 code points them to S2, but the S2 row doesn't list `IKnownFolders`; they move to S3 with `Open` and `Find`.
+- **`CopyFile2`.** No copy progress inside one file: S2 uses `File.Copy` and reports progress after each file.
+- **More prompts.** No `AskAsync`, `ChooseAsync` or `EditTextAsync` (S7). No status stream, `AttentionNeeded`, pulse, taskbar progress or Ctrl+Shift+Enter (S11). No tray chip or Activity (S6).
+- **Item actions.** No per-item Undo actions in `Show history Undoable` (they arrive with item actions); the lines to type are shown instead. No footer "Undo" action on blocks.
+- **The full chooser** (S9). No history (`Show history` without `Undoable`, `Delete history`: S8).
+- **Persistent steps from modules** and §3.6's `UndoContext` (needed before M2's git undo). Out-of-process undo tokens (M5).
+- **Other policy rows:** AI, RPC and MCP approval (M3, M5). The setting that confirms every `Modifies` (S10). Elevation (§3.7).
+- **Instances and settings:** the instance lock and crash sentinels (S13), apart from sealing interrupted entries at load. No settings (`settings.json`, S10); the blob cap and retention are constants for now.
+- **Overwrite for `Move`.** Expandable diffs in the plan view (S3).
+
+### 5.10 Owner questions
+
+These touch Accepted text, so S2 does not settle them. Each has a working default in 5.11 that the owner can overturn.
+
+1. **Where the "no Recycle Bin" check happens.** §3.6 says the effects service asks `CanRecycle` "while binding and previewing", so that "the strip and preview say 'permanent: …'". Binding runs on the keystroke path, which never waits for I/O (§4.2), and the golden case `delete-unknown-existence-single-reading` expects `Enter == Run` for `Delete \\server\share\x`. S2 checks after Enter, in the runner, and the confirm card says "permanent: …". The strip only notes the lexical cases (UNC, long paths) and doesn't change Enter. Is that acceptable, or should a per-volume cache let the strip show every case later?
+2. **AQ-83's confirm comes after Enter.** "Enter asks for an inline confirm" is done inside the new `Undo` block (NeedsInput) after it lists the steps. The block is numbered even when the user says no (it ends Cancelled). Acceptable?
+3. **Ids.** `core.undo` and `core.show-history` are marked PROVISIONAL in `TestCommands.cs` ("the owner confirms them before any built-in ships"). `core.create-checkpoint` and `core.undo-checkpoint` are new. All four follow the Accepted `<module>.<word>[-<kind>]` shape. Ids never change once shipped (§3.1), so please confirm them before S2 merges.
+4. **An overwrite that can't be saved.** Over the blob cap, or for a cloud placeholder, §3.6 marks the overwrite irreversible and §3.8 runs irreversible Modifies for the user. §3.4 defines Destructive as "irreversible loss". S2 follows §3.6 and §3.8: no confirm, and the preview says it can't be undone. Should it raise to Destructive instead?
+5. **The journal hook.** The Core module's `Undo`, `Show history Undoable` and the checkpoint commands reach the journal through a new public `IUndoService` that only Core-provenance commands receive (§2.3 rule 1: "the hook becomes public API or the feature moves into Core"). Is a provenance-gated public hook acceptable, or should these commands move into Core?
+
+### 5.11 Provisional defaults for a decision entry
+
+Each item is marked Provisional (technical default) and follows the architecture's direction. The orchestrator can record them as one decision entry, as D-089 did for S1.
+
+1. **Effects take paths.** `IEffects` methods take absolute path strings and return `FileEntry` (follows D-089 items 1-2; §3.5 sketched value types).
+2. **Where a preview goes.** Preview-mode output goes to `IBlock.Plan`, not `Items`. A Previewed block shows its plan. **Run it** restarts the same `BoundCommand` in Run mode as `Invoker.Action`.
+3. **The digest** is SHA-256 over the sorted `kind|target|detail|size` lines of the plan's `PlannedChange` items. It is recomputed by a second Preview pass after the user confirms; a mismatch replaces the plan and asks again.
+4. **`Preview` runs never confirm**, since nothing changes. Deny still applies.
+5. **The classifier** runs in the runner after Enter and before the policy, driven by a public `[Recycles]` parameter attribute. A folder's size for `CanRecycle` is summed by listing it. The strip only notes UNC and 260-character paths, without changing Enter (owner question 1).
+6. **Recycle Bin rules** (the S-11 `CanRecycle` reasoning and the `$I` parser) are pure code in Core; Platform.Windows only gathers volume facts and calls the shell. The `MAX_PATH` rule stays, because the S-15 long-path check hasn't run and S-11 saw the shell delete a 275-character path permanently.
+7. **Restore by move:** `$R` back to the original path, then delete `$I` (S-11: 1-2 ms), not the shell's "undelete" verb.
+8. **No silent permanent delete.** The effects service deletes permanently only after a confirmed Destructive run. Otherwise an unrecyclable item gives `files.no-recycle-bin` with the suggestion `Delete <path> Permanently`.
+9. **Copy undo.** The precondition is SHA-256 up to 64 MB, and size plus last-write time above that and for cloud placeholders. Undo recycles the copy; when the copy can't be recycled, its step can't be undone.
+10. **Overwrite blobs:** `data\undo\blobs\<entry>-<n>.bin`, capped at 64 MB per file. Above the cap it is irreversible and the preview says so (owner question 4).
+11. **Copy and Move destinations:** an existing folder → into it; missing with one target → the new name; missing with several → an error suggesting `Create folder`. A collision is a per-item error unless `Overwrite`, which only `Copy` has in S2.
+12. **Across volumes,** a move copies, then deletes the source once every copy succeeded.
+13. **Links** inside a copied folder are skipped with a warning; a permanent delete removes a link, never its target.
+14. **Copying uses `File.Copy`** (BCL, in Core), with progress per file. `CopyFile2` comes later.
+15. **`Rename`** takes a plain name (`Text`). A name with `\`, `/` or `:` is refused with a `Move` hint. A case-only rename goes through a temporary name.
+16. **`Create folder`** creates missing parents and journals each one. Undo removes them only while empty.
+17. **The journal format** is JSONL, version 1: a header line, then `begin`, `action`, `seal`, `undone` and `checkpoint` lines. An action line is written after its effect. Seal, undone and checkpoint lines are flushed to the disk.
+18. **Loading the journal:**
+    - a torn last line is dropped and truncated; a bad middle line is skipped;
+    - unsealed entries of earlier runs are sealed Interrupted at load (this part of S13's row moves to S2);
+    - a newer version is neither read nor written, and the run uses an in-memory journal with a notice;
+    - an unreadable file is quarantined.
+19. **Retention:** compaction at load (200 entries or 30 days) through a temporary file and `File.Replace` with a `.bak`. Orphan blobs are deleted.
+20. **One writer:** the open `journal.jsonl` handle is the single-writer guard until S13. A second instance gets an in-memory journal and a notice.
+21. **Runs and block numbers:** entries carry a run id. `Undo #n` means this run's block n; bare `Undo` takes the Console's newest Open entry across runs, matched by Console name.
+22. **Module steps stay in memory.** Steps recorded with `RecordUndoAsync` are not kept after a restart, and `IUndoAction` keeps S1's signature until persistent custom steps (before M2's git undo).
+23. **The journal hook:** `IUndoService` is on `CommandContext.Undo`, set only for Core-provenance commands (owner question 5).
+24. **Bare `Undo`** resolves its target when the block runs, from the same journal view the strip reads.
+25. **AQ-83's confirm** is asked by the `Undo` block with `ConfirmAsync` after it lists the steps (owner question 2).
+26. **Prompt answers:** `ConfirmAsync` returns false and cancels the block when the user says no. No, or Stop, at the runner's confirmation gives Denied.
+27. **What Undo marks:** an entry is Undone even when steps were skipped (they are listed). There is no redo; `Undo` is `Reversible.Never`.
+28. **Checkpoints** are journal markers. `Create checkpoint <name>` needs a name and is Modifies, `Reversible.Never`. `Undo checkpoint [name]` reverses every Open entry after the newest checkpoint of that name, from every Console, newest first. It confirms when there is more than one entry.
+29. **`Show history Undoable`** lists Open entries of every Console and run, newest first. Bare `Show history` fails with `history.not-yet` until S8.
+30. **The data folder:** `--data <path>`; else the installed layout's `..\data`; else `artifacts\devdata` beside `xTerminal.slnx` (OP-14); else `%LOCALAPPDATA%\xTerminal\devdata`. It is created on the first write. Hosts without a data folder (tests, bench) keep the journal in memory.
+31. **Seams in Core.** `IFileOperations`, `IRecycleBin` and `IFileErrorExplainer` live in Core, its only consumer in S2. The defaults are `PhysicalFileOperations` (BCL), `NoRecycleBin` and `BasicFileErrorExplainer`. If the Files module ever calls the explainer directly, it moves to Extensibility.
+32. **`IKnownFolders`** (`Desktop`, `Downloads`) moves from S2 to S3.
+33. **Error codes:** the S2 list in 5.5.
+34. **Registry validation:** XT0105 runs each modifying command's first example in Preview, which must plan something and change nothing. XT0107 accepts `Confirm` for Destructive examples, and its fixture session holds one `List` block (`#1`).
+35. **Windows-only tests** skip on Linux with `Assert.SkipUnless`. The Recycle Bin round trip also skips, with the reason, when `CanRecycle` says no on the CI runner's volume.
+36. **The Platform.Windows TFM** is plain `net11.0-windows` with no `SupportedOSPlatformVersion` (NETSDK1135, verified above).
+37. **Teaching rows:** `rm|del|rmdir|Remove-Item` and `mkdir|md` move from the fixture pack into `files.teaching.jsonc`.
+38. **The minimal prompt and chooser UI:** buttons with access keys, 500 ms input guard, no bare Enter for Destructive, focus only for the block just started. The chooser shows `Choices` with Up, Down, Enter and Esc. Enter starts a runnable choice, or else puts its text in the input.
