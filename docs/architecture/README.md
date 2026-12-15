@@ -148,7 +148,7 @@ it, and modifying commands can be previewed and undone (D-050). Built-ins, plugi
 commands and native wrappers for git, dotnet and NuGet all use one command model and one registry
 (D-016, D-030, D-032, D-046, D-047), which also feeds completion, highlighting, the palette, menus,
 keybindings, the built-in docs (D-061), the AI's tools and the JSON-RPC API used by extensions and
-a future IDE (D-007). Saved and curated commands live in the **Command Index**, searchable from
+a future IDE (D-007). Saved commands live in the **Command Index**, searchable from
 the palette (D-018, D-057). Programs without a wrapper still run, captured as text, or in a
 separate window when they need a real console (D-046). Every surface is a panel that tiles inside
 one window or floats over it (D-055, D-086; a desktop-wide HUD comes later): Consoles, the Command Index, Git, Problems,

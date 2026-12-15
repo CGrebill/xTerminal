@@ -263,7 +263,7 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
 | Environment | `Set NAME=value`, `Refresh environment`; `Show environment`, `Import environment`, `Import environment VisualStudio` (AQ-61, D-067) | §7.3, AQ-61 |
 | Blocks | `Run #n` (replays the frozen binding; stops a running block first, AQ-99), `Copy #n` (`As Json`, `As Csv`, `As Markdown`, `As Command`), `Save #n` (to My Library, enabled in M2), the "Make alias…" action (fills `Create alias`), `Stop #n`, `Stop All`, `Stop process`, `Collapse #n`, `Expand #n`, `Watch #n` (live panel for a read-only block, AQ-100) | §3.10, §6.1; AQ-17 |
 | Vocabulary and settings | `Rename command`, `Create alias`, `Delete alias`, `Show aliases`, `Export vocabulary`, `Import vocabulary` (D-072); `Set <key> <value>`, `Show settings` | §4.5, §10.1; D-072 |
-| App | `Help` (with no argument: the welcome page and hints; a **Report a problem** link, D-071), `Show commands`, `Create console`, `Close`, `Focus`, `Show <panel>` (`Show files`, `Show activity` ...; `Open <panel>` spellings), `Show shortcuts`, `Show diagnostics` (with the app log and an "Open data folder" action), `Export diagnostics`, `Show updates` | §6.4, §6.8, §10.2, §10.3, §10.8 |
+| App | `Help` (with no argument: the welcome page and hints; a **Report a problem** link, D-071), `Show commands`, `Create console`, `Close`, `Focus`, `Show <panel>` (`Show files`, `Show activity`, `Show notifications` ...; `Open <panel>` spellings), `Show shortcuts`, `Show diagnostics` (with the app log and an "Open data folder" action), `Export diagnostics`, `Show updates` | §6.4, §6.8, §10.2, §10.3, §10.8 |
 
 **External programs**
 
@@ -470,9 +470,9 @@ M0.
 - **Command library** (D-018): user snippets with typed placeholders, history, one search index
   with source labels, import/export as packs, `Save #n` (§10.2). Entries are stored as command ids
   with their arguments, so renames don't break them (D-072). AI-saved entries arrive with M3. The
-  built-in curated library packs and community cheat sheets are cut (D-087), so AQ-95's
-  reference-only rule for cheat-sheet lines no longer applies. **Steps** entries
-  (`Save #12-#15`): Accepted (AQ-79, D-069).
+  built-in curated library packs (owner to confirm, D-087) and community cheat sheets are cut
+  (D-087), so AQ-95's reference-only rule for cheat-sheet lines no longer applies. **Steps**
+  entries (`Save #12-#15`): Accepted (AQ-79, D-069).
 - **Editor**: syntax highlighting (TextMate grammars, candidate TextMateSharp after S-08 and a
   licence check), used by `View`, the Code and Diff views and git's editor (§6.2, §7.7;
   AQ-51), on the text engine chosen in M1 to grow into the C# editor app (D-085); standalone launch `xTerminal.exe edit <file> [--wait]` through the instance channel
@@ -581,8 +581,9 @@ S-06 was run in M0.
   is cached; startup never compiles. Roslyn is not shipped. The banned-API check is an analyzer
   that runs inside the SDK's compiler. Collectible load contexts, the compile cache, `Show scripts`
   (errors first). Without an SDK, script commands are unavailable and xTerminal says why. At the
-  start of M3, §9.3 and §2.2 are updated for D-084, and the SDK route is measured on the owner's
-  PC.
+  start of M3, the SDK route is measured on the owner's PC, and the points §9.3 and §2.2 leave
+  open are settled: how the generated project and `commands.csproj` reference
+  `XTerminal.Extensibility`, and whether `XTerminal.Scripting` stays an assembly.
   - AI-written commands: `Create command <Name> With Assistant "..."`, reviewed in the Editor,
     saved with provenance AiScript and untrusted until the user marks them trusted (§8.6; D-050).
   - Hand-written script commands (`Create command <Name>`, files in `data\commands\`) use the same
@@ -654,8 +655,8 @@ work starts.
 - **Glass**, the only drawing path (D-086): desktop blur behind the window, with the Acrylic →
   tint → opaque fallback, Mica optional (AQ-94, D-069); where Windows turns transparency off, the
   window falls back as D-014 describes. In-app backdrop blur for floating surfaces with the
-  legibility tint (§6.7; D-014, D-054; AQ-37). Rendering per AQ-37. There is no Performance mode
-  to switch to (D-086, superseding D-014's setting).
+  legibility tint (§6.7; D-014, D-054; AQ-37). Rendering per §6.7 (one path, D-086). There is no
+  Performance mode to switch to (D-086, superseding D-014's setting).
 - **Themes:** theme packs (JSON), every visual value a token, settings live preview of looks,
   Nerd Font fallback (§6.7, §10.1; D-025, D-030 layer 1, D-056). Windows Terminal and iTerm2
   scheme import is cut: program colours are stripped (D-044), so a 16-colour palette has nothing
@@ -687,7 +688,8 @@ work starts.
    no gap between the two paths (D-086).
 2. Moved to Later with the HUD (D-086): the HUD across two monitors with different DPI, restore
    clamped to the visible work area, and every HUD panel reachable without a mouse (§6.5, §10.5).
-3. A hotkey conflict produces a notification with "Change hotkey" (AQ-65).
+3. Moved to Later with the HUD hotkey (D-086). OP-19's opt-in hotkey (M1) uses the same conflict
+   handling (AQ-65).
 4. Strong glass keeps text contrast at accessibility levels on light and busy backgrounds
    (D-054); the high-contrast theme still works everywhere.
 5. Every elevated operation appears in `elevated.log`; unknown operations and wrong clients are
@@ -699,7 +701,7 @@ work starts.
 
 | Risk | Mitigation |
 | --- | --- |
-| Composition mode costs latency or is per process | S-08 answers it first; AQ-37 options (§6.7) |
+| Composition mode costs latency or is per process | S-08 answers it first; with one drawing path there is no per-process choice left (§6.7, D-086) |
 | Unsigned elevated helper in a user-writable folder | Installed into an admin-only folder at first elevation (AQ-56, D-067); documented in SECURITY.md (§10.4) |
 
 ---
@@ -747,9 +749,9 @@ v1 (D-087).
 
 ### Exit criteria
 
-1. The contract suite passes against the in-process adapter, and every `xtp/1` message validates
-   against the JSON Schema (§10.7). The run against a real out-of-process sample extension moved
-   to Later with out-of-process extensions (D-087).
+1. The contract suite passes against the in-process adapter and a real out-of-process peer (in v1
+   the sample IDE-style client of criterion 2; a sample extension once extensions ship after v1,
+   D-087); every `xtp/1` message validates against the JSON Schema (§10.7).
 2. A sample IDE-style client opens a Console, runs a command and reads structured results over
    the control pipe, with approval for anything beyond trusted read-only commands (§9.4).
 3. Moved to Later with MCP (D-087): an external MCP client uses xTerminal's tools under the same
@@ -785,7 +787,7 @@ approved before the milestone starts; starting without them means building on a 
 | **M1** | AQ-05 (effects and preview), AQ-06, AQ-07 and AQ-08 (grammar and resolution, after Spike LANG), AQ-09, AQ-10, AQ-11, AQ-12, AQ-13, AQ-14, AQ-15, AQ-16, AQ-17, AQ-18, AQ-19, AQ-20 to AQ-24 (process host, after S-01 to S-05; AQ-20's Stop timing is superseded by D-082, and S-03 runs during M1), AQ-36, AQ-39, AQ-40, AQ-41, AQ-42, AQ-43, AQ-44, AQ-45, AQ-47, AQ-49, AQ-50, AQ-51, AQ-53, AQ-54 (Console names), AQ-55, AQ-60, AQ-61, AQ-62, AQ-63, AQ-64, AQ-67, AQ-76; AQ-37 (focus tracker and target Console only), AQ-66 (taskbar flash); AQ-77 (Ctrl+C in the input, gates exit criterion 1), AQ-78, AQ-79 (paste queue), AQ-80, AQ-82 to AQ-85, AQ-86 (open at line), AQ-87, AQ-92 (D-069); AQ-81 replaced by D-070; AQ-48 (word list), AQ-99 (`Run #n`), AQ-100 (`Watch #n`) (D-073) | The language spec for D-070 and D-072 (grammar, rename map, Vocabulary; it would amend AQ-08, AQ-09 and AQ-10); the settings registry's `UserOnly` mark (D-074 details) |
 | **M2** | AQ-26, AQ-27, AQ-28, AQ-29, AQ-59, AQ-74; AQ-79 (Steps), AQ-86 (external editor setting), AQ-88, AQ-89, AQ-95 (D-069; moot since cheat sheets are cut, D-087); AQ-48 (git, .NET and package words), AQ-96 (`Cancel`) (D-073) | none |
 | **M3** | AQ-30, AQ-31, AQ-32, AQ-34 (script timing), AQ-35 (its Roslyn compile route superseded by D-084), AQ-52, AQ-54 (conversations), AQ-57, AQ-68, AQ-75; AQ-90, AQ-91 (D-069); AQ-93 (D-071) | The AI part of the language spec (default-word prompting, per-id grammar; §8.3); D-074's details (setting rows in `search_commands`, the `Set` grammar, the user-only key list) |
-| **M4** | AQ-25, AQ-37 (Glass and floating panels; its HUD parts are Later, D-086), AQ-38 (status hues for motion; HUD hues are Later, D-086), AQ-56, AQ-65, AQ-66 (toasts; the tray is Later, D-086); AQ-94 (D-069); AQ-97 (`Switch effects`), AQ-98 (`Show usage`) (D-073) | none |
+| **M4** | AQ-25, AQ-37 (Glass and floating panels; its HUD parts are Later, D-086), AQ-38 (status hues for motion; HUD hues are Later, D-086), AQ-56, AQ-65 (HUD hotkey Later, D-086; its conflict handling is used by OP-19 in M1), AQ-66 (toasts; the tray is Later, D-086); AQ-94 (D-069); AQ-97 (`Switch effects`; moot for Glass/Performance since D-086), AQ-98 (`Show usage`) (D-073) | none |
 | **M5** | AQ-33 (the control API; its MCP parts are after v1, D-087), AQ-34 (plugins), AQ-58 | none |
 | **Any time** | AQ-69 (OP-01 to OP-14; OP-04's generic engine is Later, D-088); OP-15 to OP-19 (D-069; OP-17 cut, D-088) | none |
 
@@ -864,6 +866,6 @@ Not scheduled. Each needs a decision or a measured need before it moves into a m
 | AI ghost text | Not planned: the owner dropped it; the model is only called through `?` and explicit AI actions | AQ-68, D-067 |
 | Performance drawing mode | Not planned: dropped; only Glass ships, with D-014's fallbacks | D-086 |
 | Colour-scheme import (Windows Terminal, iTerm2) | Not planned: cut; program colours are stripped (D-044), so a 16-colour palette has nothing to colour. Themes are JSON packs | D-086 |
-| Community cheat sheets and curated library packs | Not planned: cut | D-087, D-018 |
+| Community cheat sheets and curated library packs | Not planned: cut (curated library: owner to confirm, D-087) | D-087, D-018 |
 | `.xtblocks` files and the CSV, JSON, Markdown and HTML exporters (OP-06 slice 5) | Not planned: cut. `BlockRecord` stays for session restore; copy and drag keep text, JSON and CSV | D-087 |
 | Copy as tool command (OP-17) | Not planned: cut | D-088 |

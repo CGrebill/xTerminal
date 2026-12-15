@@ -12,7 +12,7 @@ The docs serve five audiences. Each audience has its own folder.
 | [architecture/](architecture/README.md) | Contributors, AI agents | An index page plus one page per architecture section (§1-§14) | No | In use |
 | [contributing/](contributing/README.md) | Contributors, AI agents | Build, test, code layout, conventions, process, release | No | In use; build and layout Planned |
 | [user/](user/README.md) | Users (and the in-app AI) | Getting started, concepts, how-to guides, troubleshooting. Reference is **generated** from metadata | Yes (Docs panel) | Outline; pages Planned |
-| [extending/](extending/README.md) | Extension authors | Plugin SDK, script commands, JSON packs, control API, MCP | Yes | Outline; pages Planned |
+| [extending/](extending/README.md) | Extension authors | Plugin SDK, script commands, JSON packs, control API; MCP after v1 (D-087) | Yes | Outline; pages Planned |
 | [/AGENTS.md](../AGENTS.md) (repo root) | AI coding agents | Short rules and pointers: build and test commands, where things live, the principles that must not be broken (D-044, D-048) and the guiding principle D-065. [/CLAUDE.md](../CLAUDE.md) points to it | No | In use |
 
 ## Design (`design/`)

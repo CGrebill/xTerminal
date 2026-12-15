@@ -16,7 +16,7 @@ the compiler or loader must enforce a boundary:
 | P | Public contract with its own version |
 | U | Must stay UI-free (the embeddable core, D-007) |
 | T | Different target framework, OS-specific target or NativeAOT |
-| L | Heavy or native dependency that loads lazily (Roslyn, LLamaSharp) |
+| L | Heavy or native dependency that loads lazily (LLamaSharp; Roslyn is no longer shipped, D-084) |
 | X | Separate process |
 | D | Third-party dependency kept out of the core (StreamJsonRpc, the MCP SDK) |
 
@@ -33,13 +33,13 @@ Files, Git, DotNet, NuGet, Editor, System, Assistant, Docs) are namespaces, each
 | `XTerminal.Protocol` | Public `xtp/1` wire contract (DTOs, JSON Schema) | P, U |
 | `XTerminal.Core` | The embeddable, OS-neutral core: language, registry, runner, sessions, settings, process layer | U |
 | `XTerminal.Platform.Windows` | Windows implementations of the platform seams; the only Win32 P/Invoke | U, T |
-| `XTerminal.Scripting` | Roslyn compilation of script commands, loaded lazily | L |
-| `XTerminal.Ai` | The one AI harness and the MCP client | U, D |
+| `XTerminal.Scripting` | Compiles script commands with the installed .NET SDK; banned-API analyzer; compile cache (D-084). Whether it stays an assembly is open | none (was L) |
+| `XTerminal.Ai` | The one AI harness and the MCP client (after v1, D-087) | U, D |
 | `XTerminal.Ai.LlamaSharp` | The local model backend; never loaded when AI is off | L |
-| `XTerminal.Rpc` | `xtp/1` server and client, MCP server adapter, permissions | U, D |
+| `XTerminal.Rpc` | `xtp/1` server and client, control API, permissions; extensions and the MCP server adapter after v1 (D-087) | U, D |
 | `XTerminal.Modules` | Built-in modules (commands) | U |
 | `XTerminal.Modules.UI` | Panels and views of the built-in modules | n/a |
-| `XTerminal.UI` | Host infrastructure: panel hosts (Tiled, HUD), Console, palette, Settings host, themes | n/a |
+| `XTerminal.UI` | Host infrastructure: panel hosts (Tiled with floating panels inside the window; HUD later, D-086), Console, palette, Settings host, themes | n/a |
 | `XTerminal.App` (`xTerminal.exe`) | Composition root | n/a |
 | `XTerminal.MSBuild.Logger.dll` | Loaded by the user's MSBuild; forwards build events | T |
 | `xterminal-askpass.exe`, `xterminal-bridge.exe`, `xterminal-elevated.exe` | NativeAOT helper exes | X, T |

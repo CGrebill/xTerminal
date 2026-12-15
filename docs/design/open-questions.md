@@ -13,7 +13,7 @@
 > | `design-language.md` | DL-04 (shape), DL-05 (density) | Resolved by D-067 via AQ-39 (accepted as recommended: 6-8 px radius, compact density); can be revisited |
 > | `design-language.md` | DL-09 (status colours vs. cyan) | Resolved by D-067 via AQ-38 |
 > | `design-language.md` "Still open" | AQ-94 (Glass fallback order) | Resolved (D-069): Acrylic first, then tint, then opaque; Mica optional |
-> | `design-language.md` "Settled since (D-073)" | AQ-97 (`Switch effects`) | Resolved (D-073): `Switch effects Glass` / `Switch effects Performance`, separate from `Switch mode`; `HUD` kept |
+> | `design-language.md` "Settled since (D-073)" | AQ-97 (`Switch effects`) | Resolved (D-073): `Switch effects Glass` / `Switch effects Performance`, separate from `Switch mode`; `HUD` kept; D-086 later dropped Performance mode |
 > | `panels.md` | P-01 to P-03 | Resolved (D-058, D-059, P-03 in place) |
 > | `proposals/native-command-environment.md` §7 | N-01 to N-03, N-08 | Resolved (D-045, D-046, D-047, D-049) |
 > | `proposals/native-command-environment.md` §7 | N-04 colour → AQ-21; N-05 escape hatch → AQ-22 (and D-046); N-06 first wrappers → AQ-27; N-07 composition → AQ-11 | Resolved by D-067 (AQ-21 explicitly, the others as recommended). Related items AQ-78, AQ-79 and AQ-87 are accepted (D-069). |

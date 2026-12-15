@@ -14,7 +14,7 @@ profiles, M10 module API and packs, M11 change feed.
 | --- | --- | --- | --- |
 | GPU Acceleration | R-001 | Avalonia 12's GPU-composited rendering (D-013); no grid renderer (D-044); virtualized blocks and views; frame-batched streaming | M6 |
 | WindowsML powered AI assistant (Gemma4:E2B or lighter) | R-002 | LLamaSharp + Gemma 4 E2B GGUF behind `IChatClient` (D-010); other backends deferred (D-062); one harness; model manager; five-tool command-line mode; `?` fuzzy commands (D-063); one shared AI Chat (D-058) | M1, M2, M3, M6, M8 |
-| Searchable command library | R-003 | One index over D-018's sources, without community cheat sheets (cut, D-087); entries are command templates with typed placeholders; palette and the Command Index's My Library tab (D-057) | M1, M2, M4, M10 |
+| Searchable command library | R-003 | One index over D-018's sources, without community cheat sheets or the curated library (cut, D-087; curated library: owner to confirm); entries are command templates with typed placeholders; palette and the Command Index's My Library tab (D-057) | M1, M2, M4, M10 |
 | Colored edge pulse notification and status effects | R-004 | Pulse service over the status stream with one attention model; status items; the Activity panel, with notifications as a filter (D-087). No shell integration needed (R-004's old dependency is gone). | M7, M6 |
 | Dark, modern, sleek, glassy transparency | R-005 | Dark-only theme tokens (D-054), Glass as the one drawing path (D-014, D-086), strong in-app glass with legibility tint, floating panels in the window; HUD mode later (D-055, D-086) | M10 |
 | Cross platform, performant, modular | R-006, R-007, R-008 | Platform seams (2.5) and per-command platform declarations (D-060) with Linux CI for the core; targets (10.6); assembly rule and interfaces (2.1, D-048) | M9, M10 |
@@ -102,7 +102,7 @@ profiles, M10 module API and packs, M11 change feed.
 | D-066 | "generated from metadata at build time" | Build time for built-ins; plugin, script, AI-written, extension, MCP and alias docs are indexed at load (10.10) |
 | D-014 | Glass fallback starts with Mica, which isn't see-through (D-054) | Settled: Acrylic → tint → opaque, Mica optional (AQ-94, D-069) |
 | D-014 | Performance mode as the default, Glass as a setting | Superseded: only Glass ships; Performance mode is dropped (D-086) |
-| D-018 | Community cheat sheets and curated library packs as sources | Cut (D-087) |
+| D-018 | Community cheat sheets and curated library packs as sources | Cut (D-087; curated library: owner to confirm, D-087) |
 | D-025 | Windows Terminal and iTerm2 scheme import | Cut (D-086): program colours are stripped, so a 16-colour palette has nothing to colour |
 | D-030 | Layer 2 extensions and MCP in the "first version" | Superseded: the control API is in v1; third-party out-of-process extensions, MCP in and MCP out come after v1 (D-087) |
 | D-055 | HUD mode timing | Superseded: floating panels inside the window in M4, the desktop-wide HUD Later (D-086); the concept stays |

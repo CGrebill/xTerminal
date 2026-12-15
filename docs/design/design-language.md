@@ -12,8 +12,8 @@
 | --- | --- |
 | Overall feel | Dark, modern, sleek, glassy (original notes) |
 | Platform | Windows 11 only, so Windows 11 visuals (Mica and acrylic backdrops) can be relied on with no Windows 10 fallbacks (D-068) |
-| Window | Performance mode by default: tint, no desktop blur. Glass mode is optional and blurs the desktop. Glass uses Acrylic → tint → opaque; Mica is offered as an optional "subtle" glass style (D-014, amended by D-069 through AQ-94). The command that switches them is `Switch effects Glass` / `Switch effects Performance` (AQ-97, D-073) |
-| Floating surfaces | In-app blur ("glass") for floating panels, palette and popups, in both modes (D-014) |
+| Window | Glass is the only drawing path (D-086): desktop blur behind the window, with Acrylic → tint → opaque; Mica is offered as an optional "subtle" glass style (D-014, amended by D-069 through AQ-94). The separate Performance mode is dropped (D-086, superseding D-014's setting). |
+| Floating surfaces | In-app blur ("glass") for floating panels, palette and popups (D-014, D-054) |
 | UI font | Inter (D-025) |
 | Code/monospace font | JetBrains Mono (D-025) |
 | Accent | Cyan, for focus, selection, links and the brand (D-054) |
@@ -89,6 +89,7 @@
 - **AQ-97** (architecture §13.10): Accepted as recommended (D-073). Glass and Performance are
   switched with `Switch effects Glass` and `Switch effects Performance`, separate from
   `Switch mode Tiled|HUD`. `HUD` stays as the mode's name, with help text spelling out
-  "heads-up display".
+  "heads-up display". D-086 later dropped Performance mode, so `Switch effects Performance` is
+  gone, and HUD mode (with `Switch mode HUD`) moved to Later.
 
 No question in this document is open.

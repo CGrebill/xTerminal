@@ -45,7 +45,7 @@ in any layout (D-016).
 - **P-01:** **Resolved (D-058):** one shared AI Chat.
 - **P-02:** **Resolved (D-059):** the Activity panel is added.
 - **P-03:** **Resolved:** System Monitor is one panel with all graphs, plus a "pop out this
-  graph" action that opens a single-metric panel (handy as a HUD widget).
+  graph" action that opens a single-metric panel (handy as a floating panel; HUD later, D-086).
 
 ## Panel contract (summary, details in `architecture/`)
 
