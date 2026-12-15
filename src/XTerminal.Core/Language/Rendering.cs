@@ -206,7 +206,16 @@ internal sealed partial class Resolver
         }
         else if (analysis.Top is { } reading)
         {
-            lines.Add(StripLine(reading.Binding));
+            List<string> undo = [];
+            lines.Add(string.Equals(reading.Binding.Command.Id, LanguageDefaults.UndoAction, StringComparison.Ordinal)
+                ? UndoStripLine(reading.Binding, undo)
+                : StripLine(reading.Binding));
+            lines.AddRange(undo);
+            if (RecycleNote(reading.Binding) is { } note)
+            {
+                lines.Add(note);
+            }
+
             if (top?.Arrow is { } arrow)
             {
                 lines.Add(arrow);
@@ -281,6 +290,75 @@ internal sealed partial class Resolver
         }
 
         return "▸ " + string.Join(" · ", parts);
+    }
+
+    /// <summary><c>▸ Undo · #12 Copy src ToHere (3 steps) · Modifies · Preview</c>: the target and what it reverses
+    /// (AQ-83). Notes go to <paramref name="notes"/>: nothing to undo, or that Enter asks first.</summary>
+    private string UndoStripLine(Binding binding, List<string> notes)
+    {
+        CommandDescriptor command = binding.Command;
+        var parts = new List<string> { WithDefault(_vocabulary.Word(command, true), command.Word) };
+        string? reference = command.Parameters.FirstOrDefault(p => p.ValueType == typeof(BlockRef)) is { } target ? binding.Text(target) : null;
+        int? number = reference is not null && reference.StartsWith('#') && int.TryParse(reference.AsSpan(1), System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : null;
+        UndoTargetInfo? info = reference is null ? _here.Undo.Latest : number is int id ? _here.Undo.ForBlock(id) : null;
+        if (info is not null)
+        {
+            parts.Add($"#{info.BlockNumber} {info.Text} ({info.Steps} {(info.Steps == 1 ? "step" : "steps")})");
+            if (info.Undone)
+            {
+                notes.Add($"#{info.BlockNumber} is already undone");
+            }
+            else if (!info.ThisRun)
+            {
+                notes.Add($"#{info.BlockNumber} is from an earlier session: Enter asks first.");
+            }
+            else if (!info.IsNewestBlock)
+            {
+                string newer = info.NewerBlocks.Count == 0 ? string.Empty
+                    : " Newer blocks stay as they are: " + string.Join(", ", info.NewerBlocks.Take(5).Select(b => "#" + b))
+                        + (info.NewerBlocks.Count > 5 ? ", …" : string.Empty);
+                notes.Add($"#{info.BlockNumber} isn't the newest block: Enter asks first.{newer}");
+            }
+        }
+        else
+        {
+            if (reference is not null)
+            {
+                parts.Add(reference);
+            }
+
+            notes.Add(reference is null ? "Nothing to undo in this Console" : $"{reference} has nothing to undo");
+        }
+
+        parts.Add(binding.Safety.ToString());
+        parts.Add(binding.Preview ? "Preview only" : "Preview");
+        return "▸ " + string.Join(" · ", parts);
+    }
+
+    /// <summary>For a path the command recycles: a share or a path of 260 characters or more may be deleted for good
+    /// (§3.6). Lexical only; Enter stays as it is, and the runner checks (build plan 5.10 question 1).</summary>
+    private string? RecycleNote(Binding binding)
+    {
+        foreach (ParameterDescriptor parameter in binding.Command.Parameters.Where(p => p.Recycles && binding.Values.ContainsKey(p)))
+        {
+            foreach (string value in binding.Texts(parameter))
+            {
+                string full = WindowsPath.Full(_here.Folder, _binder.Locate(value) ?? value);
+                if (full.StartsWith(@"\\", StringComparison.Ordinal))
+                {
+                    string[] parts = full[2..].Split('\\', StringSplitOptions.RemoveEmptyEntries);
+                    return $"May be permanent: \\\\{string.Join('\\', parts.Take(2))} has no Recycle Bin";
+                }
+
+                if (full.Length >= 260)
+                {
+                    return "May be permanent: the path is 260 characters or longer";
+                }
+            }
+        }
+
+        return null;
     }
 
     private static string WithDefault(string word, string defaultWord) =>

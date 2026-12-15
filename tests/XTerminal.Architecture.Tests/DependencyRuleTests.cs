@@ -23,7 +23,10 @@ public sealed class DependencyRuleTests
     ];
 
     /// <summary>Every src assembly this test project compiles against.</summary>
-    private static readonly string[] SrcAssemblies = ["XTerminal.Extensibility", "XTerminal.Core", "XTerminal.Modules", "XTerminal.UI", AppAssembly];
+    private static readonly string[] SrcAssemblies =
+        ["XTerminal.Extensibility", "XTerminal.Core", "XTerminal.Modules", "XTerminal.UI", "XTerminal.Platform.Windows", AppAssembly];
+
+    private const BindingFlags _allMethods = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
     [Theory]
     [InlineData("XTerminal.Core")]
@@ -95,11 +98,73 @@ public sealed class DependencyRuleTests
     public void Core_has_no_platform_invoke()
     {
         // D-089 item 4: the file system adapter lives in Core on the condition that it is BCL only, no P/Invoke.
-        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
-
-        Assert.DoesNotContain(Assembly.Load("XTerminal.Core").GetTypes().SelectMany(t => t.GetMethods(all)),
-            m => m.Attributes.HasFlag(MethodAttributes.PinvokeImpl));
+        Assert.Empty(NativeMethods("XTerminal.Core"));
     }
+
+    [Theory]
+    [InlineData("XTerminal.Extensibility")]
+    [InlineData("XTerminal.Core")]
+    [InlineData("XTerminal.Modules")]
+    [InlineData("XTerminal.UI")]
+    [InlineData("xTerminal")]
+    public void Only_platform_windows_declares_native_methods(string assemblyName)
+    {
+        // §2.2: Platform.Windows is the only place with Win32 P/Invoke.
+        Assert.Empty(NativeMethods(assemblyName));
+    }
+
+    [Fact]
+    public void Platform_windows_declares_native_methods()
+    {
+        // So the rule above can't pass because the check finds nothing anywhere (LibraryImport generates the stubs).
+        Assert.NotEmpty(NativeMethods("XTerminal.Platform.Windows"));
+    }
+
+    [Fact]
+    public void Platform_windows_references_only_core_extensibility_and_the_runtime()
+    {
+        AssemblyName[] references = Assembly.Load("XTerminal.Platform.Windows").GetReferencedAssemblies();
+
+        string[] violations = references
+            .Select(r => r.Name ?? string.Empty)
+            .Where(name => name is not ("XTerminal.Core" or "XTerminal.Extensibility")
+                && !name.StartsWith("System", StringComparison.Ordinal)
+                && !name.StartsWith("Microsoft.Win32", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.Empty(violations);
+        Assert.Contains(references, r => r.Name == "XTerminal.Core");
+    }
+
+    [Fact]
+    public void Only_app_references_platform_windows_among_the_compiled_assemblies()
+    {
+        string[] referencing = SrcAssemblies
+            .Where(name => Assembly.Load(name).GetReferencedAssemblies().Any(r => r.Name == "XTerminal.Platform.Windows"))
+            .ToArray();
+
+        Assert.Equal([AppAssembly], referencing);
+    }
+
+    [Fact]
+    public void Only_app_references_platform_windows_among_the_src_projects()
+    {
+        Assert.Equal(["XTerminal.App"], SrcProjectsReferencing("XTerminal.Platform.Windows"));
+    }
+
+    [Fact]
+    public void Platform_windows_project_references_only_core()
+    {
+        // §2.3: Platform.Windows → Core. The project file too, so a reference nothing uses yet is caught.
+        XDocument project = XDocument.Load(Path.Combine(RepositoryRoot(), "src", "XTerminal.Platform.Windows", "XTerminal.Platform.Windows.csproj"));
+
+        Assert.Equal(["XTerminal.Core"], project.Descendants("ProjectReference")
+            .Select(r => Path.GetFileNameWithoutExtension(((string?)r.Attribute("Include") ?? string.Empty).Replace('\\', '/'))));
+        Assert.Empty(project.Descendants("PackageReference"));
+    }
+
+    private static MethodInfo[] NativeMethods(string assemblyName) =>
+        [.. Assembly.Load(assemblyName).GetTypes().SelectMany(t => t.GetMethods(_allMethods)).Where(m => m.Attributes.HasFlag(MethodAttributes.PinvokeImpl))];
 
     [Fact]
     public void Only_app_references_modules_among_the_compiled_assemblies()

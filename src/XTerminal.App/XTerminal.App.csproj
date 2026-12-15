@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- xTerminal.exe: the composition root (architecture §2.2, §2.3 rule 3). The only project that references
-       XTerminal.UI. Framework-dependent here; the release pipeline publishes it self-contained and
-       ReadyToRun (D-005, D-029). -->
+       XTerminal.UI and XTerminal.Platform.Windows. Framework-dependent here; the release pipeline publishes it
+       self-contained and ReadyToRun (D-005, D-029). net11.0-windows for Platform.Windows; it still builds anywhere
+       (EnableWindowsTargeting), and off Windows it uses Core's defaults (the Linux startup probe). -->
   <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <OutputType>WinExe</OutputType>
     <AssemblyName>xTerminal</AssemblyName>
     <RootNamespace>XTerminal.App</RootNamespace>
@@ -16,5 +19,7 @@
     <ProjectReference Include="..\XTerminal.UI\XTerminal.UI.csproj" />
     <!-- The built-in modules: App is the composition root that adds them to the host (§2.3 rule 3, §2.4). -->
     <ProjectReference Include="..\XTerminal.Modules\XTerminal.Modules.csproj" />
+    <!-- The Windows adapters: the Recycle Bin and the file-error explainer (§2.5). -->
+    <ProjectReference Include="..\XTerminal.Platform.Windows\XTerminal.Platform.Windows.csproj" />
   </ItemGroup>
 </Project>

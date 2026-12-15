@@ -1,4 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- net11.0-windows, so it can load XTerminal.Platform.Windows and xTerminal.dll (build plan 5.1). Builds and runs
+       anywhere (EnableWindowsTargeting): the rules only read metadata. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
@@ -10,6 +16,7 @@
     <ProjectReference Include="..\..\src\XTerminal.Core\XTerminal.Core.csproj" />
     <ProjectReference Include="..\..\src\XTerminal.Modules\XTerminal.Modules.csproj" />
     <ProjectReference Include="..\..\src\XTerminal.UI\XTerminal.UI.csproj" />
+    <ProjectReference Include="..\..\src\XTerminal.Platform.Windows\XTerminal.Platform.Windows.csproj" />
     <ProjectReference Include="..\..\src\XTerminal.App\XTerminal.App.csproj" />
   </ItemGroup>
 </Project>

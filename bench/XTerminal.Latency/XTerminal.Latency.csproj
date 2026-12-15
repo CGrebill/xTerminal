@@ -19,7 +19,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\BenchResults.cs" Link="Shared\BenchResults.cs" />
-    <Compile Include="..\..\tests\XTerminal.Core.Tests\Fakes\InMemoryFileQueries.cs" Link="Fixtures\InMemoryFileQueries.cs" />
+    <Compile Include="..\..\tests\XTerminal.Core.Tests\Fakes\InMemoryFileSystem.cs" Link="Fixtures\InMemoryFileSystem.cs" />
+    <Compile Include="..\..\tests\XTerminal.Core.Tests\Fakes\FakeRecycleBin.cs" Link="Fixtures\FakeRecycleBin.cs" />
     <Compile Include="..\..\tests\XTerminal.Modules.Tests\Fixtures\FixtureHost.cs" Link="Fixtures\FixtureHost.cs" />
   </ItemGroup>
 </Project>

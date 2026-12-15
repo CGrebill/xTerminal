@@ -1,22 +1,26 @@
 using System.Reflection;
+using XTerminal.Core.Data;
 using XTerminal.Core.Language;
 using XTerminal.Extensibility;
 
 namespace XTerminal.Core.Engine;
 
 /// <summary>The embeddable core (architecture §2.4): the registry and Vocabulary built from modules, the language,
-/// the runner and the undo journal. The App builds one; tests and benchmarks build their own.</summary>
-public sealed class CommandHost
+/// the runner and the undo journal. The App builds one; tests and benchmarks build their own. Disposing it closes
+/// the journal file.</summary>
+public sealed class CommandHost : IDisposable
 {
-    internal CommandHost(CommandRegistry registry, IVocabulary vocabulary, IFileQueries files, string home,
-        IReadOnlyDictionary<string, string> environment, ISafetyPolicy policy)
+    internal CommandHost(CommandRegistry registry, IVocabulary vocabulary, FileServices files, string home,
+        IReadOnlyDictionary<string, string> environment, ISafetyPolicy policy, ISafetyClassifier classifier, DataFolder? data)
     {
         Registry = registry;
         Vocabulary = vocabulary;
-        Files = files;
+        Files = files.Queries;
         Home = home;
         Environment = environment;
-        CommandRunner = new CommandRunner(policy, files, Journal, home);
+        Data = data;
+        Journal = new UndoJournal(data is null ? null : new JournalStore(data), files);
+        CommandRunner = new CommandRunner(policy, classifier, files.Queries, Journal, home);
     }
 
     /// <summary>The commands.</summary>
@@ -31,8 +35,11 @@ public sealed class CommandHost
     /// <summary>The runner.</summary>
     public ICommandRunner Runner => CommandRunner;
 
-    /// <summary>The app-wide undo journal.</summary>
-    public UndoJournal Journal { get; } = new();
+    /// <summary>The app-wide undo journal: kept in the data folder when there is one, else in memory only.</summary>
+    public UndoJournal Journal { get; }
+
+    /// <summary>The data folder, or null when nothing is kept between runs.</summary>
+    public DataFolder? Data { get; }
 
     /// <summary>The file system queries commands use.</summary>
     public IFileQueries Files { get; }
@@ -62,6 +69,9 @@ public sealed class CommandHost
 
         return new Session(this, name, WindowsPath.Full(here, "."));
     }
+
+    /// <summary>Closes the journal file.</summary>
+    public void Dispose() => Journal.Dispose();
 }
 
 /// <summary>Builds a <see cref="CommandHost"/> (architecture §2.4).</summary>
@@ -69,6 +79,11 @@ public sealed class CommandHostBuilder
 {
     private readonly List<(IModule Module, Provenance Provenance)> _modules = [];
     private IFileQueries? _files;
+    private IFileOperations? _operations;
+    private IRecycleBin? _recycleBin;
+    private IFileErrorExplainer? _explainer;
+    private ISafetyClassifier? _classifier;
+    private DataFolder? _data;
     private string? _home;
     private IReadOnlyDictionary<string, string> _environment = new Dictionary<string, string>();
     private ISafetyPolicy _policy = new SafetyPolicy();
@@ -82,6 +97,46 @@ public sealed class CommandHostBuilder
     public CommandHostBuilder UseFileQueries(IFileQueries files)
     {
         _files = files ?? throw new ArgumentNullException(nameof(files));
+        return this;
+    }
+
+    /// <summary>The file system changes effects make. Default: <see cref="PhysicalFileOperations"/>.</summary>
+    /// <param name="operations">The operations.</param>
+    public CommandHostBuilder UseFileOperations(IFileOperations operations)
+    {
+        _operations = operations ?? throw new ArgumentNullException(nameof(operations));
+        return this;
+    }
+
+    /// <summary>The Recycle Bin. Default: <see cref="NoRecycleBin"/>; the App passes the Windows one.</summary>
+    /// <param name="recycleBin">The Recycle Bin.</param>
+    public CommandHostBuilder UseRecycleBin(IRecycleBin recycleBin)
+    {
+        _recycleBin = recycleBin ?? throw new ArgumentNullException(nameof(recycleBin));
+        return this;
+    }
+
+    /// <summary>Explains file errors. Default: <see cref="BasicFileErrorExplainer"/>.</summary>
+    /// <param name="explainer">The explainer.</param>
+    public CommandHostBuilder UseFileErrorExplainer(IFileErrorExplainer explainer)
+    {
+        _explainer = explainer ?? throw new ArgumentNullException(nameof(explainer));
+        return this;
+    }
+
+    /// <summary>The data folder for the undo journal and its blobs. Default: none, so the journal is in memory only.</summary>
+    /// <param name="data">The data folder.</param>
+    public CommandHostBuilder UseDataFolder(DataFolder data)
+    {
+        _data = data ?? throw new ArgumentNullException(nameof(data));
+        return this;
+    }
+
+    /// <summary>The safety classifier. Default: <see cref="SafetyClassifier"/> over the file queries and Recycle Bin.</summary>
+    /// <param name="classifier">The classifier.</param>
+    public CommandHostBuilder UseSafetyClassifier(ISafetyClassifier classifier)
+    {
+        _classifier = classifier ?? throw new ArgumentNullException(nameof(classifier));
         return this;
     }
 
@@ -147,8 +202,12 @@ public sealed class CommandHostBuilder
         IVocabulary vocabulary = VocabularySnapshot.Build(registry, builtInPacks, pluginPacks, userLayer: null);
         var environment = new Dictionary<string, string>(_environment, StringComparer.OrdinalIgnoreCase);
         string home = _home ?? System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile);
-        return new CommandHost(registry, vocabulary, _files ?? new PhysicalFileQueries(), WindowsPath.Full(home, "."),
-            environment.AsReadOnly(), _policy);
+        IFileQueries queries = _files ?? new PhysicalFileQueries();
+        IRecycleBin recycleBin = _recycleBin ?? new NoRecycleBin();
+        var files = new FileServices(queries, _operations ?? new PhysicalFileOperations(), recycleBin,
+            _explainer ?? new BasicFileErrorExplainer(), BlobStore.For(_data));
+        return new CommandHost(registry, vocabulary, files, WindowsPath.Full(home, "."), environment.AsReadOnly(), _policy,
+            _classifier ?? new SafetyClassifier(queries, recycleBin), _data);
     }
 
     private sealed class ModuleBuilder(IModule module) : IModuleBuilder

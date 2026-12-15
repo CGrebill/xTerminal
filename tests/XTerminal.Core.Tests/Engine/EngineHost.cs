@@ -14,17 +14,23 @@ internal static class EngineHost
     /// <summary>How long a reading must stay unchanged before the helpers call it settled.</summary>
     private static readonly TimeSpan QuietWindow = TimeSpan.FromMilliseconds(500);
 
-    public static InMemoryFileQueries Files() => new InMemoryFileQueries()
+    public static InMemoryFileSystem Files() => new InMemoryFileSystem()
         .AddEntries(Here, @"src\", @"src\App\", @"src\App\App.csproj", @"a\", @"b\", @"My Docs\", "README.md", ".gitignore")
         .AddEntries(Home, @"x\")
         .AddFolder(@"C:\root\x");
 
-    public static CommandHost Build(InMemoryFileQueries? files = null, IModule? module = null) => CommandHost.CreateBuilder()
-        .UseFileQueries(files ?? Files())
-        .UseHome(Home)
-        .UseEnvironment(new Dictionary<string, string> { ["ROOT"] = @"C:\root" })
-        .AddModule(module ?? new EngineTestModule())
-        .Build();
+    public static CommandHost Build(InMemoryFileSystem? files = null, IModule? module = null) => Builder(files ?? Files(), module).Build();
+
+    /// <summary>The builder <see cref="Build"/> uses: the files for queries and operations, and a fake Recycle Bin
+    /// (or <paramref name="recycleBin"/>) over them.</summary>
+    public static CommandHostBuilder Builder(InMemoryFileSystem files, IModule? module = null, FakeRecycleBin? recycleBin = null) =>
+        CommandHost.CreateBuilder()
+            .UseFileQueries(files)
+            .UseFileOperations(files)
+            .UseRecycleBin(recycleBin ?? new FakeRecycleBin(files))
+            .UseHome(Home)
+            .UseEnvironment(new Dictionary<string, string> { ["ROOT"] = @"C:\root" })
+            .AddModule(module ?? new EngineTestModule());
 
     public static async Task<ISession> SessionAsync(CommandHost host, string here = Here)
     {

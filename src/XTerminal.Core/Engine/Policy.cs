@@ -32,12 +32,21 @@ public interface ISafetyPolicy
     PolicyDecision Decide(BoundCommand command, InvocationInfo invocation);
 }
 
-/// <summary>The §3.8 policy as far as M1 slice 1 goes: the user column and live views. The AI, RPC, MCP, extension
-/// and script rows arrive with those invokers (M3, M5); until then they are denied. It fails closed.</summary>
+/// <summary>The §3.8 policy as far as M1 goes: the user column and live views. The AI, RPC, MCP, extension and script
+/// rows arrive with those invokers (M3, M5); until then they are denied. It fails closed. A Preview changes nothing, so
+/// what would be confirmed is allowed as a preview; what is denied stays denied.</summary>
 public sealed class SafetyPolicy : ISafetyPolicy
 {
     /// <inheritdoc/>
     public PolicyDecision Decide(BoundCommand command, InvocationInfo invocation)
+    {
+        PolicyDecision decision = DecideRun(command, invocation);
+        return invocation.Mode == RunMode.Preview && decision.Verdict is PolicyVerdict.Confirm or PolicyVerdict.Approve
+            ? new(PolicyVerdict.Allow)
+            : decision;
+    }
+
+    private static PolicyDecision DecideRun(BoundCommand command, InvocationInfo invocation)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(invocation);

@@ -1,6 +1,7 @@
-<!-- The Console (architecture §6.1): the block list, the input line and, under it, the interpretation strip. The
-     input is a plain TextBox for now (AQ-51 fallback); the input editor comes later in M1. A block shows its first
-     200 items (§6.3); the frame-synchronized drain and virtualized segments come with the table view. -->
+<!-- The Console (architecture §6.1): the block list, the input line, the minimal chooser under it and the
+     interpretation strip. The input is a plain TextBox for now (AQ-51 fallback); the input editor comes later in M1. A
+     block shows its first 200 items (§6.3), its plan and inline prompt (§6.1, §6.2) and its progress lanes (§3.9); the
+     frame-synchronized drain and virtualized segments come with the table view. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:XTerminal.UI"
@@ -29,6 +30,10 @@
     <Style Selector="Border.rail.warning">
       <Setter Property="Background" Value="{DynamicResource Xt.Warning}" />
     </Style>
+    <!-- After .active, so a waiting block shows why it waits (§6.6). -->
+    <Style Selector="Border.rail.approval">
+      <Setter Property="Background" Value="{DynamicResource Xt.Approval}" />
+    </Style>
     <Style Selector="Border.rail.choose">
       <Setter Property="Background" Value="{DynamicResource Xt.NeedsInput}" />
     </Style>
@@ -44,8 +49,25 @@
     <Style Selector="TextBlock.failure">
       <Setter Property="Foreground" Value="{DynamicResource Xt.Failure}" />
     </Style>
+    <Style Selector="TextBlock.warning">
+      <Setter Property="Foreground" Value="{DynamicResource Xt.Warning}" />
+    </Style>
     <Style Selector="TextBlock.glyph">
       <Setter Property="Foreground" Value="{DynamicResource Xt.Accent}" />
+    </Style>
+    <Style Selector="Border.prompt">
+      <Setter Property="Background" Value="{DynamicResource Xt.Surface2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Xt.Approval}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Xt.Radius}" />
+      <Setter Property="Padding" Value="8,6" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="Border.prompt:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource Xt.Accent}" />
+    </Style>
+    <Style Selector="Button.destructive">
+      <Setter Property="Foreground" Value="{DynamicResource Xt.Failure}" />
     </Style>
     <Style Selector="TextBox#Input">
       <Setter Property="FontFamily" Value="{DynamicResource Xt.Font.Code}" />
@@ -53,84 +75,140 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="*,Auto,Auto" Margin="12">
-    <ScrollViewer x:Name="BlockScroller" Grid.Row="0">
-      <ItemsControl x:Name="BlockList">
-        <ItemsControl.DataTemplates>
-          <!-- A session block: header, summary and duration, then its items. -->
-          <DataTemplate DataType="ui:BlockViewModel" x:DataType="ui:BlockViewModel">
-            <Border Classes="block">
-              <DockPanel>
-                <Border DockPanel.Dock="Left" Classes="rail"
-                        Classes.active="{Binding IsActive}"
-                        Classes.success="{Binding IsSucceeded}"
-                        Classes.warning="{Binding IsWarning}"
-                        Classes.problem="{Binding IsFailed}" />
-                <StackPanel Margin="10,6" Spacing="2">
-                  <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding DurationText}" Classes="muted" />
-                    <TextBlock Text="{Binding Header}" Classes="code" TextTrimming="CharacterEllipsis" />
+  <!-- Templates are looked up through the logical tree, so a block's items and its plan share them. -->
+  <UserControl.DataTemplates>
+    <!-- A session block: header and progress, summary and duration, the plan and the prompt, then its items. -->
+    <DataTemplate DataType="ui:BlockViewModel" x:DataType="ui:BlockViewModel">
+      <Border Classes="block" AutomationProperties.Name="{Binding Header}">
+        <DockPanel>
+          <Border DockPanel.Dock="Left" Classes="rail"
+                  Classes.active="{Binding IsActive}"
+                  Classes.approval="{Binding IsAwaitingApproval}"
+                  Classes.choose="{Binding IsNeedsInput}"
+                  Classes.success="{Binding IsSucceeded}"
+                  Classes.warning="{Binding IsWarning}"
+                  Classes.problem="{Binding IsFailed}" />
+          <StackPanel Margin="10,6" Spacing="2">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding DurationText}" Classes="muted" />
+              <TextBlock Text="{Binding Header}" Classes="code" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <!-- Progress (§3.9): one bar per running lane. -->
+            <ItemsControl ItemsSource="{Binding Lanes}" IsVisible="{Binding HasLanes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="ui:LaneView">
+                  <DockPanel Margin="0,2">
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Label}" Classes="muted" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Text}" Classes="muted" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" IsIndeterminate="{Binding IsIndeterminate}"
+                                 MinHeight="4" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}" />
                   </DockPanel>
-                  <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                  <ItemsControl ItemsSource="{Binding Items}" Margin="0,4,0,0">
-                    <ItemsControl.DataTemplates>
-                      <!-- A file or folder: glyph, name, size, modified (stable columns, D-088). -->
-                      <DataTemplate DataType="xt:FileEntry" x:DataType="xt:FileEntry">
-                        <Grid ColumnDefinitions="18,*,90,130">
-                          <TextBlock Grid.Column="0" Classes="glyph" Text="{Binding IsFolder, Converter={x:Static ui:ItemFormats.Glyph}}" />
-                          <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="code" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="2" Classes="muted" TextAlignment="Right"
-                                     Text="{Binding Length, Converter={x:Static ui:ItemFormats.Size}}" />
-                          <TextBlock Grid.Column="3" Classes="muted" TextAlignment="Right"
-                                     Text="{Binding LastWriteTime, Converter={x:Static ui:ItemFormats.Modified}}" />
-                        </Grid>
-                      </DataTemplate>
-                      <DataTemplate DataType="xt:MessageItem" x:DataType="xt:MessageItem">
-                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                      </DataTemplate>
-                      <!-- An error: the message, a muted hint, and its suggestions as "Try:" lines (§3.9). -->
-                      <DataTemplate DataType="xt:ErrorItem" x:DataType="xt:ErrorItem">
-                        <StackPanel Spacing="1">
-                          <TextBlock Text="{Binding Message}" Classes="failure" TextWrapping="Wrap" />
-                          <TextBlock Text="{Binding Hint}" Classes="muted" TextWrapping="Wrap"
-                                     IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                          <ItemsControl ItemsSource="{Binding Suggestions}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="sys:String">
-                                <TextBlock Text="{Binding StringFormat='Try: {0}'}" Classes="muted code" />
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </StackPanel>
-                      </DataTemplate>
-                      <!-- Anything else: its text. -->
-                      <DataTemplate DataType="sys:Object" x:DataType="sys:Object">
-                        <TextBlock Text="{Binding Converter={x:Static ui:ItemFormats.Text}}" TextWrapping="Wrap" />
-                      </DataTemplate>
-                    </ItemsControl.DataTemplates>
-                  </ItemsControl>
-                  <TextBlock Text="{Binding ShowAllText}" Classes="muted" IsVisible="{Binding HasMore}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <!-- The plan (§6.2): what an AwaitingApproval block asks about, or what a Previewed block would do. -->
+            <ItemsControl x:Name="Plan" ItemsSource="{Binding PlanItems}" IsVisible="{Binding ShowsPlan}" Margin="0,4,0,0"
+                          AutomationProperties.Name="Plan" />
+            <!-- The inline prompt (§6.1): Esc or Cancel says no; the Confirm button or its access key says yes. -->
+            <Border x:Name="PromptPanel" Classes="prompt" Focusable="True" IsVisible="{Binding HasPrompt}"
+                    AutomationProperties.Name="{Binding PromptQuestion}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding PromptQuestion}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button x:Name="ConfirmButton" Classes.destructive="{Binding IsDestructivePrompt}"
+                          AutomationProperties.Name="{Binding ConfirmAccessText}">
+                    <AccessText Text="{Binding ConfirmAccessText}" />
+                  </Button>
+                  <TextBlock Text="{Binding ConfirmKeyText}" Classes="muted" VerticalAlignment="Center" />
+                  <Button x:Name="CancelButton" Content="{Binding CancelLabel}" AutomationProperties.Name="{Binding CancelLabel}" />
+                  <TextBlock Text="Esc" Classes="muted" VerticalAlignment="Center" />
                 </StackPanel>
-              </DockPanel>
+              </StackPanel>
             </Border>
-          </DataTemplate>
-          <!-- A notice: Enter on a line that doesn't run. Unnumbered, no session block (§5.6). -->
-          <DataTemplate DataType="ui:NoticeBlock" x:DataType="ui:NoticeBlock">
-            <Border Classes="block">
-              <DockPanel>
-                <Border DockPanel.Dock="Left" Classes="rail"
-                        Classes.choose="{Binding IsChooser}"
-                        Classes.problem="{Binding IsDiagnostic}" />
-                <StackPanel Margin="10,6" Spacing="2">
-                  <TextBlock Text="{Binding Input}" Classes="code" />
-                  <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding Body}" Classes="muted" TextWrapping="Wrap" />
-                </StackPanel>
-              </DockPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.DataTemplates>
-      </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Items}" Margin="0,4,0,0" />
+            <TextBlock Text="{Binding ShowAllText}" Classes="muted" IsVisible="{Binding HasMore}" />
+            <!-- §6.2 "Run it": starts the previewed command for real, as a new block. -->
+            <Button x:Name="RunItButton" Content="Run it" IsVisible="{Binding CanRunIt}" Margin="0,4,0,0"
+                    AutomationProperties.Name="Run it" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </DataTemplate>
+    <!-- A notice: Enter on a line that doesn't run, or a notice from xTerminal at start. Unnumbered, no session block (§5.6). -->
+    <DataTemplate DataType="ui:NoticeBlock" x:DataType="ui:NoticeBlock">
+      <Border Classes="block" AutomationProperties.Name="{Binding Summary}">
+        <DockPanel>
+          <Border DockPanel.Dock="Left" Classes="rail"
+                  Classes.choose="{Binding IsChooser}"
+                  Classes.problem="{Binding IsDiagnostic}"
+                  Classes.warning="{Binding IsStartup}" />
+          <StackPanel Margin="10,6" Spacing="2">
+            <TextBlock Text="{Binding Input}" Classes="code" />
+            <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Body}" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </DataTemplate>
+    <!-- A file or folder: glyph, name, size, modified (stable columns, D-088). -->
+    <DataTemplate DataType="xt:FileEntry" x:DataType="xt:FileEntry">
+      <Grid ColumnDefinitions="18,*,90,130">
+        <TextBlock Grid.Column="0" Classes="glyph" Text="{Binding IsFolder, Converter={x:Static ui:ItemFormats.Glyph}}" />
+        <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="code" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="2" Classes="muted" TextAlignment="Right"
+                   Text="{Binding Length, Converter={x:Static ui:ItemFormats.Size}}" />
+        <TextBlock Grid.Column="3" Classes="muted" TextAlignment="Right"
+                   Text="{Binding LastWriteTime, Converter={x:Static ui:ItemFormats.Modified}}" />
+      </Grid>
+    </DataTemplate>
+    <!-- A planned change (§6.2): kind glyph, target, detail, size. -->
+    <DataTemplate DataType="xt:PlannedChange" x:DataType="xt:PlannedChange">
+      <Grid ColumnDefinitions="18,*,Auto,90" AutomationProperties.Name="{Binding Converter={x:Static ui:ItemFormats.Text}}">
+        <TextBlock Grid.Column="0" Classes="glyph" Text="{Binding Kind, Converter={x:Static ui:ItemFormats.ChangeGlyph}}" />
+        <TextBlock Grid.Column="1" Text="{Binding Target}" Classes="code" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Column="2" Text="{Binding Detail}" Classes="muted" Margin="8,0,0,0" />
+        <TextBlock Grid.Column="3" Classes="muted" TextAlignment="Right"
+                   Text="{Binding Size, Converter={x:Static ui:ItemFormats.Size}}" />
+      </Grid>
+    </DataTemplate>
+    <!-- An undo journal entry (Show history Undoable): block number, text, steps, time, and "earlier session". -->
+    <DataTemplate DataType="xt:UndoEntryInfo" x:DataType="xt:UndoEntryInfo">
+      <TextBlock Text="{Binding Converter={x:Static ui:ItemFormats.Text}}" Classes="code" TextWrapping="Wrap"
+                 AutomationProperties.Name="{Binding Converter={x:Static ui:ItemFormats.Text}}" />
+    </DataTemplate>
+    <!-- A message; a warning shows the warning glyph. -->
+    <DataTemplate DataType="xt:MessageItem" x:DataType="xt:MessageItem">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Left" Text="{Binding Severity, Converter={x:Static ui:ItemFormats.SeverityGlyph}}" Classes="warning"
+                   Margin="0,0,6,0" IsVisible="{Binding Severity, Converter={x:Static ui:ItemFormats.IsWarning}}" />
+        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+      </DockPanel>
+    </DataTemplate>
+    <!-- An error: the message, a muted hint, and its suggestions as "Try:" lines (§3.9). -->
+    <DataTemplate DataType="xt:ErrorItem" x:DataType="xt:ErrorItem">
+      <StackPanel Spacing="1">
+        <TextBlock Text="{Binding Message}" Classes="failure" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Hint}" Classes="muted" TextWrapping="Wrap"
+                   IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ItemsControl ItemsSource="{Binding Suggestions}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="sys:String">
+              <TextBlock Text="{Binding StringFormat='Try: {0}'}" Classes="muted code" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+    <!-- Anything else: its text. Last, so every template above wins. -->
+    <DataTemplate DataType="sys:Object" x:DataType="sys:Object">
+      <TextBlock Text="{Binding Converter={x:Static ui:ItemFormats.Text}}" TextWrapping="Wrap" />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Grid RowDefinitions="*,Auto,Auto,Auto" Margin="12">
+    <ScrollViewer x:Name="BlockScroller" Grid.Row="0">
+      <ItemsControl x:Name="BlockList" />
     </ScrollViewer>
 
     <Border Grid.Row="1" Margin="0,6,0,0" Padding="8,4" CornerRadius="{DynamicResource Xt.Radius}"
@@ -139,10 +217,30 @@
         <TextBlock x:Name="Here" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,8,0" Classes="muted"
                    FontFamily="{DynamicResource Xt.Font.Code}" />
         <TextBox x:Name="Input" AcceptsReturn="False" BorderThickness="0" Background="Transparent"
-                 PlaceholderText="Type a command, for example List or Navigate src" />
+                 PlaceholderText="Type a command, for example List or Navigate src" AutomationProperties.Name="Command line" />
       </DockPanel>
     </Border>
 
-    <TextBlock x:Name="Strip" Grid.Row="2" Margin="8,6,8,0" Classes="muted" TextWrapping="Wrap" />
+    <!-- The minimal chooser (§4.3, S2): Up and Down move, Enter takes the choice, Esc keeps the line. The input keeps
+         the focus, so it never takes it. -->
+    <Border x:Name="ChooserPanel" Grid.Row="2" Margin="0,4,0,0" Padding="4" IsVisible="False"
+            CornerRadius="{DynamicResource Xt.Radius}" Background="{DynamicResource Xt.Surface2}"
+            BorderBrush="{DynamicResource Xt.NeedsInput}" BorderThickness="1">
+      <StackPanel Spacing="2">
+        <ListBox x:Name="Chooser" Focusable="False" Background="Transparent" AutomationProperties.Name="Choices">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="ui:ChoiceView">
+              <DockPanel AutomationProperties.Name="{Binding Text}">
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Note}" Classes="muted" Margin="12,0,0,0" />
+                <TextBlock Text="{Binding Text}" Classes="code" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock x:Name="ChooserFooter" Classes="muted" Margin="6,0" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <TextBlock x:Name="Strip" Grid.Row="3" Margin="8,6,8,0" Classes="muted" TextWrapping="Wrap" />
   </Grid>
 </UserControl>

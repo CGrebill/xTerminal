@@ -52,7 +52,7 @@ internal static partial class StartupLatency
         }
 
         string name = OperatingSystem.IsWindows() ? "xTerminal.exe" : "xTerminal";
-        string path = Path.Combine(root, "src", "XTerminal.App", "bin", "Release", "net11.0", name);
+        string path = Path.Combine(root, "src", "XTerminal.App", "bin", "Release", "net11.0-windows", name);
         return File.Exists(path) ? path : null;
     }
 

@@ -60,6 +60,9 @@ internal static class LanguageDefaults
     /// <summary>The default action of a file item: <c>notes.md</c> opens.</summary>
     public const string FileAction = "files.open";
 
+    /// <summary><c>Undo</c>: its strip names what it would reverse (AQ-83).</summary>
+    public const string UndoAction = "core.undo";
+
     /// <summary>Commands besides ReadOnly ones that a CommandLine value may repeat: <c>Build</c> and <c>Test</c> (OP-08).</summary>
     public static readonly HashSet<string> RepeatableIds = new(StringComparer.Ordinal) { "project.build", "project.test" };
 

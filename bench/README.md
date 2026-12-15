@@ -26,7 +26,7 @@ dotnet run -c Release --project bench/XTerminal.Latency -- --label owner
 | `--label <label>` | both | Names the result files: lowercase letters, digits and hyphens. Default `local` |
 | `--results <folder>` | both | Where results go. Default `bench/results` |
 | other options | Benchmarks | Passed to BenchmarkDotNet, for example `--filter '*Tokenize*'` or `--job short` |
-| `--app <path>` | Latency | The `xTerminal.exe` to launch. Default: the Release build in `src/XTerminal.App/bin/Release/net11.0/` |
+| `--app <path>` | Latency | The `xTerminal.exe` to launch. Default: the Release build in `src/XTerminal.App/bin/Release/net11.0-windows/` |
 | `--runs <n>`, `--warmup <n>` | Latency | Counted startup runs (default 10) and uncounted runs made first (default 1; the target is a warm start) |
 | `--rounds <n>` | Latency | How often every line is typed after an uncounted warm-up round (default 20) |
 | `--skip-startup`, `--skip-keystroke` | Latency | Leave a part out |

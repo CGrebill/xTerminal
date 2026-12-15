@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows implementations of the seams in architecture §2.5: thin P/Invoke adapters, every rule stays in Core
+       (build plan 5.4). The only place with Win32 P/Invoke (§2.2). References Core only (§2.3); App is the one src
+       project that references it. Builds anywhere (EnableWindowsTargeting); runs only on Windows. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>XTerminal.Platform.Windows</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XTerminal.Core\XTerminal.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="XTerminal.Platform.Windows.Tests" />
+  </ItemGroup>
+</Project>

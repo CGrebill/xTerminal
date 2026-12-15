@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows adapters against the real Recycle Bin, shell and Restart Manager (build plan 5.7). Builds anywhere
+       (EnableWindowsTargeting); every test starts with Assert.SkipUnless(OperatingSystem.IsWindows(), ...), so on
+       Linux they report skipped and on windows-latest they must pass. Modules is referenced for the one test that
+       runs Delete through a real host (a test project may, §2.3 binds src projects only). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XTerminal.Platform.Windows\XTerminal.Platform.Windows.csproj" />
+    <ProjectReference Include="..\..\src\XTerminal.Core\XTerminal.Core.csproj" />
+    <ProjectReference Include="..\..\src\XTerminal.Modules\XTerminal.Modules.csproj" />
+  </ItemGroup>
+</Project>

@@ -1559,3 +1559,33 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
      beside `AddCommands(Assembly)`, so several modules can share `XTerminal.Modules`.
 - Consequences: Slice 1 builds on these. The other questions in the plan's §4 stay open until
   their slices.
+
+## D-090: Technical defaults for M1 slice 2
+- Date: 2026-12-15
+- Status: Accepted (technical defaults; the owner may revisit any of them)
+- Context: Slice 2 (file changes, `Preview`, `Undo`, the persistent undo journal, the Recycle
+  Bin) needs working answers to points the architecture leaves open. The build plan lists them in
+  `research/m1-build-plan.md` §5.11, with five owner questions in §5.10.
+- Decision: Slice 2 follows the 38 defaults of build plan §5.11 as written there. The ones most
+  likely to matter to the owner:
+  1. **Recycle Bin check after Enter (§5.10 q1).** The keystroke path never waits for the disk,
+     so whether an item can go to the Recycle Bin is checked when the block runs. The confirm card
+     says "permanent: …". The strip notes only the cases it can tell from the text (UNC, long
+     paths).
+  2. **Undo of an older block (AQ-83, §5.10 q2)** lists the steps and then asks, inside the new
+     `Undo` block. Saying no ends that block Cancelled.
+  3. **Ids (§5.10 q3):** `core.undo`, `core.show-history`, `core.create-checkpoint` and
+     `core.undo-checkpoint`. The owner confirms them before the first release that ships them;
+     ids never change after that (§3.1).
+  4. **An overwrite that can't be saved (§5.10 q4)** stays Modifies, as §3.6 and §3.8 say. The
+     preview says it can't be undone.
+  5. **The journal hook (§5.10 q5):** `Undo`, `Show history Undoable` and the checkpoint commands
+     reach the journal through a public `IUndoService` that only Core-provenance commands receive.
+  6. **Data folder (OP-14):** `--data <path>`, else `data\` next to `app\` when installed, else
+     `artifacts\devdata` in the repository, else `%LOCALAPPDATA%\xTerminal\devdata`. Created on the
+     first change.
+  7. **One writer.** Only the xTerminal that holds the journal file writes to it and to its saved
+     content. A second one keeps its undo history in memory and says so.
+  8. **An undo step that fails part way** leaves its entry open so it can be tried again.
+- Consequences: Slice 2 builds on these. `net11.0-windows` projects build on Linux and their tests
+  skip there (verified); App and the architecture tests now target `net11.0-windows`.

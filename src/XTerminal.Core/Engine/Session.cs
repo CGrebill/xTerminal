@@ -165,10 +165,15 @@ internal sealed class Session : ISession, IBlockCache
         }
     }
 
-    public ParseContext CreateParseContext()
+    public ParseContext CreateParseContext() => CreateParseContext(withUndo: true);
+
+    private ParseContext CreateParseContext(bool withUndo)
     {
         string here = Here;
-        var snapshot = new HereSnapshot(here, _host.Home, _cache.For(here), EmptyCaches.Instance, EmptyCaches.Instance, EmptyCaches.Instance, this);
+        var snapshot = new HereSnapshot(here, _host.Home, _cache.For(here), EmptyCaches.Instance, EmptyCaches.Instance, EmptyCaches.Instance, this)
+        {
+            Undo = withUndo ? new UndoCache(this) : EmptyUndoCache.Instance,
+        };
         return new ParseContext(_host.Registry, _host.Vocabulary, snapshot) { Environment = _host.Environment };
     }
 
@@ -184,8 +189,12 @@ internal sealed class Session : ISession, IBlockCache
         }
 
         string canonical = _host.Language.ToCanonicalText(result.Command.Unbound, context).Text ?? candidate.Text;
-        return _host.CommandRunner.Start(result.Command, this, invoker, RunMode.Run, new BlockText(typedText, candidate.Arrow, canonical));
+        RunMode mode = result.Command.Preview ? RunMode.Preview : RunMode.Run;
+        return _host.CommandRunner.Start(result.Command, this, invoker, mode, new BlockText(typedText, candidate.Arrow, canonical));
     }
+
+    /// <summary>An id form in the user's words, or null when no text parses back to it (§4.10).</summary>
+    internal string? Render(CommandForm form) => _host.Language.ToCanonicalText(form, CreateParseContext(withUndo: false)).Text;
 
     /// <summary>The line of a command started without one: its unbound form in the user's words.</summary>
     internal BlockText Describe(BoundCommand command)
@@ -194,12 +203,12 @@ internal sealed class Session : ISession, IBlockCache
         return new BlockText(text, null, text);
     }
 
-    internal Block AddBlock(BlockText text, BoundCommand command, Invoker invoker)
+    internal Block AddBlock(BlockText text, BoundCommand command, Invoker invoker, RunMode mode = RunMode.Run)
     {
         Block block;
         lock (_gate)
         {
-            block = new Block(++_lastNumber, text, command, invoker);
+            block = new Block(++_lastNumber, text, command, invoker, mode);
             _blocks.Add(block);
         }
 
@@ -285,6 +294,35 @@ internal sealed class Session : ISession, IBlockCache
             {
             }
         }
+    }
+
+    /// <summary>The journal as the strip reads it (AQ-83): what <c>Undo</c> and <c>Undo #n</c> would reverse in this
+    /// Console. Reads take the journal's lock briefly and never wait for it to load.</summary>
+    private sealed class UndoCache(Session session) : IUndoCache
+    {
+        public UndoTargetInfo? Latest => session._host.Journal.Read(j => j.LatestEntry(session.Name) is { } e ? session.Target(j, e) : null);
+
+        public UndoTargetInfo? ForBlock(int blockNumber) =>
+            session._host.Journal.Read(j => j.FindEntry(session.Name, blockNumber) is { } e ? session.Target(j, e) : null);
+    }
+
+    private UndoTargetInfo Target(UndoJournal journal, UndoJournal.Entry entry)
+    {
+        bool thisRun = entry.RunId == journal.RunId;
+        int[] newer;
+        lock (_gate)
+        {
+            newer = thisRun ? [.. _blocks.Where(b => b.Number > entry.BlockNumber).Select(b => b.Number)] : [];
+        }
+
+        // Rendered once and kept: the words of an entry don't change while it is shown.
+        entry.Text ??= (entry.Unbound ?? entry.Bound) is { } form ? Render(form) : null;
+        string text = entry.Text ?? entry.Bound?.Id ?? "a command";
+        return new UndoTargetInfo(entry.BlockNumber, thisRun, text, entry.Steps.Count, thisRun && newer.Length == 0)
+        {
+            NewerBlocks = newer,
+            Undone = entry.State == UndoEntryState.Undone,
+        };
     }
 
     /// <summary>Changes the session for a <see cref="Traits.SessionState"/> command (§3.2).</summary>

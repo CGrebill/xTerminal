@@ -87,3 +87,11 @@ public sealed class RawTailAttribute : Attribute
 public sealed class MustExistAttribute : Attribute
 {
 }
+
+/// <summary>Marks a path parameter whose files and folders the command deletes to the Recycle Bin (architecture §3.4,
+/// §3.6). The safety classifier raises the command to Destructive when one of them can't be recycled, so the user
+/// confirms a delete that would be permanent.</summary>
+[AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = true)]
+public sealed class RecyclesAttribute : Attribute
+{
+}

@@ -23,11 +23,11 @@ public sealed class ConsoleViewTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>The fixture host, a session at <c>C:\src\app</c> with its first listing cached, and a window on it.</summary>
-    private static async Task<MainWindow> ShowWindowAsync(InMemoryFileQueries? files = null)
+    internal static async Task<MainWindow> ShowWindowAsync(InMemoryFileSystem? files = null, TimeProvider? clock = null)
     {
         CommandHost host = FixtureHost.Build(files);
         ISession session = await FixtureHost.SessionAsync(host, cancellationToken: Token);
-        var window = new MainWindow(new ConsoleView(host.Language, session));
+        var window = new MainWindow(new ConsoleView(host.Language, session, host.Runner, clock));
         window.Show();
         window.Console.FocusInput();
         Dispatcher.UIThread.RunJobs();
@@ -38,14 +38,14 @@ public sealed class ConsoleViewTests
     private static string Expected(ConsoleView console, string line) =>
         string.Join('\n', new CommandLanguage().Interpret(line, console.Session.CreateParseContext()).Strip);
 
-    private static void PressEnter(MainWindow window)
+    internal static void PressEnter(MainWindow window)
     {
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
     }
 
     /// <summary>Types a line, presses Enter, and waits until the block it started is final and shown.</summary>
-    private static async Task<BlockViewModel> RunAsync(MainWindow window, string line)
+    internal static async Task<BlockViewModel> RunAsync(MainWindow window, string line)
     {
         window.KeyTextInput(line);
         PressEnter(window);
@@ -161,7 +161,7 @@ public sealed class ConsoleViewTests
     }
 
     [AvaloniaFact]
-    public async Task Enter_on_a_chooser_line_adds_a_notice_and_no_session_block()
+    public async Task Enter_on_a_chooser_line_opens_the_chooser_and_no_session_block()
     {
         // A folder named Up makes `Navigate Up` read two ways: the keyword or the folder (§4.3 collision).
         MainWindow window = await ShowWindowAsync(FixtureHost.Files().AddEntries(FixtureHost.Here, @"Up\"));
@@ -171,9 +171,12 @@ public sealed class ConsoleViewTests
         Assert.Equal(EnterAction.Chooser, console.Current?.Enter);
         PressEnter(window);
 
-        NoticeBlock notice = Assert.IsType<NoticeBlock>(Assert.Single(console.Blocks));
-        Assert.Equal(NoticeKind.Chooser, notice.Kind);
-        Assert.Contains(notice.Details, line => line.StartsWith("1. ", StringComparison.Ordinal));
+        Assert.True(console.IsChooserOpen);
+        Assert.Equal(console.Current!.Choices.Select(c => c.Text), console.Choices.Select(c => c.Text));
+        Assert.True(console.Choices.Count >= 2);
+        Assert.Equal(0, console.ChooserIndex);
+        Assert.Equal("Navigate Up", console.InputBox.Text);
+        Assert.Empty(console.Blocks);
         Assert.Empty(console.Session.Blocks);
     }
 
@@ -272,7 +275,7 @@ public sealed class ConsoleViewTests
     [AvaloniaFact]
     public async Task Enter_reads_the_line_again_against_the_settled_cache()
     {
-        InMemoryFileQueries files = FixtureHost.Files();
+        InMemoryFileSystem files = FixtureHost.Files();
         MainWindow window = await ShowWindowAsync(files);
         ConsoleView console = window.Console;
         var gate = new TaskCompletionSource();
@@ -301,7 +304,7 @@ public sealed class ConsoleViewTests
     {
         string big = FixtureHost.Here + @"\big";
         string[] names = [.. Enumerable.Range(1, 6).Select(i => $"file{i}.txt")];
-        InMemoryFileQueries files = FixtureHost.Files().AddEntries(big, names);
+        InMemoryFileSystem files = FixtureHost.Files().AddEntries(big, names);
         MainWindow window = await ShowWindowAsync(files);
         var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -345,7 +348,7 @@ public sealed class ConsoleViewTests
     public async Task Error_rows_render_the_hint()
     {
         // An unexpected failure is an internal error whose hint carries the exception's text (§3.9).
-        InMemoryFileQueries files = FixtureHost.Files();
+        InMemoryFileSystem files = FixtureHost.Files();
         MainWindow window = await ShowWindowAsync(files);
         files.BeforeGet = (path, _) => path.EndsWith(@"\docs", StringComparison.OrdinalIgnoreCase)
             ? ValueTask.FromException(new InvalidOperationException("The test disk broke."))

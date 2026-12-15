@@ -13,8 +13,10 @@
 | Run the headless UI tests | The .NET 11 SDK on Windows or Linux. Avalonia 12 headless with Skia rendering runs on net11.0 on Linux (spike S-08, part 1) |
 | Run the process-host and wrapper integration tests | Windows 11; git and the .NET SDK for the wrapper tests (architecture §10.7) |
 
-The app targets `net11.0` (`net11.0-windows` for `XTerminal.Platform.Windows`). The .NET runtime
-is pinned per release, with a move to .NET 12 LTS soon after it ships (architecture §9.5).
+The libraries target `net11.0`. `XTerminal.Platform.Windows`, its tests, `xTerminal.exe` (App) and
+the architecture tests target `net11.0-windows` with `EnableWindowsTargeting`, so they build on Linux
+too; the Platform.Windows tests skip there and must pass on Windows. The .NET runtime is pinned per
+release, with a move to .NET 12 LTS soon after it ships (architecture §9.5).
 
 ## Commands
 
@@ -45,6 +47,13 @@ read-only demo registry. Nothing runs yet; commands run from M1.
 
 `--safe-mode` (used by the "xTerminal (safe mode)" Start menu entry) is accepted and changes nothing
 yet: there are no plugins, saved layout or assistant to skip (architecture §10.9).
+
+`--data <folder>` keeps the app's data (the undo journal, `undo\journal.jsonl`, and its blobs) in
+`<folder>`; a relative path is taken from the current folder, and a file exits with 2 (OP-14).
+Without it, an installed xTerminal uses `data\` next to `app\` (D-040) and a development build uses
+`artifacts\devdata` in the repository (git-ignored), or `%LOCALAPPDATA%\xTerminal\devdata` outside
+one. Starting writes nothing; the folders are created on the first change. Status: Implemented
+(S2b); not yet run on Windows.
 
 `--startup-probe` starts the app, waits for the first rendered frame, prints one line such as
 `startup-ms=412 working-set-mb=95.3` (time from process start; working set at that moment) and

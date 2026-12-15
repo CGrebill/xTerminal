@@ -2,10 +2,13 @@ using System.Collections;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Styling;
+using Avalonia.Threading;
+using XTerminal.Core.Data;
 using XTerminal.Core.Engine;
 using XTerminal.Extensibility;
 using XTerminal.Modules.Core;
 using XTerminal.Modules.Files;
+using XTerminal.Platform.Windows;
 using XTerminal.UI;
 using XTerminal.UI.Theme;
 
@@ -14,7 +17,8 @@ namespace XTerminal.App;
 /// <summary>The Avalonia application: the theme, and the main window wired to its services. This is the
 /// composition root (architecture §2.3 rule 3, §2.4).</summary>
 /// <param name="startupProbe">True to measure the first frame and exit (<c>--startup-probe</c>).</param>
-internal sealed class XTerminalApplication(bool startupProbe) : Application
+/// <param name="dataFolder">The data folder (<c>--data</c>, or the default): the undo journal lives there.</param>
+internal sealed class XTerminalApplication(bool startupProbe, string dataFolder) : Application
 {
     public override void Initialize()
     {
@@ -27,20 +31,42 @@ internal sealed class XTerminalApplication(bool startupProbe) : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             string home = Home();
-            CommandHost host = CommandHost.CreateBuilder()
+            CommandHostBuilder builder = CommandHost.CreateBuilder()
                 .UseFileQueries(new PhysicalFileQueries())
+                .UseFileOperations(new PhysicalFileOperations())
+                .UseDataFolder(new DataFolder(dataFolder))
                 .UseHome(home)
                 .UseEnvironment(ProcessEnvironment())
                 .AddModule(new CoreModule(), Provenance.Core)
-                .AddModule(new FilesModule())
-                .Build();
+                .AddModule(new FilesModule());
+            if (OperatingSystem.IsWindows())
+            {
+                // The real Recycle Bin and the Windows explanations (§2.5). Elsewhere (the Linux startup probe) Core's
+                // defaults stay: no Recycle Bin, so a delete asks first and is permanent.
+                builder.UseRecycleBin(new WindowsRecycleBin()).UseFileErrorExplainer(new WindowsFileErrorExplainer());
+            }
+
+            CommandHost host = builder.Build();
+            desktop.Exit += (_, _) => host.Dispose();
 
             // One Console, named after Home's folder, with Here = Home (AQ-55, first run). Restoring the last
             // session comes later in M1.
             ISession session = host.CreateSession(FolderName(host.Home), host.Home);
-            var console = new ConsoleView(host.Language, session);
+            var console = new ConsoleView(host.Language, session, host.Runner);
             var window = new MainWindow(console);
             desktop.MainWindow = window;
+
+            // A journal it couldn't use (newer, unreadable, in use by another xTerminal) is the Console's first notice
+            // (§10.2). The journal loads in the background; the window doesn't wait for it.
+            _ = host.Journal.Ready.ContinueWith(
+                _ =>
+                {
+                    if (host.Journal.Notice is { } notice)
+                    {
+                        Dispatcher.UIThread.Post(() => console.AddStartupNotice(NoticeBlock.Startup("Undo journal", notice)));
+                    }
+                },
+                CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             if (startupProbe)
             {
                 StartupProbe.Attach(window, desktop);

@@ -26,6 +26,8 @@
       <Color x:Key="Xt.Color.Accent">#22D3EE</Color>
       <!-- Status colours (D-017, AQ-38). Provisional hues: the design names the colours, not the values. -->
       <Color x:Key="Xt.Color.Failure">#F87171</Color>
+      <!-- AwaitingApproval (§6.6): the block waits for the user's yes. Provisional hue, like the other status colours. -->
+      <Color x:Key="Xt.Color.Approval">#8B5CF6</Color>
       <Color x:Key="Xt.Color.NeedsInput">#A78BFA</Color>
       <Color x:Key="Xt.Color.Success">#4ADE80</Color>
       <Color x:Key="Xt.Color.Warning">#FBBF24</Color>
@@ -38,6 +40,7 @@
       <SolidColorBrush x:Key="Xt.TextMuted" Color="{StaticResource Xt.Color.TextMuted}" />
       <SolidColorBrush x:Key="Xt.Accent" Color="{StaticResource Xt.Color.Accent}" />
       <SolidColorBrush x:Key="Xt.Failure" Color="{StaticResource Xt.Color.Failure}" />
+      <SolidColorBrush x:Key="Xt.Approval" Color="{StaticResource Xt.Color.Approval}" />
       <SolidColorBrush x:Key="Xt.NeedsInput" Color="{StaticResource Xt.Color.NeedsInput}" />
       <SolidColorBrush x:Key="Xt.Success" Color="{StaticResource Xt.Color.Success}" />
       <SolidColorBrush x:Key="Xt.Warning" Color="{StaticResource Xt.Color.Warning}" />

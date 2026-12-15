@@ -31,7 +31,7 @@ public sealed class PathTests
     [InlineData("List D:", @"(D:\)", "here")]
     public async Task The_strip_shows_the_folder_that_runs(string line, string shown, string notShown)
     {
-        InMemoryFileQueries files = EngineHost.Files().AddFolder(@"C:\onlyroot").AddFolder(@"D:\data");
+        InMemoryFileSystem files = EngineHost.Files().AddFolder(@"C:\onlyroot").AddFolder(@"D:\data");
         CommandHost host = EngineHost.Build(files);
         ISession session = await EngineHost.SessionAsync(host);
 
@@ -49,7 +49,7 @@ public sealed class PathTests
     [InlineData("Navigate //server/share", @"\\server\share")]
     public async Task Navigate_goes_where_the_strip_says(string line, string expected)
     {
-        InMemoryFileQueries files = EngineHost.Files().AddFolder(@"C:\onlyroot").AddFolder(@"D:\data").AddFolder(@"\\server\share\x");
+        InMemoryFileSystem files = EngineHost.Files().AddFolder(@"C:\onlyroot").AddFolder(@"D:\data").AddFolder(@"\\server\share\x");
         CommandHost host = EngineHost.Build(files);
         ISession session = await EngineHost.SessionAsync(host);
 

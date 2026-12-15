@@ -129,7 +129,6 @@ public sealed class BindTests
     }
 
     [Theory]
-    [InlineData("Change Preview", "NotYetSupported")]
     [InlineData("List Desktop", "NotYetSupported")]
     [InlineData("List Downloads", "NotYetSupported")]
     [InlineData("List Selection", "NotYetSupported")]
@@ -141,12 +140,48 @@ public sealed class BindTests
         ISession session = await EngineHost.SessionAsync(host);
         Interpretation interpretation = await EngineHost.InterpretAsync(host, session, line);
 
-        // A preview must never run for real: Session.Start runs every line it binds.
         BindResult result = host.Language.Bind(interpretation.Top!, session.CreateParseContext());
         Assert.Null(result.Command);
         Assert.Equal(code, Assert.Single(result.Diagnostics).Code);
         Assert.Throws<BindException>(() => session.Start(interpretation.Top!, line, Invoker.User));
         Assert.Empty(session.Blocks);
         Assert.Empty(host.Journal.Entries);
+    }
+
+    [Fact]
+    public async Task A_preview_line_binds_and_starts_a_preview_block()
+    {
+        CommandHost host = EngineHost.Build();
+        ISession session = await EngineHost.SessionAsync(host);
+        Interpretation interpretation = await EngineHost.InterpretAsync(host, session, "Change Preview");
+
+        BindResult result = host.Language.Bind(interpretation.Top!, session.CreateParseContext());
+        Assert.True(result.Succeeded);
+        Assert.True(result.Command!.Preview);
+
+        // A preview must never run for real: Session.Start starts it in Preview mode.
+        IBlock block = session.Start(interpretation.Top!, "Change Preview", Invoker.User);
+        await block.Completion.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal(RunMode.Preview, block.Mode);
+        Assert.Equal(BlockState.Previewed, block.State);
+        Assert.Empty(host.Journal.Entries);
+    }
+
+    [Fact]
+    public async Task Without_preview_drops_preview_from_the_command_and_its_forms()
+    {
+        CommandHost host = EngineHost.Build();
+        ISession session = await EngineHost.SessionAsync(host);
+        Interpretation interpretation = await EngineHost.InterpretAsync(host, session, "Change Preview");
+        BoundCommand preview = host.Language.Bind(interpretation.Top!, session.CreateParseContext()).Command!;
+
+        BoundCommand run = preview.WithoutPreview();
+
+        Assert.False(run.Preview);
+        Assert.Null(run.Unbound.Get("Preview"));
+        Assert.Null(run.Bound.Get("Preview"));
+        Assert.Equal(preview.Descriptor, run.Descriptor);
+        Assert.Equal(preview.EffectiveSafety, run.EffectiveSafety);
+        Assert.Same(run, run.WithoutPreview());
     }
 }

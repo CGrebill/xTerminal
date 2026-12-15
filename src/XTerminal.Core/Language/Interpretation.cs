@@ -177,8 +177,70 @@ public sealed class CommandForm
         return Encoding.UTF8.GetString(stream.ToArray());
     }
 
+    /// <summary>Reads the JSON form that <see cref="ToJson"/> writes. Values stay plain strings, lists of strings and
+    /// booleans: nothing is parsed back into value types.</summary>
+    /// <param name="json">The JSON form.</param>
+    /// <exception cref="FormatException">The text isn't a form.</exception>
+    public static CommandForm FromJson(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return FromJson(document.RootElement);
+        }
+        catch (JsonException e)
+        {
+            throw new FormatException("The text isn't a command form.", e);
+        }
+    }
+
+    /// <summary>Reads a form from a parsed JSON object (see <see cref="FromJson(string)"/>).</summary>
+    /// <param name="element">The object.</param>
+    /// <exception cref="FormatException">The object isn't a form.</exception>
+    public static CommandForm FromJson(JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty("id", out JsonElement id) || id.ValueKind != JsonValueKind.String)
+        {
+            throw new FormatException("A command form needs an id.");
+        }
+
+        return new CommandForm(id.GetString()!, Read(element, "args"), Read(element, "options"));
+    }
+
     /// <inheritdoc/>
     public override string ToString() => ToJson();
+
+    private static List<KeyValuePair<string, object>> Read(JsonElement form, string name)
+    {
+        var values = new List<KeyValuePair<string, object>>();
+        if (!form.TryGetProperty(name, out JsonElement members))
+        {
+            return values;
+        }
+
+        if (members.ValueKind != JsonValueKind.Object)
+        {
+            throw new FormatException($"A command form's {name} must be an object.");
+        }
+
+        foreach (JsonProperty member in members.EnumerateObject())
+        {
+            object value = member.Value.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                JsonValueKind.String => member.Value.GetString()!,
+                JsonValueKind.Array => member.Value.EnumerateArray().Select(item => item.ValueKind == JsonValueKind.String
+                    ? item.GetString()!
+                    : throw new FormatException($"{member.Name} holds a value that isn't text.")).ToArray(),
+                _ => throw new FormatException($"{member.Name} holds a value that isn't text, a list or a flag."),
+            };
+            values.Add(new(member.Name, value));
+        }
+
+        return values;
+    }
 
     /// <summary>A copy with one value of an argument replaced (for "did you mean" lines).</summary>
     internal CommandForm With(string name, string oldValue, string newValue)

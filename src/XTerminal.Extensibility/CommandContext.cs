@@ -22,4 +22,13 @@ public sealed class CommandContext
 
     /// <summary>Changes the session's state. Set only for commands with <see cref="Traits.SessionState"/>.</summary>
     public ISessionMutator? SessionState { get; init; }
+
+    /// <summary>Reports progress (§3.9).</summary>
+    public required IProgressReporter Progress { get; init; }
+
+    /// <summary>Asks the user while the command runs (§3.9).</summary>
+    public required IUserInteraction User { get; init; }
+
+    /// <summary>The undo journal. Set only for commands of <see cref="Provenance.Core"/> (§2.3 rule 1); null otherwise.</summary>
+    public IUndoService? Undo { get; init; }
 }

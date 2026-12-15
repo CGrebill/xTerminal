@@ -99,7 +99,7 @@ public sealed class RunnerTests
     }
 
     [Fact]
-    public async Task User_destructive_is_denied_until_confirmation_exists()
+    public async Task User_destructive_waits_for_confirmation()
     {
         CommandHost host = EngineHost.Build();
         ISession session = await EngineHost.SessionAsync(host);
@@ -107,10 +107,15 @@ public sealed class RunnerTests
         Assert.Equal(EnterAction.Confirm, interpretation.Enter);
 
         IBlock block = session.Start(interpretation.Top!, "Erase", Invoker.User);
-        await block.Completion.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        await WaitForAsync(() => block.Prompt is not null);
 
-        Assert.Equal(BlockState.Denied, block.State);
-        Assert.Equal("Confirmation arrives in a later build.", block.Summary);
+        Assert.Equal(BlockState.AwaitingApproval, block.State);
+        Assert.Equal(PromptKind.Confirm, block.Prompt!.Kind);
+        Assert.Equal(Safety.Destructive, block.Prompt.Safety);
+        block.Prompt.Answer(true);
+        await block.Completion.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        Assert.Equal(BlockState.Succeeded, block.State);
+        Assert.Null(block.Prompt);
     }
 
     [Fact]
@@ -126,8 +131,8 @@ public sealed class RunnerTests
         Assert.Equal(BlockState.Succeeded, change.State);
         UndoEntry entry = host.Journal.Find("app", change.Number)!;
         Assert.True(entry.Sealed);
-        Assert.Equal("Puts it back.", Assert.Single(entry.Actions).Description);
-        Assert.Equal("test.change", entry.Command.Id);
+        Assert.Equal("Puts it back.", Assert.Single(entry.Steps).Description);
+        Assert.Equal("test.change", entry.Command!.Id);
         Assert.Equal(entry.Id, host.Journal.Latest("app")!.Id);
 
         IBlock held = await EngineHost.StartAsync(host, session, "Change Hold");
@@ -143,8 +148,7 @@ public sealed class RunnerTests
         IBlock preview = host.Runner.Start(bound, session, new InvocationInfo(Invoker.User, Provenance.BuiltIn, 0, RunMode.Preview));
         await preview.Completion.WaitAsync(Timeout, TestContext.Current.CancellationToken);
 
-        // Provisional: a preview run ends Succeeded until preview runs and the Previewed state arrive (S2).
-        Assert.Equal(BlockState.Succeeded, preview.State);
+        Assert.Equal(BlockState.Previewed, preview.State);
         Assert.Null(host.Journal.Find("app", preview.Number));
         Assert.Equal(2, host.Journal.Entries.Count);
     }
@@ -270,17 +274,17 @@ public sealed class RunnerTests
         BoundCommand command = await EngineHost.BindAsync(host, session, "List");
         session.BlockAdded += (_, added) => added.StateChanged += (_, _) => throw new InvalidOperationException("A bad handler.");
 
-        Assert.Throws<InvalidOperationException>(() => host.Runner.Start(command, session, new InvocationInfo(Invoker.Ai, Provenance.BuiltIn, 0, RunMode.Run)));
+        IBlock block = host.Runner.Start(command, session, new InvocationInfo(Invoker.Ai, Provenance.BuiltIn, 0, RunMode.Run));
 
-        IBlock block = Assert.Single(session.Blocks);
-        Assert.Equal(BlockState.Denied, block.State);
         await block.Completion.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        Assert.Same(block, Assert.Single(session.Blocks));
+        Assert.Equal(BlockState.Denied, block.State);
     }
 
     [Fact]
     public async Task A_throwing_caches_handler_does_not_fault_ready()
     {
-        InMemoryFileQueries files = EngineHost.Files();
+        InMemoryFileSystem files = EngineHost.Files();
         var gate = new TaskCompletionSource();
         files.BeforeList = (_, ct) => new ValueTask(gate.Task.WaitAsync(ct));
         CommandHost host = EngineHost.Build(files);
@@ -299,9 +303,9 @@ public sealed class RunnerTests
         CommandHost host = EngineHost.Build();
         ISession session = await EngineHost.SessionAsync(host);
         BoundCommand command = await EngineHost.BindAsync(host, session, "Change");
-        var effects = new EffectsService(RunMode.Run, host.Journal, "app", 7, command.Bound);
+        var effects = new EffectsService(RunMode.Run, host.Journal, new EffectsScope("app", 7, command.Bound, command.Unbound, "Change", "test"));
 
-        effects.Seal();
+        effects.Seal(BlockState.Succeeded);
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await effects.RecordUndoAsync(new StepUndo(), TestContext.Current.CancellationToken));

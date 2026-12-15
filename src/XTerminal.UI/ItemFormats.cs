@@ -20,6 +20,21 @@ public static class ItemFormats
     /// <summary>The glyph before an entry's name: a folder or a file.</summary>
     public static FuncValueConverter<bool, string> Glyph { get; } = new(isFolder => isFolder ? "▸" : "·");
 
+    /// <summary>The glyph before a planned change: <c>+</c> create, <c>~</c> modify, <c>−</c> delete, <c>→</c> move.</summary>
+    public static FuncValueConverter<PlannedChangeKind, string> ChangeGlyph { get; } = new(kind => kind switch
+    {
+        PlannedChangeKind.Create => "+",
+        PlannedChangeKind.Modify => "~",
+        PlannedChangeKind.Delete => "−",
+        _ => "→",
+    });
+
+    /// <summary>The glyph before a message: the warning sign for warnings and errors, nothing for information.</summary>
+    public static FuncValueConverter<Severity, string> SeverityGlyph { get; } = new(severity => severity == Severity.Info ? string.Empty : "⚠");
+
+    /// <summary>True for a warning or an error message.</summary>
+    public static FuncValueConverter<Severity, bool> IsWarning { get; } = new(severity => severity != Severity.Info);
+
     /// <summary>Any item as one line of text: <see cref="IResultItem.ToText"/>, or <c>ToString()</c>.</summary>
     public static FuncValueConverter<object?, string> Text { get; } =
         new(item => item is IResultItem result ? result.ToText() : item?.ToString() ?? string.Empty);

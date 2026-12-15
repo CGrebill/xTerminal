@@ -81,11 +81,13 @@ public enum PlannedChangeKind
     Move,
 }
 
-/// <summary>One change a command would make, as Preview shows it (architecture §3.5, D-050). Used from S2.</summary>
+/// <summary>One change a command would make, as Preview shows it (architecture §3.5, D-050). The plan's digest is
+/// taken over the kind, target, detail and size of every row, so nothing time-dependent goes into them.</summary>
 /// <param name="Kind">What the change does.</param>
 /// <param name="Target">What it changes, e.g. an absolute path.</param>
 /// <param name="Detail">More about it, e.g. a move's destination, or null.</param>
-public sealed record PlannedChange(PlannedChangeKind Kind, string Target, string? Detail = null) : IResultItem
+/// <param name="Size">How many bytes it touches, or null.</param>
+public sealed record PlannedChange(PlannedChangeKind Kind, string Target, string? Detail = null, long? Size = null) : IResultItem
 {
     /// <inheritdoc/>
     public string Key => Kind + ":" + Target;

@@ -68,7 +68,51 @@ public sealed record ParseContext(CommandRegistry Registry, IVocabulary Vocabula
 /// <param name="Packages">The package references of Here's project.</param>
 /// <param name="Blocks">The Console's blocks.</param>
 public sealed record HereSnapshot(string Folder, string Home, IPathCache Paths, IGitCache Git,
-    IProgramCache Programs, IPackageCache Packages, IBlockCache Blocks);
+    IProgramCache Programs, IPackageCache Packages, IBlockCache Blocks)
+{
+    /// <summary>The undo journal as this Console sees it, for the strip of an <c>Undo</c> line (AQ-83). Empty unless given.</summary>
+    public IUndoCache Undo { get; init; } = EmptyUndoCache.Instance;
+}
+
+/// <summary>A synchronous view of the undo journal for one Console (AQ-83): what <c>Undo</c> and <c>Undo #n</c> would
+/// reverse. Reads never wait.</summary>
+public interface IUndoCache
+{
+    /// <summary>What a bare <c>Undo</c> reverses: the Console's newest Open entry, from this run or an earlier one.</summary>
+    UndoTargetInfo? Latest { get; }
+
+    /// <summary>What <c>Undo #n</c> reverses: block n of this run, or null when it recorded nothing.</summary>
+    /// <param name="blockNumber">The block number.</param>
+    UndoTargetInfo? ForBlock(int blockNumber);
+}
+
+/// <summary>What an <c>Undo</c> line would reverse (AQ-83).</summary>
+/// <param name="BlockNumber">The block's number.</param>
+/// <param name="ThisRun">True when the block ran since xTerminal last started.</param>
+/// <param name="Text">The block's command in the user's words.</param>
+/// <param name="Steps">How many steps it would reverse.</param>
+/// <param name="IsNewestBlock">True when it is the Console's newest block, so Enter doesn't ask first.</param>
+public sealed record UndoTargetInfo(int BlockNumber, bool ThisRun, string Text, int Steps, bool IsNewestBlock)
+{
+    /// <summary>The Console's blocks after it, which stay as they are; empty for a block of an earlier run.</summary>
+    public IReadOnlyList<int> NewerBlocks { get; init; } = [];
+
+    /// <summary>True when the entry was already undone.</summary>
+    public bool Undone { get; init; }
+}
+
+/// <summary>An undo view with nothing in it.</summary>
+public sealed class EmptyUndoCache : IUndoCache
+{
+    /// <summary>The one instance.</summary>
+    public static EmptyUndoCache Instance { get; } = new();
+
+    /// <inheritdoc/>
+    public UndoTargetInfo? Latest => null;
+
+    /// <inheritdoc/>
+    public UndoTargetInfo? ForBlock(int blockNumber) => null;
+}
 
 /// <summary>Whether something exists, as far as a cache knows. Unknown counts as a possible collision (§4.2).</summary>
 public enum Existence

@@ -77,6 +77,37 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   tokens are added. The App builds the host with the Core and Files modules over the disk and
   opens one Console at Home. The demo registry is removed; the UI tests and the keystroke
   benchmark use the in-memory fixture host.
+- M1 slice 2, headless part (S2a; build plan §5): file changes with preview and undo. Extensibility
+  gains `IEffects` file operations (`CreateFolderAsync`, `CopyFileAsync`, `MoveAsync`, `DeleteAsync`
+  with `DeleteMode` and `DeleteOutcome`), `ctx.Progress` lanes, `ctx.User.ConfirmAsync`,
+  `[Recycles]`, `PlannedChange.Size`, and `IUndoService` with `UndoEntryInfo` for core commands. Core
+  gains the effects service in Run and Preview modes (never a silent permanent delete), the plan
+  digest and the inline confirmation with a recheck before the run, the safety classifier that
+  raises a delete the Recycle Bin can't take to Destructive, the `Previewed` path and Preview lines
+  that run as previews, prompts and progress on blocks, the persistent undo journal
+  (`undo\journal.jsonl` with blobs, torn-tail repair, interrupted entries, quarantine, a newer-version
+  guard, a single-writer guard and retention), `DataFolder` and durable writes, the Recycle Bin
+  prediction rules and `$I` record parser, and the builder calls `UseDataFolder`, `UseRecycleBin`,
+  `UseFileOperations`, `UseFileErrorExplainer` and `UseSafetyClassifier`. The strip names what
+  `Undo` reverses and notes deletes that may be permanent. Modules gain `Copy`, `Move`, `Rename`,
+  `Delete`, `Create folder`, `Undo`, `Show history Undoable`, `Create checkpoint` and
+  `Undo checkpoint`, with the `rm`, `del`, `rmdir`, `Remove-Item`, `mkdir` and `md` spellings. The
+  tests use an in-memory file system and a fake Recycle Bin. The desktop app can't answer a prompt
+  until the Console part (S2b).
+- M1 slice 2, Console and Windows part (S2b; build plan §5): new `XTerminal.Platform.Windows`
+  (`net11.0-windows`) with the Windows Recycle Bin (volume facts for the prediction rules, the
+  shell's silent delete, the `$I` check that reports a silent permanent delete, restore by moving
+  `$R` back) and a file-error explainer that names the programs holding a file (Restart Manager)
+  and explains read-only files and names that are too long; its tests skip off Windows. The Console
+  shows a block's plan, its inline prompt (Confirm with an access key, Cancel or Esc; both wait
+  500 ms, and a Destructive prompt never takes a bare Enter), its progress bars and a **Run it**
+  button on Previewed blocks; Enter starts Destructive lines, which wait at their confirmation;
+  a minimal chooser (Up, Down, Enter, Esc) opens under the input; plan rows, undo entries and
+  warnings have their own templates, and waiting blocks have an approval or input rail. The App
+  uses the real Recycle Bin on Windows, keeps the undo journal in a data folder (`--data <folder>`,
+  `..\data` when installed, `artifacts\devdata` in a development build) and shows a journal notice
+  as the first block. App and the architecture tests target `net11.0-windows`; new architecture
+  rules keep P/Invoke in Platform.Windows and only App referencing it.
 
 ### Fixed
 

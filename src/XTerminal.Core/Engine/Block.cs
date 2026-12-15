@@ -52,6 +52,32 @@ public interface IBlock
     /// <summary>Raised on every state change, with the new state.</summary>
     event EventHandler<BlockState>? StateChanged;
 
+    /// <summary>Run or Preview (§3.5).</summary>
+    RunMode Mode { get; }
+
+    /// <summary>What a Preview pass planned (§3.5): the content of a Previewed block, and what an AwaitingApproval block
+    /// asks about. Empty when no preview ran. It is replaced when a recheck finds a different plan; read it again on
+    /// <see cref="PromptChanged"/>.</summary>
+    ResultBuffer Plan { get; }
+
+    /// <summary>The safety after the safety classifier (§3.4): the bound command's, or raised to Destructive.</summary>
+    Safety EffectiveSafety { get; }
+
+    /// <summary>Why the classifier raised the safety, in plain words; empty when it didn't.</summary>
+    IReadOnlyList<string> SafetyReasons { get; }
+
+    /// <summary>The open prompt: the runner's confirmation or the command's question; null when none is open.</summary>
+    BlockPrompt? Prompt { get; }
+
+    /// <summary>Raised when a prompt opens or closes, and when the plan is replaced.</summary>
+    event EventHandler? PromptChanged;
+
+    /// <summary>The progress lanes, in the order they began (§3.9).</summary>
+    IReadOnlyList<ProgressLaneInfo> Progress { get; }
+
+    /// <summary>Raised when a lane begins, reports or ends.</summary>
+    event EventHandler? ProgressChanged;
+
     /// <summary>Completes once the block is final and its follow-up work is done: the undo entry is sealed and Here's
     /// listing is cached again, so a line typed next reads a warm cache (§4.2).</summary>
     Task Completion { get; }
@@ -82,9 +108,14 @@ internal sealed class Block : IBlock, IDisposable
     private string? _itemTypeName;
     private int _errorCount;
     private int _resultCount;
+    private readonly List<ProgressLaneInfo> _lanes = [];
     private bool _disposed;
+    private ResultBuffer _plan = new();
+    private BlockPrompt? _prompt;
+    private Safety _effectiveSafety;
+    private IReadOnlyList<string> _safetyReasons = [];
 
-    public Block(int number, BlockText text, BoundCommand command, Invoker invoker)
+    public Block(int number, BlockText text, BoundCommand command, Invoker invoker, RunMode mode = RunMode.Run)
     {
         Number = number;
         Input = text.Input;
@@ -93,10 +124,74 @@ internal sealed class Block : IBlock, IDisposable
         Command = command;
         Here = command.Here;
         Invoker = invoker;
+        Mode = mode;
         Started = DateTimeOffset.Now;
+        _effectiveSafety = command.EffectiveSafety;
+        _safetyReasons = command.SafetyReasons;
     }
 
     public event EventHandler<BlockState>? StateChanged;
+
+    public event EventHandler? PromptChanged;
+
+    public event EventHandler? ProgressChanged;
+
+    public RunMode Mode { get; }
+
+    public ResultBuffer Plan
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _plan;
+            }
+        }
+    }
+
+    public Safety EffectiveSafety
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _effectiveSafety;
+            }
+        }
+    }
+
+    public IReadOnlyList<string> SafetyReasons
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _safetyReasons;
+            }
+        }
+    }
+
+    public BlockPrompt? Prompt
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _prompt;
+            }
+        }
+    }
+
+    public IReadOnlyList<ProgressLaneInfo> Progress
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _lanes];
+            }
+        }
+    }
 
     public int Number { get; }
 
@@ -256,6 +351,75 @@ internal sealed class Block : IBlock, IDisposable
                 _duration = DateTimeOffset.Now - Started;
             }
         }
+    }
+
+    /// <summary>Sets the safety after classification.</summary>
+    public void SetSafety(Safety safety, IReadOnlyList<string> reasons)
+    {
+        lock (_gate)
+        {
+            _effectiveSafety = safety;
+            _safetyReasons = reasons;
+        }
+    }
+
+    /// <summary>Replaces the plan after a recheck found a different one.</summary>
+    public void ReplacePlan(ResultBuffer plan)
+    {
+        lock (_gate)
+        {
+            _plan = plan;
+        }
+
+        PromptChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void OpenPrompt(BlockPrompt prompt)
+    {
+        lock (_gate)
+        {
+            _prompt = prompt;
+        }
+
+        PromptChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ClosePrompt(BlockPrompt prompt)
+    {
+        lock (_gate)
+        {
+            if (!ReferenceEquals(_prompt, prompt))
+            {
+                return;
+            }
+
+            _prompt = null;
+        }
+
+        PromptChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public int AddLane(ProgressLaneInfo lane)
+    {
+        int index;
+        lock (_gate)
+        {
+            index = _lanes.Count;
+            _lanes.Add(lane);
+        }
+
+        ProgressChanged?.Invoke(this, EventArgs.Empty);
+        return index;
+    }
+
+    public void UpdateLane(int index, Func<ProgressLaneInfo, ProgressLaneInfo> update)
+    {
+        lock (_gate)
+        {
+            _lanes[index] = update(_lanes[index]);
+        }
+
+        ProgressChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Marks the follow-up work done and releases the stop token.</summary>

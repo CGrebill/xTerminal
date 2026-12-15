@@ -2,6 +2,7 @@ using System.Reflection;
 using XTerminal.Core;
 using XTerminal.Core.Engine;
 using XTerminal.Core.Language;
+using XTerminal.Core.Tests.Fakes;
 using XTerminal.Extensibility;
 using XTerminal.Modules.Tests.Fixtures;
 
@@ -32,9 +33,12 @@ public sealed class RegistryValidationTests
     public void The_word_list_has_58_words() => Assert.Equal(58, ApprovedWords.Count);
 
     [Fact]
-    public void The_modules_register_navigate_and_list()
+    public void The_modules_register_the_slice_2_commands()
     {
-        Assert.Equal(["core.navigate", "files.list"], Host.Registry.Commands.Select(c => c.Id));
+        Assert.Equal(
+            ["core.navigate", "core.undo", "core.show-history", "core.create-checkpoint", "core.undo-checkpoint",
+             "files.list", "files.copy", "files.move", "files.rename", "files.delete", "files.create-folder"],
+            Host.Registry.Commands.Select(c => c.Id));
         Assert.Equal(Provenance.Core, Host.Registry.Find("core.navigate")!.Provenance);
         Assert.Equal(Provenance.BuiltIn, Host.Registry.Find("files.list")!.Provenance);
         Assert.Equal("core", Host.Registry.Find("core.navigate")!.Module?.Id);
@@ -57,6 +61,25 @@ public sealed class RegistryValidationTests
         Assert.Contains(command.Word, ApprovedWords);
         Assert.Matches("^[a-z]+\\.[a-z]+(-[a-z]+)*$", command.Id);
         Assert.StartsWith(ModuleOf(command) + ".", command.Id, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(CommandIds))]
+    public void XT0102_kind_words_are_plain_unique_and_not_options(string id)
+    {
+        CommandDescriptor command = Host.Registry.Find(id)!;
+        if (command.Kind is not { } kind)
+        {
+            return;
+        }
+
+        Assert.Matches("^[a-z]+$", kind);
+        Assert.Single(Host.Registry.Commands, c => c.Word == command.Word && c.Kind == kind);
+        Assert.DoesNotContain(kind, RoleWords, StringComparer.OrdinalIgnoreCase);
+        Assert.Null(SpecialWords.Find(kind));
+        IEnumerable<string> optionWords = Host.Registry.Commands.Where(c => c.Word == command.Word).SelectMany(c => c.Parameters)
+            .Where(p => p.IsOptionLike).SelectMany(p => p.IsKeyword ? p.Keywords : [p.Name]);
+        Assert.DoesNotContain(optionWords, word => string.Equals(word, kind, StringComparison.OrdinalIgnoreCase));
     }
 
     [Theory]
@@ -87,7 +110,7 @@ public sealed class RegistryValidationTests
 
     [Theory]
     [MemberData(nameof(CommandIds))]
-    public void XT0105_safety_is_declared_and_changes_have_a_preview(string id)
+    public async Task XT0105_safety_is_declared_and_changes_have_a_preview(string id)
     {
         CommandDescriptor command = Host.Registry.Find(id)!;
         CommandAttribute attribute = command.CommandType.GetCustomAttribute<CommandAttribute>()!;
@@ -96,10 +119,33 @@ public sealed class RegistryValidationTests
         Assert.Contains(command.CommandType.GetCustomAttributesData().Single(a => a.AttributeType == typeof(CommandAttribute)).NamedArguments,
             a => a.MemberName == nameof(CommandAttribute.Safety));
         Assert.True(Enum.IsDefined(attribute.Safety));
-        if (command.Safety != Safety.ReadOnly)
+        if (command.Safety == Safety.ReadOnly)
         {
-            Assert.Fail($"{id}: a command that changes things needs a preview path, and none exists yet (S2).");
+            return;
         }
+
+        // The first example, run in Preview against a fresh fixture that has a change and a checkpoint to undo, plans at
+        // least one change and changes nothing.
+        CancellationToken token = TestContext.Current.CancellationToken;
+        InMemoryFileSystem files = FixtureHost.Files();
+        var recycleBin = new FakeRecycleBin(files);
+        using CommandHost host = FixtureHost.Build(files, recycleBin: recycleBin);
+        ISession session = await FixtureHost.SessionAsync(host, cancellationToken: token);
+        await FixtureHost.RunAsync(host, session, "Create checkpoint \"before cleanup\"", token);
+        Assert.Equal(BlockState.Succeeded, (await FixtureHost.RunAsync(host, session, "Create folder seeded", token)).State);
+        string before = files.Snapshot();
+
+        string line = command.Examples[0].Text;
+        Interpretation interpretation = await FixtureHost.InterpretAsync(host, session, line, token);
+        BindResult bound = host.Language.Bind(interpretation.Top!, session.CreateParseContext());
+        Assert.True(bound.Succeeded, line);
+        IBlock block = host.Runner.Start(bound.Command!, session, new InvocationInfo(Invoker.User, command.Provenance, 0, RunMode.Preview));
+        await FixtureHost.CompleteAsync(block, answer: null, token);
+
+        Assert.Equal(BlockState.Previewed, block.State);
+        Assert.Contains(block.Plan.Slice(0, int.MaxValue), item => item is PlannedChange);
+        Assert.Equal(before, files.Snapshot());
+        Assert.Equal(0, recycleBin.Count);
     }
 
     [Theory]
@@ -120,11 +166,16 @@ public sealed class RegistryValidationTests
         ISession session = await FixtureHost.SessionAsync(Host, cancellationToken: TestContext.Current.CancellationToken);
         Assert.NotEmpty(command.Examples);
 
+        // A block #1, for `Undo #1`.
+        await FixtureHost.RunAsync(Host, session, "List", TestContext.Current.CancellationToken);
+
         foreach (ExampleDescriptor example in command.Examples)
         {
             Assert.False(string.IsNullOrWhiteSpace(example.Description));
             Interpretation interpretation = await FixtureHost.InterpretAsync(Host, session, example.Text, TestContext.Current.CancellationToken);
-            Assert.True(interpretation.Enter == EnterAction.Run, $"{example.Text}: {string.Join(" ", interpretation.Strip)}");
+            // Enter runs it, or confirms it when it is Destructive (`Delete docs Permanently`).
+            EnterAction expected = interpretation.Top?.Safety == Safety.Destructive ? EnterAction.Confirm : EnterAction.Run;
+            Assert.True(interpretation.Enter == expected, $"{example.Text}: {string.Join(" ", interpretation.Strip)}");
             Assert.Equal(command.Id, interpretation.Top!.Form.Id);
 
             // In default words: the command itself, not a spelling (`ls src`) that happens to reach it.

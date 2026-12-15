@@ -13,7 +13,7 @@ public sealed class SessionTests
     [Fact]
     public async Task Session_state_commands_run_in_submission_order()
     {
-        InMemoryFileQueries files = EngineHost.Files();
+        InMemoryFileSystem files = EngineHost.Files();
         var slow = new TaskCompletionSource();
         CommandHost host = EngineHost.Build(files);
         ISession session = await EngineHost.SessionAsync(host);
@@ -89,7 +89,7 @@ public sealed class SessionTests
     [Fact]
     public async Task Navigate_up_runs_after_ready_and_chooses_when_cold()
     {
-        InMemoryFileQueries files = EngineHost.Files();
+        InMemoryFileSystem files = EngineHost.Files();
         var gate = new TaskCompletionSource();
         files.BeforeList = (_, ct) => new ValueTask(gate.Task.WaitAsync(ct));
         CommandHost host = EngineHost.Build(files);
@@ -114,7 +114,7 @@ public sealed class SessionTests
     [Fact]
     public async Task HereCache_never_blocks()
     {
-        InMemoryFileQueries files = EngineHost.Files();
+        InMemoryFileSystem files = EngineHost.Files();
         using var gate = new ManualResetEventSlim();
         files.BeforeList = (_, ct) =>
         {
@@ -153,7 +153,7 @@ public sealed class SessionTests
     [Fact]
     public async Task HereCache_rewarms_on_here_change()
     {
-        InMemoryFileQueries files = EngineHost.Files();
+        InMemoryFileSystem files = EngineHost.Files();
         CommandHost host = EngineHost.Build(files);
         ISession session = await EngineHost.SessionAsync(host);
         IPathCache before = session.CreateParseContext().Here.Paths;
@@ -193,7 +193,7 @@ public sealed class SessionTests
     [Fact]
     public async Task A_listing_of_a_missing_folder_is_cached_as_missing()
     {
-        InMemoryFileQueries files = EngineHost.Files();
+        InMemoryFileSystem files = EngineHost.Files();
         CommandHost host = EngineHost.Build(files);
         ISession session = await EngineHost.SessionAsync(host);
         IPathCache paths = session.CreateParseContext().Here.Paths;
@@ -212,7 +212,7 @@ public sealed class SessionTests
     [Fact]
     public async Task Listings_of_other_folders_are_read_again_after_a_block()
     {
-        InMemoryFileQueries files = EngineHost.Files();
+        InMemoryFileSystem files = EngineHost.Files();
         CommandHost host = EngineHost.Build(files);
         ISession session = await EngineHost.SessionAsync(host);
         Interpretation before = await EngineHost.InterpretAsync(host, session, @"List src\x", settled: true);
@@ -228,7 +228,7 @@ public sealed class SessionTests
     [Fact]
     public async Task A_folder_that_cannot_be_read_is_unknown_not_empty()
     {
-        InMemoryFileQueries files = EngineHost.Files();
+        InMemoryFileSystem files = EngineHost.Files();
         files.BeforeList = (folder, _) => folder.EndsWith(@"\src", StringComparison.OrdinalIgnoreCase)
             ? throw new UnauthorizedAccessException("Access is denied.")
             : ValueTask.CompletedTask;

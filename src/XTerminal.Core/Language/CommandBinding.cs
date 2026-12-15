@@ -7,7 +7,7 @@ namespace XTerminal.Core.Language;
 /// (§4.10, D-089 item 2). Path values are resolved lexically against the frozen Here, with Windows rules on every OS.</summary>
 internal static class CommandBinding
 {
-    /// <summary>Special words whose values only later slices can supply: items (S8) and known folders (S2).</summary>
+    /// <summary>Special words whose values only later slices can supply: items (S8) and known folders (S3).</summary>
     private static readonly HashSet<string> NotYetSupported = new(StringComparer.Ordinal) { "Last", "Selection", "Clipboard", "Desktop", "Downloads" };
 
     public static BindResult Bind(Candidate candidate, ParseContext context)
@@ -22,11 +22,6 @@ internal static class CommandBinding
             return Fail("NotRunnable", candidate.Missing.Count > 0
                 ? $"The line isn't complete: {string.Join(", ", candidate.Missing)} is missing."
                 : "The line can't run as written.");
-        }
-
-        if (binding.Preview)
-        {
-            return Fail("NotYetSupported", "Preview arrives in a later build.");
         }
 
         string here = WindowsPath.Full(context.Here.Folder, ".");
@@ -51,7 +46,8 @@ internal static class CommandBinding
 
         var environment = new Dictionary<string, string>(context.Environment, StringComparer.OrdinalIgnoreCase);
         return new BindResult(
-            new BoundCommand(binding.Command, candidate.Form, resolved.ToForm(), here, environment.AsReadOnly(), binding.Safety, resolved.Values),
+            new BoundCommand(binding.Command, candidate.Form, resolved.ToForm(), here, environment.AsReadOnly(), binding.Safety, resolved.Values,
+                binding.Preview),
             []);
     }
 

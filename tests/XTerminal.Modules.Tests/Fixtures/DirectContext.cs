@@ -4,7 +4,7 @@ namespace XTerminal.Modules.Tests.Fixtures;
 
 /// <summary>Runs a command object directly with fakes: for outcomes that the language's checks keep a typed line
 /// from reaching (a folder that vanished after the line was bound).</summary>
-internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects, ISessionMutator
+internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects, ISessionMutator, IProgressReporter, IUserInteraction, IProgressLane
 {
     private readonly List<object> _items = [];
 
@@ -19,6 +19,8 @@ internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects,
             Files = files,
             Effects = this,
             SessionState = this,
+            Progress = this,
+            User = this,
         };
     }
 
@@ -49,6 +51,28 @@ internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects,
     public void Summary(string text) => SummaryText = text;
 
     public ValueTask RecordUndoAsync(IUndoAction action, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
+    // Commands that change files are tested through a host, whose effects service is the real one.
+    public ValueTask<FileEntry> CreateFolderAsync(string folder, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public ValueTask<FileEntry> CopyFileAsync(string source, string destination, bool overwrite, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public ValueTask<FileEntry> MoveAsync(string source, string destination, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public ValueTask<DeleteOutcome> DeleteAsync(string target, DeleteMode mode, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public IProgressLane Begin(string label, long? total = null) => this;
+
+    public void Report(long done, string? detail = null)
+    {
+    }
+
+    public void Dispose()
+    {
+    }
+
+    public ValueTask<bool> ConfirmAsync(ConfirmRequest request, CancellationToken cancellationToken) => ValueTask.FromResult(false);
 
     public ValueTask NavigateAsync(string folder, CancellationToken cancellationToken)
     {

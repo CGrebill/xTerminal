@@ -107,6 +107,10 @@ public sealed record ParameterDescriptor
     /// <summary>True when a definite "doesn't exist" makes the line not runnable.</summary>
     public bool MustExist { get; init; }
 
+    /// <summary>True for a path parameter whose files and folders the command recycles: the safety classifier checks
+    /// them (§3.4, §3.6).</summary>
+    public bool Recycles { get; init; }
+
     /// <summary>The command's safety when this option is set (ReadOnly: no change).</summary>
     public Safety RaisesTo { get; init; } = Safety.ReadOnly;
 
@@ -158,6 +162,7 @@ public sealed record ParameterDescriptor
             Keywords = keyword?.Words ?? [],
             IsRawTail = rawTail is not null,
             MustExist = property.IsDefined(typeof(MustExistAttribute)),
+            Recycles = property.IsDefined(typeof(RecyclesAttribute)),
             RaisesTo = option?.Safety ?? Safety.ReadOnly,
             Summary = argument?.Summary ?? role?.Summary ?? option?.Summary ?? keyword?.Summary ?? rawTail?.Summary,
             Values = values,

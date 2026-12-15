@@ -72,7 +72,7 @@ public sealed class ListTests
     [Fact]
     public async Task List_of_a_folder_it_cannot_read_fails_with_access_denied()
     {
-        InMemoryFileQueries files = FixtureHost.Files();
+        InMemoryFileSystem files = FixtureHost.Files();
         files.BeforeList = (_, _) => throw new UnauthorizedAccessException("Access is denied.");
         var context = new DirectContext(files);
 
@@ -98,7 +98,7 @@ public sealed class ListTests
     [Fact]
     public async Task List_cancelled_mid_stream_keeps_partial_items()
     {
-        InMemoryFileQueries files = FixtureHost.Files().AddEntries(_big, [.. Enumerable.Range(0, 10).Select(i => $"f{i}.txt")]);
+        InMemoryFileSystem files = FixtureHost.Files().AddEntries(_big, [.. Enumerable.Range(0, 10).Select(i => $"f{i}.txt")]);
         files.BeforeEntry = async (folder, index, ct) =>
         {
             if (folder == _big && index == 3)
@@ -122,7 +122,7 @@ public sealed class ListTests
     [Fact]
     public async Task List_writes_the_first_of_10k_entries_before_enumeration_ends()
     {
-        InMemoryFileQueries files = FixtureHost.Files().AddEntries(_big, [.. Enumerable.Range(0, 10_000).Select(i => $"f{i:D5}.txt")]);
+        InMemoryFileSystem files = FixtureHost.Files().AddEntries(_big, [.. Enumerable.Range(0, 10_000).Select(i => $"f{i:D5}.txt")]);
         var gate = new TaskCompletionSource();
         files.BeforeEntry = async (folder, index, ct) =>
         {

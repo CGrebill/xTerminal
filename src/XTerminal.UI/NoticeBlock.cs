@@ -12,11 +12,12 @@ public enum NoticeKind
     /// <summary>A <c>?</c> line: the request would go to the assistant.</summary>
     Ask,
 
-    /// <summary>The line would need a confirmation, which arrives in a later build.</summary>
-    Confirm,
-
     /// <summary>The line needs more input or has problems; the notice shows the diagnostics.</summary>
     Diagnostic,
+
+    /// <summary>Not about a line: something xTerminal tells the user at start, such as an undo journal it couldn't
+    /// use (§10.2).</summary>
+    Startup,
 }
 
 /// <summary>A notice in the Console: Enter on a line that doesn't run. It is unnumbered and has no session block
@@ -27,9 +28,6 @@ public enum NoticeKind
 /// <param name="Details">The lines under it: the chooser's candidates or the diagnostics.</param>
 public sealed record NoticeBlock(string Input, NoticeKind Kind, string Summary, IReadOnlyList<string> Details)
 {
-    /// <summary>The summary of a Confirm notice.</summary>
-    public const string ConfirmSummary = "Destructive commands arrive with their confirmation in a later build.";
-
     /// <summary>The details as one text.</summary>
     public string Body => string.Join('\n', Details);
 
@@ -37,7 +35,21 @@ public sealed record NoticeBlock(string Input, NoticeKind Kind, string Summary, 
     public bool IsChooser => Kind is NoticeKind.Chooser or NoticeKind.Ask;
 
     /// <summary>True when the notice shows diagnostics or a refusal.</summary>
-    public bool IsDiagnostic => Kind is NoticeKind.Diagnostic or NoticeKind.Confirm;
+    public bool IsDiagnostic => Kind is NoticeKind.Diagnostic;
+
+    /// <summary>True for a notice from xTerminal itself, not about a line: the rail shows a warning.</summary>
+    public bool IsStartup => Kind is NoticeKind.Startup;
+
+    /// <summary>A notice from xTerminal at start (§10.2): for example, the undo journal was written by a newer
+    /// xTerminal, couldn't be read, or is in use by another xTerminal.</summary>
+    /// <param name="title">What it is about, e.g. <c>Undo journal</c>.</param>
+    /// <param name="text">What happened and what it means.</param>
+    public static NoticeBlock Startup(string title, string text)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        ArgumentNullException.ThrowIfNull(text);
+        return new NoticeBlock(title, NoticeKind.Startup, text, []);
+    }
 
     /// <summary>Builds the notice for a line that Enter doesn't run.</summary>
     /// <param name="input">The line as typed.</param>
@@ -53,8 +65,7 @@ public sealed record NoticeBlock(string Input, NoticeKind Kind, string Summary, 
         string header = interpretation.Top?.Arrow ?? input;
         (NoticeKind kind, string summary) = interpretation.Enter switch
         {
-            EnterAction.Confirm => (NoticeKind.Confirm, ConfirmSummary),
-            EnterAction.Chooser => (NoticeKind.Chooser, "Would open the chooser."),
+            EnterAction.Chooser => (NoticeKind.Chooser, "Nothing to choose from."),
             EnterAction.Ask => (NoticeKind.Ask, "Would ask the assistant."),
             EnterAction.Complete => (NoticeKind.Diagnostic, "Needs more: " + string.Join(", ", interpretation.Top?.Missing ?? [])),
             _ => (NoticeKind.Diagnostic, "Can't run this line."),
@@ -62,9 +73,6 @@ public sealed record NoticeBlock(string Input, NoticeKind Kind, string Summary, 
 
         switch (kind)
         {
-            case NoticeKind.Confirm:
-                details.AddRange(interpretation.Strip);
-                break;
             case NoticeKind.Chooser:
                 details.AddRange(interpretation.Strip);
                 for (int i = 0; i < interpretation.Choices.Count; i++)
