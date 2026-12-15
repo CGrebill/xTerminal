@@ -18,7 +18,7 @@ These are behaviour checks on Windows Server 2025, build 26100, under D-081. The
 - captured programs on pipes with no console;
 - a per-command job nested under a kill-on-exit backstop;
 - the separate window;
-- Roslyn scripts with a compiled-script cache;
+- Roslyn scripts with a compiled-script cache (D-084 later replaced Roslyn with the installed .NET SDK, for size, not because of this evidence);
 - the MSBuild logger route;
 - the stock virtualizing list for large tables;
 - the local model on GPU and on CPU.

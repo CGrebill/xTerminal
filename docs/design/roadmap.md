@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Reflects decisions D-001..D-083.** Replaces the terminal-emulator roadmap (obsolete since
+> **Reflects decisions D-001..D-088.** Replaces the terminal-emulator roadmap (obsolete since
 > D-044).
 
 **Status: Accepted (AQ-70, D-067).** The owner adopted milestones M0 to M5 and the slice map in
@@ -34,8 +34,8 @@ items that depend on them say so.
   Console's block list). This plan keeps their names.
 - Opportunities OP-01 to OP-19 (architecture §14) appear only in the milestone their "Fits slice"
   column points to, through the slice map below. **OP-01 to OP-14 are adopted (AQ-69, D-067)** and
-  planned in that milestone. **OP-15 to OP-19 are adopted (D-069)**. No exit criterion depends on
-  any of them.
+  planned in that milestone. **OP-15 to OP-19 are adopted (D-069)**, except OP-17, which is cut
+  (D-088). OP-04's generic engine moved to Later (D-088). No exit criterion depends on any of them.
 - There are **no dates or effort estimates**: none have been decided.
 - Command names are **default words** in the one-word style of D-070 (`Status`, `Commit`,
   `Delete branch`). They follow the 58-word list of architecture §9.6, approved by D-073 (AQ-48,
@@ -67,7 +67,7 @@ flowchart LR
     M0["M0<br/>Spikes and walking skeleton"] --> M1["M1<br/>Core environment:<br/>files, navigation, programs"]
     M1 --> M2["M2<br/>Developer core:<br/>git, .NET, NuGet"]
     M2 --> M3["M3<br/>Assistant and<br/>script commands"]
-    M3 --> M4["M4<br/>Look, layouts, HUD<br/>and the machine"]
+    M3 --> M4["M4<br/>Look, layouts<br/>and the machine"]
     M4 --> M5["M5<br/>Extensibility and<br/>the IDE door"]
     M5 --> L["Later"]
     S0["M0 spikes:<br/>S-01, S-02, S-04..S-08, S-10,<br/>S-11, S-12, S-16, LANG, LIST"] -.gates.-> M1
@@ -85,8 +85,8 @@ flowchart LR
 | **M1** | Use xTerminal every day for files, folders and running any program | First installer release (0.x pre-release) | Accepted (AQ-70, D-067) |
 | **M2** | Do daily git and .NET work through native wrappers with structured results | 0.x pre-release | Accepted (AQ-70, D-067) |
 | **M3** | The local assistant, AI-written commands and C# script commands | 0.x; first announced preview (AQ-75) | Accepted (AQ-70, AQ-75, D-067) |
-| **M4** | Glass, themes, named layouts, HUD mode, System panels, elevation | 0.x | Accepted (AQ-70, D-067) |
-| **M5** | Out-of-process extensions, the control API, MCP, third-party plugins | 0.x | Accepted (AQ-70, AQ-46, D-067) |
+| **M4** | Glass, themes, named layouts, floating panels in the window, System panels, elevation | 0.x | Accepted (AQ-70, D-067); floating panels in place of HUD mode (D-086) |
+| **M5** | The control API, third-party in-process plugins | 0.x | Accepted (AQ-70, AQ-46, D-067); out-of-process extensions and MCP moved to Later (D-087) |
 
 ### Slice map (architecture §12.3 → milestones)
 
@@ -97,10 +97,10 @@ core command set comes before polish, and places items §12.3 leaves out. The wh
 | Architecture slice | Milestone | Moved elsewhere, and why |
 | --- | --- | --- |
 | 1. Spikes S-01 to S-05, S-08, S-16; `Extensibility` and `Core` skeleton | **M0** | Added to M0: S-06, S-07, S-10, S-11, S-12, Spike LANG, Spike LIST, so script compilation, the MSBuild logger, the model, Recycle Bin undo, git status cost, the grammar and the block list are known before the milestones that need them (AQ-72). The release pipeline starts here (S-16 needs an installer). To **M1**: S-03 runs during M1; until it passes, git sign-ins use the separate window (D-082). |
-| 2. Usable core and first release | **M1** | To **M4** (polish): Glass mode, scheme import, theme packs beyond the defaults, background images and GIFs, expressive motion, named layouts, settings live preview. |
-| 3. Developer wrappers and panels | **M2** | To **M1**: the askpass and `xterminal-bridge` helpers and a basic Editor module, because captured `Run git commit` must not hang in M1 (§12.1) and the stop ladder already needs `xterminal-bridge ctrl-signal` (§7.6). To **M4**: System Monitor, System Info and the chart view (look-and-feel and HUD widgets, not command coverage); OP-10 is adopted, so the chart view stays in M2. |
-| 4. AI | **M3** | Adds the Scripting module, which AI-written commands need (§8.6), and opens hand-written script commands in the same milestone (AQ-34). |
-| 5. Extensibility and HUD | **M5** (extensibility), **M4** (HUD) | HUD goes with the other look-and-layout work in M4, still after Tiled mode and after S-08 (§6.5, AQ-37). |
+| 2. Usable core and first release | **M1** | To **M4** (polish): Glass, theme packs beyond the defaults, background images and GIFs, expressive motion, named layouts, settings live preview. Scheme import is cut (D-086). |
+| 3. Developer wrappers and panels | **M2** | To **M1**: the askpass and `xterminal-bridge` helpers and a basic Editor module, because captured `Run git commit` must not hang in M1 (§12.1) and the stop ladder already needs `xterminal-bridge ctrl-signal` (§7.6). To **M4**: System Monitor, System Info and the chart view (look-and-feel widgets, not command coverage); OP-10 is adopted, so the chart view stays in M2. |
+| 4. AI | **M3** | Adds the Scripting module, which AI-written commands need (§8.6), and opens hand-written script commands in the same milestone (AQ-34). Scripts compile with the installed .NET SDK, not a shipped Roslyn (D-084). |
+| 5. Extensibility and HUD | **M5** (extensibility), **M4** (floating panels), **Later** (HUD, out-of-process extensions, MCP) | Floating panels inside the window go with the other look-and-layout work in M4, after Tiled mode and after S-08 (§6.5, AQ-37). The desktop-wide HUD moves to Later (D-086). Out-of-process extensions and MCP in and out move to Later (D-087). |
 | Not placed by §12.3 | | Session restore (D-024) and crash recovery → **M1**; command library (D-018) → **M2** (AI-saved entries in M3); image results (R-013) → **M1**, animated GIFs and background images (R-014) → **M4**; accessibility (D-038) → **M1**; result actions, undo, preview and parallel commands (D-050) → **M1**; elevated helper (D-052) → **M4**; the Tiled taskbar flash and overlay badge (AQ-66) → **M1**, because the IDE often sits in front of xTerminal from the first day. |
 
 ---
@@ -139,7 +139,8 @@ the architecture's (§12.2).
 | **Spike LIST** Block list | The Console's block list in Avalonia 12: 500 mixed blocks (text, table, file list) with collapsed and off-screen blocks holding data, not controls; one block ingesting captured text at 50 MB/s while the user types; frame-batched appends (§6.3) | Keystroke < 16 ms median and < 33 ms p99 during the flood; scrolling at 60 fps; idle < 150 MB with 500 blocks (§10.6; a rough aim since D-082) | Collapse finished blocks to summaries by default; per-block scroll regions; a custom virtualizing panel | M1 |
 
 S-09, S-13, S-14 and S-15 run at the start of the milestone that needs them (M1, M2, M4, M1).
-S-03 runs during M1 (D-082).
+S-03 runs during M1 (D-082). S-06 measured the Roslyn route; D-084 replaces it with the installed
+.NET SDK, and M3 measures that route on the owner's PC.
 
 **Skeleton** (kept, not thrown away; the spike code itself is throwaway):
 
@@ -262,7 +263,7 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
 | Environment | `Set NAME=value`, `Refresh environment`; `Show environment`, `Import environment`, `Import environment VisualStudio` (AQ-61, D-067) | §7.3, AQ-61 |
 | Blocks | `Run #n` (replays the frozen binding; stops a running block first, AQ-99), `Copy #n` (`As Json`, `As Csv`, `As Markdown`, `As Command`), `Save #n` (to My Library, enabled in M2), the "Make alias…" action (fills `Create alias`), `Stop #n`, `Stop All`, `Stop process`, `Collapse #n`, `Expand #n`, `Watch #n` (live panel for a read-only block, AQ-100) | §3.10, §6.1; AQ-17 |
 | Vocabulary and settings | `Rename command`, `Create alias`, `Delete alias`, `Show aliases`, `Export vocabulary`, `Import vocabulary` (D-072); `Set <key> <value>`, `Show settings` | §4.5, §10.1; D-072 |
-| App | `Help` (with no argument: the welcome page and hints; a **Report a problem** link, D-071), `Show commands`, `Create console`, `Close`, `Focus`, `Show <panel>` (`Show files`, `Show activity`, `Show notifications` ...; `Open <panel>` spellings), `Show shortcuts`, `Show diagnostics` (with the app log and an "Open data folder" action), `Export diagnostics`, `Show updates` | §6.4, §6.8, §10.2, §10.3, §10.8 |
+| App | `Help` (with no argument: the welcome page and hints; a **Report a problem** link, D-071), `Show commands`, `Create console`, `Close`, `Focus`, `Show <panel>` (`Show files`, `Show activity` ...; `Open <panel>` spellings), `Show shortcuts`, `Show diagnostics` (with the app log and an "Open data folder" action), `Export diagnostics`, `Show updates` | §6.4, §6.8, §10.2, §10.3, §10.8 |
 
 **External programs**
 
@@ -290,10 +291,13 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
   from M4) (§6.2). Syntax-highlighted and side-by-side diffs come with git in M2.
 - Tiled panel host with one default layout: a Console and a side panel, split, resize, stack
   (§6.5; D-015, D-055). Floating tiles and named layouts are M4.
-- Live views and the change feed (§6.5, §1.4 M11; AQ-36), used by the **Files**, **Activity** and
-  **Notifications** panels. Also the **Settings** panel (generated from the settings registry,
-  without live preview of looks), the **Docs** panel with F1 and `Help` (D-061), and a basic
-  **Editor** panel (open, save, find, go to line, encoding and line endings kept; D-059, §7.7).
+- Live views and the change feed (§6.5, §1.4 M11; AQ-36), used by the **Files** and **Activity**
+  panels. Activity and Notifications are one **Activity** panel with a filter: running and recent
+  commands plus the history of pulses, finished background commands and AI requests (D-087). Also
+  the **Settings** panel (generated from the settings registry, without live preview of looks),
+  the **Docs** panel with F1 and `Help` (D-061), and a basic **Editor** panel (open, save, find,
+  go to line, encoding and line endings kept; D-059, §7.7). The Editor picks a text engine that
+  can grow into the later C# editor app (D-085).
   `IEditorService.OpenAsync` takes a line and column, so items with a location open at the line
   (§3.10, §7.7; AQ-86, D-069).
 - Follow mode for streaming blocks and a Markdown copy format (§6.1, §6.3; AQ-45, AQ-17).
@@ -304,12 +308,14 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
   breathing animation and other expressive motion come in M4. The Tiled taskbar
   flash and an overlay badge for failed or needs-input blocks come here, moved from M4 (§6.6):
   Accepted (AQ-66, AQ-70, D-067).
-- Performance mode only (D-014); the default dark theme with cyan accent and the high-contrast
-  theme as token packs; Inter and JetBrains Mono; Fluent icons (D-025, D-054, D-056; §6.7).
+- No window glass yet: Glass is the only drawing path and arrives in M4; there is no Performance
+  mode (D-086, superseding D-014's setting). The default dark theme with cyan accent and the
+  high-contrast theme as token packs; Inter and JetBrains Mono; Fluent icons (D-025, D-054,
+  D-056; §6.7).
 - First run: the welcome block, no wizard (§6.8; AQ-53). Its "Set up the assistant" card appears
-  from M3 and its Performance/Glass choice from M4. Until M3, a line starting with `?` opens the
-  index chooser for the text after `?`, with "the assistant isn't in this version yet" as the last
-  row, and the unparsed-line hint doesn't mention `?` (D-004, D-063, §8.1): Accepted (AQ-70,
+  from M3. It has no Performance/Glass choice: only Glass ships (D-086). Until M3, a line
+  starting with `?` opens the index chooser for the text after `?`, with "the assistant isn't in
+  this version yet" as the last row, and the unparsed-line hint doesn't mention `?` (D-004, D-063, §8.1): Accepted (AQ-70,
   D-067). The welcome text follows what this milestone can do (no "`git status` teaches" before
   M2), the default side panel is Files, and the first chooser, Destructive
   confirm, needs-input chip and Ctrl+C in the input get one-time hints (§6.8): Accepted (AQ-92,
@@ -319,7 +325,7 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
 
 - Data folder next to the app, settings JSON with comments and hot reload, the settings registry,
   the comment-preserving patcher (§10.1, §10.2; D-019, D-040, D-056).
-- Declarative packs (D-030 layer 1, "first version"): the loader serves the built-in theme,
+- Declarative packs (D-030 layer 1, "first version"; D-087): the loader serves the built-in theme,
   vocabulary (spelling) and profile packs and user packs in `data\packs\` (§9.1; D-072).
 - Session restore of the default layout and each Console's name, Here, navigation and
   environment overlay; results off by default; names-only variables come back unset with a "Set"
@@ -339,15 +345,15 @@ One word plus arguments, D-070; AQ-81 is replaced by D-070.)
   "Open xTerminal here", safe-mode entry, unsigned with the SmartScreen note (§10.8; D-031, D-040,
   D-042; AQ-49). Manual updates only (D-031).
 
-**Opportunities** (§14; OP-01 to OP-14 adopted, AQ-69, D-067; OP-15 to OP-19 adopted, D-069)
+**Opportunities** (§14; OP-01 to OP-14 adopted, AQ-69, D-067; OP-15 to OP-19 adopted, D-069, except OP-17, cut by D-088)
 
 | OP | Part placed here | Status |
 | --- | --- | --- |
 | OP-01 | `ItemQuery` and the Table view's sort and filter (slice 2); `Filter` (filter and sort, slices 2-3), starting here | Accepted (AQ-69, D-067) |
 | OP-03 | `#n` binds collection parameters (slice 2; a grammar change, with AQ-07) | Accepted (AQ-69, D-067) |
-| OP-04 | The generic `ResultDiff` engine: a "Run again and compare" action, `Compare #n #m` (slice 2) | Accepted (AQ-69, D-067) |
+| OP-04 | Moved to Later: the generic `ResultDiff` engine ("Run again and compare", `Compare #n #m`, live change marks). Result types keep stable item keys and columns it can compare (D-088). | Accepted (AQ-69, D-067); engine moved to Later (D-088) |
 | OP-05 | Script object model, if not settled in M0 (slices 1-2) | Accepted (AQ-69, D-067) |
-| OP-06 | The `BlockRecord` format, used by restore (slice 2) | Accepted (AQ-69, D-067) |
+| OP-06 | The `BlockRecord` format, used by restore (slice 2); OP-06 keeps only this restore format (D-087) | Accepted (AQ-69, D-067); narrowed (D-087) |
 | OP-07 | Undo groups and checkpoints (`Create checkpoint`, `Undo checkpoint`; slice 2); the script-run group kind is used once scripts exist (M3) | Accepted (AQ-69, D-067) |
 | OP-14 | `--data <path>` for dev builds (slice 2) | Accepted (AQ-69, D-067) |
 | OP-15 | `View #n As Json` on captured output, the `exitCodes` map with labels, the `NN%` progress detector (slices 2-3), starting here | Accepted (D-069) |
@@ -461,15 +467,15 @@ M0.
   solution), Problems, Test Results, Diff; the Command Index with **All Commands** and
   **My Library** (§6.4; D-057). Typed forms: `Show repository`, `Show project`, `Show problems`,
   `Show tests`, `Show commands`, `Show library` (`panels.md`).
-- **Command library** (D-018): user snippets with typed placeholders, the built-in curated library
-  in descriptive syntax, history, community cheat sheets after a per-source licence check (D-011),
-  one search index with source labels, import/export as packs, `Save #n` (§10.2). Entries are
-  stored as command ids with their arguments, so renames don't break them (D-072).
-  AI-saved entries arrive with M3. Cheat-sheet lines that don't resolve to a command are
-  reference-only (AQ-95, D-069). **Steps** entries (`Save #12-#15`): Accepted (AQ-79, D-069).
+- **Command library** (D-018): user snippets with typed placeholders, history, one search index
+  with source labels, import/export as packs, `Save #n` (§10.2). Entries are stored as command ids
+  with their arguments, so renames don't break them (D-072). AI-saved entries arrive with M3. The
+  built-in curated library packs and community cheat sheets are cut (D-087), so AQ-95's
+  reference-only rule for cheat-sheet lines no longer applies. **Steps** entries
+  (`Save #12-#15`): Accepted (AQ-79, D-069).
 - **Editor**: syntax highlighting (TextMate grammars, candidate TextMateSharp after S-08 and a
   licence check), used by `View`, the Code and Diff views and git's editor (§6.2, §7.7;
-  AQ-51); standalone launch `xTerminal.exe edit <file> [--wait]` through the instance channel
+  AQ-51), on the text engine chosen in M1 to grow into the C# editor app (D-085); standalone launch `xTerminal.exe edit <file> [--wait]` through the instance channel
   (D-059; AQ-59).
 - **Clickable locations:** D-026 detectors on captured text only (paths, `file(line,col)`, URLs,
   stack frames, canonical MSBuild diagnostics) (§6.2, §7.3). Every location opens at the line; the
@@ -478,16 +484,15 @@ M0.
 - **Content search** (`Find "TODO"`) gains `.gitignore` awareness inside a repository (AQ-85,
   D-069).
 
-**Opportunities** (§14; OP-01 to OP-14 adopted, AQ-69, D-067; OP-15 to OP-19 adopted, D-069)
+**Opportunities** (§14; OP-01 to OP-14 adopted, AQ-69, D-067; OP-15 to OP-19 adopted, D-069, except OP-17, cut by D-088)
 
 | OP | Part placed here | Status |
 | --- | --- | --- |
 | OP-01 | `Filter`, finished (slices 2-3) | Accepted (AQ-69, D-067) |
-| OP-04 | Test and diagnostic deltas: "3 newly failing, 2 fixed" (slice 3) | Accepted (AQ-69, D-067) |
+| OP-04 | Test and build deltas on a rerun: "2 fixed, 1 newly failing", "1 new error, 4 warnings gone" (slice 3). This is OP-04's first step; the generic engine is Later (D-088). | Accepted (AQ-69, D-067; D-088) |
 | OP-08 | `Watch <command line>` for read-only commands, `Watch Build` and `Watch Test` (slice 3) | Accepted (AQ-69, D-067) |
 | OP-09 | The .NET workspace model and the `FilePath → ProjectPath` conversion (slice 3); `TestResult → TestFilter` moves to core (AQ-89, D-069) | Accepted (AQ-69, D-067) |
 | OP-15 | JSON view on captured output, finished (slices 2-3) | Accepted (D-069) |
-| OP-17 | `Copy #n As ToolCommand` on commit, test filter and build blocks (slice 3) | Accepted (D-069) |
 | OP-10 | "Chart this column" on any Table header (slice 3). This brings the chart view (§6.2) forward from M4 into M2. | Accepted (AQ-69, D-067) |
 
 ### Exit criteria
@@ -535,7 +540,9 @@ S-06 was run in M0.
 - **One harness** in `XTerminal.Ai` with the request queue, context builder, command shortlist,
   the five flat tools and the grammar-constrained JSON action loop (§8.1-§8.3; D-062; AQ-30).
 - **Backend:** LLamaSharp with Gemma 4 E2B-it GGUF behind `IChatClient`, CPU and Vulkan natives
-  only, loaded lazily and never when AI is off (§8.1, §10.8; D-010, D-062).
+  only, loaded lazily and never when AI is off (§8.1, §10.8; D-010, D-062). The Vulkan (GPU)
+  engine, about 55 MB, is an optional installer component; without it the assistant runs on the
+  CPU engine. The installer and the release notes state its size (D-086).
 - **Model manager (D-077):** user-supplied GGUF files added on first run, in Settings or with
   `Install assistant model.gguf`; several models, one active; used in place or copied; fit
   estimate, per-model offload and context settings, Missing/Locate, `Test assistant`; load on
@@ -556,9 +563,9 @@ S-06 was run in M0.
 - **Settings by request** (§8.3, §8.4, §10.1; D-074): the assistant finds settings through
   `search_commands` (setting rows with type, range, current value and description; still five
   tools) and proposes `Set` lines. Each change shows old value → new value, needs approval,
-  previews live for looks, and is undoable. User-only settings (permissions and approval rules,
-  trusted plugins, repositories and MCP servers, the Vocabulary, the AI's own access, data folder
-  and plugin paths; D-074's list) are refused for the AI, and so are the control API settings
+  previews live for looks, and is undoable. User-only settings (permissions and
+  approval rules, trusted plugins, repositories and MCP servers (MCP after v1, D-087), the
+  Vocabulary, the AI's own access, data folder and plugin paths; D-074's list) are refused for the AI, and so are the control API settings
   (carried over from the earlier `Security` tag). Principle Accepted (D-074); details and the
   exact key list Proposed. The M1 settings registry carries the `UserOnly` mark from the start.
 - **Safety:** AI rows of the approval table, preview before approval, the policy store, the
@@ -569,9 +576,13 @@ S-06 was run in M0.
   by command id, so renaming never changes what runs without asking (D-072).
 - **Context and privacy:** blocks of the target Console and Consoles named in the conversation;
   redaction middleware; the chat shows what the AI saw (§8.2; D-038, D-058; AQ-50).
-- **Scripting module** (§9.3; D-047): Roslyn compilation into assemblies (not `CSharpScript`),
-  the banned-API check, collectible load contexts, the compile cache, `Show scripts` (errors
-  first).
+- **Scripting module** (§9.3; D-047, D-084): each script is compiled with the user's installed
+  .NET SDK (`dotnet build` of a small generated project, SDK 10 or later per D-081) and the result
+  is cached; startup never compiles. Roslyn is not shipped. The banned-API check is an analyzer
+  that runs inside the SDK's compiler. Collectible load contexts, the compile cache, `Show scripts`
+  (errors first). Without an SDK, script commands are unavailable and xTerminal says why. At the
+  start of M3, §9.3 and §2.2 are updated for D-084, and the SDK route is measured on the owner's
+  PC.
   - AI-written commands: `Create command <Name> With Assistant "..."`, reviewed in the Editor,
     saved with provenance AiScript and untrusted until the user marks them trusted (§8.6; D-050).
   - Hand-written script commands (`Create command <Name>`, files in `data\commands\`) use the same
@@ -582,8 +593,9 @@ S-06 was run in M0.
     choice after the queue and Steps (§4.9; AQ-12, AQ-79, D-069). For blocks that already ran,
     the typed form is `Create command <Name> From #12-#15`.
   - `Create command` pre-fills the mandatory summary and example (D-061); `commands.csproj`
-    references `app\ref\XTerminal.Extensibility.dll` until the package is published (§9.3,
-    AQ-35).
+    references `XTerminal.Extensibility` for IntelliSense in an external IDE (§9.3, AQ-35).
+    `app\ref\` is not shipped, so how it references the API before the package is published is
+    settled when M3 starts (D-084).
   - Script-command docs ship here (D-066 audience 4).
 
 **Opportunities** (§14; adopted, AQ-69, D-067)
@@ -597,7 +609,7 @@ S-06 was run in M0.
 ### Exit criteria
 
 1. With no model installed, every AI surface shows "Set up the assistant" and nothing else
-   changes; startup never loads the backend or Roslyn (D-004, §10.6).
+   changes; startup never loads the backend or compiles a script (D-004, D-084, §10.6).
 2. The policy matrix tests (invoker × provenance × safety) pass, including: the AI never runs a
    Modifies, Destructive or Elevated command without approval; prompts during an AI run reach the
    user; nested commands inherit the root invoker (§3.8, §10.7).
@@ -619,45 +631,46 @@ S-06 was run in M0.
 | Risk | Mitigation |
 | --- | --- |
 | A ~2B model is weak at choosing commands | Five tools, shortlist, grammar constraint, retries on bind errors, the eval set (§8.3, §12.1) |
-| VRAM pressure with Glass and HUD later | S-10 measured headroom; re-measure in M4; CPU fallback |
+| VRAM pressure with Glass and floating panels later (D-086) | S-10 measured headroom; re-measure in M4; CPU fallback |
 | Self-declared safety of scripts and AI-written code | Provenance floor; banned-API check limits accidents; classifiers only raise safety (§8.4, §9.3) |
-| Roslyn memory and unload leaks | Lazy load, compile cache, scripts limited to commands and spellings (Vocabulary rows), restart hint (S-06) |
+| Script compile time with the SDK (about 1.8 s cold and 0.35 s warm in a container, not yet on the owner's PC; D-084) | Compile cache; startup never compiles; measured on the owner's PC at the start of M3 (D-084) |
+| Script unload leaks | Compile cache, scripts limited to commands and spellings (Vocabulary rows), restart hint (S-06) |
 | LLamaSharp lags llama.cpp | The backend is one lazily loaded assembly behind `IChatClient` (D-010) |
 
 ---
 
-## M4: Look, layouts, HUD and the machine
+## M4: Look, layouts and the machine
 
 **Goal.** The look the owner described in the original notes: strong glass, themes, motion,
-named layouts and the HUD mode floating over the desktop, plus the System panels and admin rights
-through the elevated helper.
+named layouts and panels that float over xTerminal's own window, plus the System panels and admin
+rights through the elevated helper. The desktop-wide HUD mode moved to Later (D-086).
 
 **Start-of-milestone spike:** S-14 (elevated pipe authentication under over-the-shoulder UAC).
-S-08's rendering answers decide HUD rendering (AQ-37) before HUD work starts.
+S-08's rendering answers decide the rendering of Glass and floating panels (AQ-37) before that
+work starts.
 
 ### Scope
 
-- **Glass mode** with the Acrylic → tint → opaque fallback, Mica optional (AQ-94, D-069);
-  in-app backdrop blur for floating surfaces with the legibility tint (§6.7; D-014, D-054;
-  AQ-37). Rendering per AQ-37. Switched with `Switch effects Glass` and
-  `Switch effects Performance` (AQ-97, D-073).
-- **Themes:** theme packs, every visual value a token, settings live preview of looks, Windows
-  Terminal and iTerm2 scheme import, Nerd Font fallback (§6.7, §10.1; D-025, D-030 layer 1,
-  D-056).
+- **Glass**, the only drawing path (D-086): desktop blur behind the window, with the Acrylic →
+  tint → opaque fallback, Mica optional (AQ-94, D-069); where Windows turns transparency off, the
+  window falls back as D-014 describes. In-app backdrop blur for floating surfaces with the
+  legibility tint (§6.7; D-014, D-054; AQ-37). Rendering per AQ-37. There is no Performance mode
+  to switch to (D-086, superseding D-014's setting).
+- **Themes:** theme packs (JSON), every visual value a token, settings live preview of looks,
+  Nerd Font fallback (§6.7, §10.1; D-025, D-030 layer 1, D-056). Windows Terminal and iTerm2
+  scheme import is cut: program colours are stripped (D-044), so a 16-colour palette has nothing
+  to colour (D-086, superseding that part of D-025).
 - **Motion:** expressive block state changes and the breathing pulse, off the typing path,
   reduced by reduce motion (D-017, D-054, D-038).
 - **Images:** animated GIF results (visible-only, paused under reduce motion) and background
   images and GIFs as a theme layer (§6.2, §6.7; R-013, R-014, D-021; AQ-44).
-- **Layouts:** floating tiles, saved and named layouts, `Switch layout` keeping running commands
-  (§6.5; D-015, D-055).
-- **HUD mode:** one borderless top-level window per panel, always on top, snapping, per-monitor
-  placement, ``Ctrl+` `` registered only in HUD mode, tray icon with no taskbar button, the panel
-  switcher and `Gather panels` (§6.5; D-055, D-057; AQ-37, AQ-65). Showing the HUD puts the caret
-  in the last-focused Console's input and hiding it returns focus to the previous window (AQ-65).
-  `Switch mode HUD` / `Switch mode Tiled`, and the first switch says where the window went
-  (AQ-92, D-069).
-- **Attention when no window is visible:** tray state and optional Windows toasts (§6.6; AQ-66);
-  the Tiled taskbar flash and badge already shipped in M1.
+- **Layouts:** panels that float over xTerminal's own window, alongside the Tiled layout inside
+  it (D-055 stays: panels tile inside the window; D-086), saved and named layouts, `Switch layout`
+  keeping running commands (§6.5; D-015, D-055).
+- **HUD mode moved to Later** (D-086, superseding D-055's timing, not its concept): separate
+  top-level windows per panel, the tray icon and the global show/hide hotkey. See "Later".
+- **Attention when no window is visible:** optional Windows toasts (§6.6; AQ-66); tray state
+  moves to Later with the HUD (D-086). The Tiled taskbar flash and badge already shipped in M1.
 - **System panels** (D-059): `Show system` over `ISystemInfoSource` (its .NET part already
   shipped in M2), `Show usage` (AQ-98, D-073) over `IResourceSampler` (PDH, DXGI, WMI), the chart view (already built in M2 for OP-10), and
   the System Monitor ("pop out this graph") and System Info panels (§6.2, §7.8 System; AQ-27).
@@ -669,46 +682,49 @@ S-08's rendering answers decide HUD rendering (AQ-37) before HUD work starts.
 
 ### Exit criteria
 
-1. Glass and HUD keystroke latency measured against Performance mode, within one frame (AQ-37, D-067); Performance stays the default (D-014).
-2. HUD works across two monitors with different DPI, restores clamped to the visible work area,
-   and every HUD panel is reachable without a mouse (§6.5, §10.5).
+1. Glass and floating-panel keystroke latency is measured (AQ-37, D-067). The old bar, within one
+   frame of Performance mode, no longer applies: Glass is the only drawing path, and M0 measured
+   no gap between the two paths (D-086).
+2. Moved to Later with the HUD (D-086): the HUD across two monitors with different DPI, restore
+   clamped to the visible work area, and every HUD panel reachable without a mouse (§6.5, §10.5).
 3. A hotkey conflict produces a notification with "Change hotkey" (AQ-65).
 4. Strong glass keeps text contrast at accessibility levels on light and busy backgrounds
    (D-054); the high-contrast theme still works everywhere.
 5. Every elevated operation appears in `elevated.log`; unknown operations and wrong clients are
    rejected (security tests, §10.7); the helper exits when idle (D-052).
-6. With the model loaded, VRAM and token speed are re-measured in Glass and HUD modes (S-10
-   follow-up).
+6. With the model loaded, VRAM and token speed are re-measured with Glass and floating panels
+   (S-10 follow-up; D-086).
 
 ### Key risks
 
 | Risk | Mitigation |
 | --- | --- |
 | Composition mode costs latency or is per process | S-08 answers it first; AQ-37 options (§6.7) |
-| HUD misbehaves across monitors | One focus tracker; monitor-relative placement; Avalonia.Headless layout round-trips (§6.5, §10.7) |
 | Unsigned elevated helper in a user-writable folder | Installed into an admin-only folder at first elevation (AQ-56, D-067); documented in SECURITY.md (§10.4) |
-| ``Ctrl+` `` collides with Visual Studio Code's terminal toggle | Registered only in HUD mode; configurable (AQ-65) |
 
 ---
 
 ## M5: Extensibility and the IDE door
 
-**Goal.** Other people can extend xTerminal and other programs can drive it: out-of-process
-extensions and the control API over one protocol, MCP in both directions, and third-party
-in-process plugins on a public API that leaves its preview label.
+**Goal.** Other programs can drive xTerminal and other people can extend it: the control API over
+`xtp/1`, which the C# editor app uses (D-085), and third-party in-process plugins on a public API
+that leaves its preview label. Third-party out-of-process extensions and MCP in and out come after
+v1 (D-087).
 
 ### Scope
 
-- **`xtp/1` v1** (§9.4; D-007, D-030 layer 2; AQ-58): JSON-RPC with the v1 method set,
-  capability flags, the three permission levels with grants in the policy store, extension
-  manifests, the control pipe off by default with a token, `Show plugins` (in-process and
-  out-of-process), `Show connections`. Out-of-process commands on an existing command word declare
-  a kind word (D-070).
-  `XTerminal.Protocol` published as its own package. D-030 calls layer 2 "first version"; that
-  means the first feature-complete release, so `xtp/1` v1 stays in M5 (AQ-46, D-067).
-- **MCP** (§8.7; D-030; AQ-33): MCP client (tools as non-typable descriptors, offered to the
-  assistant only) and the MCP server through `xterminal-bridge mcp`, off by default. The MCP SDK
-  passes a D-011 licence check first.
+- **`xtp/1` v1 as the control API** (§9.4; D-007, D-030 layer 2; AQ-58; D-087): JSON-RPC with
+  the v1 method set, capability flags, the three permission levels with grants in the policy
+  store, the control pipe off by default with a token, `Show plugins`, `Show connections`. It is
+  how another app, first the C# editor app, drives xTerminal (D-085). The contract is versioned
+  and kept stable from v1, so third-party out-of-process extensions can be added after v1 without
+  a new protocol (D-087). `XTerminal.Protocol` published as its own package. D-030 calls layer 2
+  "first version"; D-087 keeps only its control-API part in v1, so `xtp/1` v1 stays in M5 (AQ-46,
+  D-067).
+- **Moved to Later** (D-087, superseding D-030's "first version" for them): third-party
+  out-of-process extensions over `xtp/1` (extension manifests, out-of-process commands that
+  declare a kind word on an existing command word, D-070) and MCP in and out (§8.7; AQ-33). See
+  "Later".
 - **Third-party in-process plugins** (§9.2; D-032; AQ-34, AQ-35): `data\plugins\<id>`, one load
   context each, full-trust consent, compatibility checks, placeholders for missing contributors,
   `Install plugin`, `Uninstall plugin`, `Trust plugin` (user-only). Plugins ship their own
@@ -716,26 +732,29 @@ in-process plugins on a public API that leaves its preview label.
 - **API stability** (§9.5, §9.6): PublicApiAnalyzers, package validation, the oldest-minor plugin
   load test, naming and Vocabulary analyzers XT0101-XT0109 for plugin authors; `XTerminal.Extensibility` and
   `.UI` published and leave *preview*.
-- **Extension docs** (D-066 audience 4): plugin SDK, the control API and MCP, shipped in the Docs
-  panel. Pack-format docs shipped in M1 and script-command docs in M3, with the features.
+- **Extension docs** (D-066 audience 4): plugin SDK and the control API, shipped in the Docs
+  panel. Pack-format docs shipped in M1 and script-command docs in M3, with the features. MCP and
+  out-of-process extension docs come with those features, after v1 (D-087).
 
 **Opportunities** (§14; adopted, AQ-69, D-067)
 
 | OP | Part placed here | Status |
 | --- | --- | --- |
-| OP-06 | `Save #n To file.xtblocks`, opening such files as read-only blocks, and the CSV, JSON, Markdown and HTML exporters (slice 5) | Accepted (AQ-69, D-067) |
+| OP-06 | Cut: `Save #n To file.xtblocks`, opening such files as read-only blocks, and the CSV, JSON, Markdown and HTML exporters (slice 5). The `BlockRecord` format stays for session restore (M1); copy and drag keep their text, JSON and CSV formats (D-087). | Slice 5 cut (D-087) |
 | OP-11 | Repository packs in `.xterminal\`, behind a trust prompt (slice 5) | Accepted (AQ-69, D-067) |
 | OP-12 | `xtp/1` capabilities `editor.openLocation`, `actions/*` and restricted `ui.approve` (slice 5) | Accepted (AQ-69, D-067) |
 | OP-14 | `--plugin <build output>` and the `XTerminal.Extensibility.Testing` package (slice 5) | Accepted (AQ-69, D-067) |
 
 ### Exit criteria
 
-1. One contract suite passes against the in-process adapter and a real out-of-process sample
-   extension; every message validates against the JSON Schema (§10.7).
+1. The contract suite passes against the in-process adapter, and every `xtp/1` message validates
+   against the JSON Schema (§10.7). The run against a real out-of-process sample extension moved
+   to Later with out-of-process extensions (D-087).
 2. A sample IDE-style client opens a Console, runs a command and reads structured results over
    the control pipe, with approval for anything beyond trusted read-only commands (§9.4).
-3. An external MCP client uses xTerminal's tools under the same policy; xTerminal's assistant uses
-   a configured MCP server's tool through the normal runner (§8.7).
+3. Moved to Later with MCP (D-087): an external MCP client uses xTerminal's tools under the same
+   policy, and xTerminal's assistant uses a configured MCP server's tool through the normal
+   runner (§8.7).
 4. A sample third-party plugin adding a command and a panel loads, survives a disable, and shows
    placeholders when removed (§9.2).
 5. API compatibility tooling runs on every PR (§10.7).
@@ -744,10 +763,10 @@ in-process plugins on a public API that leaves its preview label.
 
 | Risk | Mitigation |
 | --- | --- |
-| The out-of-process model drifts from in-process | Serializable descriptors are canonical; one contract suite on both transports; sample extension in CI (§12.1) |
+| The out-of-process model drifts from in-process before extensions arrive after v1 (D-087) | Serializable descriptors are canonical; the `xtp/1` contract is versioned and kept stable from v1 (D-087); one contract suite on both transports and a sample extension in CI once extensions arrive (§12.1) |
 | Public API churn | Built-ins used it daily since M0; `[Experimental]`; package validation (§9.5) |
-| Plugins are full trust | Consent, safe mode, crash attribution, the out-of-process layer for risky code (§10.9) |
-| MCP SDK or StreamJsonRpc licence | D-011 check before adoption |
+| Plugins are full trust | Consent, safe mode, crash attribution; the out-of-process layer for risky code comes after v1 (§10.9; D-087) |
+| StreamJsonRpc licence (and the MCP SDK's, after v1, D-087) | D-011 check before adoption |
 
 ---
 
@@ -764,11 +783,11 @@ approved before the milestone starts; starting without them means building on a 
 | --- | --- | --- |
 | **M0 skeleton** | AQ-01 (assemblies), AQ-02 (public API names), AQ-03 (command model), AQ-04 (output model), AQ-46 (testing strategy and plan), AQ-70, AQ-71, AQ-72, AQ-73 | The descriptor and id shape of the language spec (`Word`, `Kind`, `UserOnly`, ids as `<module>.<word>[-<kind>]`), since the skeleton builds the §3.2 contracts; Spike LANG prototypes the rest of the spec (D-070, D-072) |
 | **M1** | AQ-05 (effects and preview), AQ-06, AQ-07 and AQ-08 (grammar and resolution, after Spike LANG), AQ-09, AQ-10, AQ-11, AQ-12, AQ-13, AQ-14, AQ-15, AQ-16, AQ-17, AQ-18, AQ-19, AQ-20 to AQ-24 (process host, after S-01 to S-05; AQ-20's Stop timing is superseded by D-082, and S-03 runs during M1), AQ-36, AQ-39, AQ-40, AQ-41, AQ-42, AQ-43, AQ-44, AQ-45, AQ-47, AQ-49, AQ-50, AQ-51, AQ-53, AQ-54 (Console names), AQ-55, AQ-60, AQ-61, AQ-62, AQ-63, AQ-64, AQ-67, AQ-76; AQ-37 (focus tracker and target Console only), AQ-66 (taskbar flash); AQ-77 (Ctrl+C in the input, gates exit criterion 1), AQ-78, AQ-79 (paste queue), AQ-80, AQ-82 to AQ-85, AQ-86 (open at line), AQ-87, AQ-92 (D-069); AQ-81 replaced by D-070; AQ-48 (word list), AQ-99 (`Run #n`), AQ-100 (`Watch #n`) (D-073) | The language spec for D-070 and D-072 (grammar, rename map, Vocabulary; it would amend AQ-08, AQ-09 and AQ-10); the settings registry's `UserOnly` mark (D-074 details) |
-| **M2** | AQ-26, AQ-27, AQ-28, AQ-29, AQ-59, AQ-74; AQ-79 (Steps), AQ-86 (external editor setting), AQ-88, AQ-89, AQ-95 (D-069); AQ-48 (git, .NET and package words), AQ-96 (`Cancel`) (D-073) | none |
-| **M3** | AQ-30, AQ-31, AQ-32, AQ-34 (script timing), AQ-35, AQ-52, AQ-54 (conversations), AQ-57, AQ-68, AQ-75; AQ-90, AQ-91 (D-069); AQ-93 (D-071) | The AI part of the language spec (default-word prompting, per-id grammar; §8.3); D-074's details (setting rows in `search_commands`, the `Set` grammar, the user-only key list) |
-| **M4** | AQ-25, AQ-37 (HUD parts), AQ-38 (status hues for motion and HUD), AQ-56, AQ-65, AQ-66 (tray and toasts); AQ-94 (D-069); AQ-97 (`Switch effects`), AQ-98 (`Show usage`) (D-073) | none |
-| **M5** | AQ-33, AQ-34 (plugins), AQ-58 | none |
-| **Any time** | AQ-69 (OP-01 to OP-14); OP-15 to OP-19 (D-069) | none |
+| **M2** | AQ-26, AQ-27, AQ-28, AQ-29, AQ-59, AQ-74; AQ-79 (Steps), AQ-86 (external editor setting), AQ-88, AQ-89, AQ-95 (D-069; moot since cheat sheets are cut, D-087); AQ-48 (git, .NET and package words), AQ-96 (`Cancel`) (D-073) | none |
+| **M3** | AQ-30, AQ-31, AQ-32, AQ-34 (script timing), AQ-35 (its Roslyn compile route superseded by D-084), AQ-52, AQ-54 (conversations), AQ-57, AQ-68, AQ-75; AQ-90, AQ-91 (D-069); AQ-93 (D-071) | The AI part of the language spec (default-word prompting, per-id grammar; §8.3); D-074's details (setting rows in `search_commands`, the `Set` grammar, the user-only key list) |
+| **M4** | AQ-25, AQ-37 (Glass and floating panels; its HUD parts are Later, D-086), AQ-38 (status hues for motion; HUD hues are Later, D-086), AQ-56, AQ-65, AQ-66 (toasts; the tray is Later, D-086); AQ-94 (D-069); AQ-97 (`Switch effects`), AQ-98 (`Show usage`) (D-073) | none |
+| **M5** | AQ-33 (the control API; its MCP parts are after v1, D-087), AQ-34 (plugins), AQ-58 | none |
+| **Any time** | AQ-69 (OP-01 to OP-14; OP-04's generic engine is Later, D-088); OP-15 to OP-19 (D-069; OP-17 cut, D-088) | none |
 
 AQ-38 also sets the M1 pulse colours: violet for "needs approval" and "needs input", purple for "AI
 is working" (D-067). They replace D-017's blue, which D-054 flags as too close to the cyan accent,
@@ -804,7 +823,7 @@ are **AQ-96 to AQ-100** in architecture §13.10; D-073 decides them, and approve
 
 | ID | Question | Recommendation | Status |
 | --- | --- | --- | --- |
-| **AQ-70** (shaping) | Adopt milestones M0 to M5 and the slice map in place of D-033's milestone order (spikes → terminal → input editor → developer features → AI → extensibility) and of architecture §12.3? The departures: polish (Glass, themes beyond the defaults, scheme import, motion, background images, named layouts, HUD) after git, .NET and the assistant; the askpass and bridge helpers and a basic Editor in M1; System panels with HUD in M4; the elevated helper in M4; session restore, accessibility and the command library placed explicitly; until M3, a `?` line opens the index chooser with "the assistant isn't in this version yet" as its last row; the Tiled taskbar flash and badge in M1 rather than M4. D-033's release rule (every milestone releasable; the owner declares 1.0) is kept. | Yes. Command coverage is the main risk, so files, programs, git and .NET come first; reword D-033 to point at this plan. | Accepted (D-067): milestones M0 to M5 adopted; polish (glass, themes beyond the defaults, HUD, named layouts) in M4, after git, .NET and the assistant; D-033's milestone order superseded, its release rule kept |
+| **AQ-70** (shaping) | Adopt milestones M0 to M5 and the slice map in place of D-033's milestone order (spikes → terminal → input editor → developer features → AI → extensibility) and of architecture §12.3? The departures: polish (Glass, themes beyond the defaults, scheme import, motion, background images, named layouts, HUD) after git, .NET and the assistant; the askpass and bridge helpers and a basic Editor in M1; System panels with HUD in M4; the elevated helper in M4; session restore, accessibility and the command library placed explicitly; until M3, a `?` line opens the index chooser with "the assistant isn't in this version yet" as its last row; the Tiled taskbar flash and badge in M1 rather than M4. D-033's release rule (every milestone releasable; the owner declares 1.0) is kept. | Yes. Command coverage is the main risk, so files, programs, git and .NET come first; reword D-033 to point at this plan. | Accepted (D-067): milestones M0 to M5 adopted; polish (glass, themes beyond the defaults, HUD, named layouts) in M4, after git, .NET and the assistant; D-033's milestone order superseded, its release rule kept. Since then, D-086 moved HUD to Later and cut scheme import |
 | **AQ-71** | What "releasable" means for M0. M0 delivers spikes and a walking skeleton, not a product anyone would use. | M0 ends with an installable skeleton build from the release pipeline, kept as a CI artifact and not announced. D-033's "usable" applies from M1. | Accepted as recommended (D-067) |
 | **AQ-72** | The M0 spike set: architecture slice 1 (S-01 to S-05, S-08, S-16) plus S-06, S-07, S-10, S-11, S-12, Spike LANG and Spike LIST, with the go bars in the M0 table; S-09 and S-15 at the start of M1, S-13 at the start of M2, S-14 at the start of M4. Should Spike LANG and Spike LIST be added to architecture §12.2? | Yes to the set and bars. Add both spikes to §12.2 as S-17 (language) and S-18 (block list) once accepted. The language corpus comes from the owner's own history, redacted, and stays out of the public repository. | Accepted as recommended (D-067) |
 | **AQ-73** | Go/no-go bar for S-10 (Gemma 4 E2B on the RX 6500 XT). The architecture sets none. | Measure full Vulkan, partial offload and CPU. Go for GPU: time to first token under 2 s for a typical `?` request with a cached preamble, at least 15 tokens/s, and keystroke latency still within §10.6 while generating. Go for CPU-only (with a message): at least 5 tokens/s. Below that, the owner decides before M3 starts (D-010 is accepted "to be validated by a benchmark spike"); the §12.2 fallbacks (CPU, smaller shortlist, plain-text command lines) answer other failures, not low speed. | Accepted as recommended (D-067) |
@@ -824,7 +843,12 @@ Not scheduled. Each needs a decision or a measured need before it moves into a m
 | Android edition or companion app | "Someday" goal; the core stays ready | D-060 |
 | Other AI backends (Ollama, OpenAI-compatible, cloud) | Deferred; `IChatClient` keeps the seam | D-062 |
 | Windows ML backend | After a licence check for GPL distribution | D-010 |
-| C# REPL, out of process | Lower priority; stateful submissions don't fit script commands | D-009, AQ-52 |
+| C# REPL, out of process | Lower priority; stateful submissions don't fit script commands. Roslyn is not shipped, so it has no built-in route; its approach is decided when it is planned (D-084) | D-009, AQ-52, D-084 |
+| C# editor app | A separate app in the same family, after v1 (after M5). It reuses Core, UI, the AI harness and the MSBuild logger and drives xTerminal through the control API. Building blocks checked when it is planned: an existing C# language server and netcoredbg (MIT) | D-085, D-007 |
+| HUD mode (desktop-wide) | Floating panels inside the window come first (M4). Later: one borderless top-level window per panel, always on top, snapping, per-monitor placement, tray icon with no taskbar button, the global show/hide hotkey (``Ctrl+` ``, registered only in HUD mode, configurable because it collides with Visual Studio Code's terminal toggle), the panel switcher, `Gather panels`, `Switch mode HUD` / `Switch mode Tiled`. Its risk, misbehaving across monitors, keeps its mitigation: one focus tracker, monitor-relative placement, Avalonia.Headless layout round-trips (§6.5, §10.7) | D-086, D-055, D-057; AQ-37, AQ-65 |
+| Generic compare engine (OP-04) | Test and build deltas come first (M2). Later: compare any two practical results ("Run again and compare", `Compare #12 #18`, live views marking what changed). Result types keep stable item keys and columns it can compare | D-088, AQ-69 |
+| Third-party out-of-process extensions over `xtp/1` | After v1. The `xtp/1` contract is stable from v1, so they need no new protocol | D-087, D-030 |
+| MCP in and out | After v1: the assistant using MCP servers' tools, and other AIs using xTerminal's commands through `xterminal-bridge mcp`. The MCP SDK passes a D-011 licence check first | D-087, §8.7, AQ-33 |
 | winget (COM API), npm and pip (`--json`) wrappers | Captured `Run` covers them until a wrapper earns its place | §7.8, AQ-27 |
 | dotnet-counters and trace panels, EF Core, user-secrets, binlog summary | Later wrapper modules | `ideas/dotnet-integration.md`, §11.2 |
 | `xtp/1` later capabilities (preview, undo tokens, completion, custom item types, language services) | Added by capability flag without breaking v1 | §3.11, §9.4 |
@@ -838,3 +862,8 @@ Not scheduled. Each needs a decision or a measured need before it moves into a m
 | Remote commands | No remote features for now; `ssh` uses the separate window | D-051 |
 | LibGit2Sharp or NuGet.Protocol | Not used in v1 (licence review, lag, no API stability promise) | AQ-28, §7.8 |
 | AI ghost text | Not planned: the owner dropped it; the model is only called through `?` and explicit AI actions | AQ-68, D-067 |
+| Performance drawing mode | Not planned: dropped; only Glass ships, with D-014's fallbacks | D-086 |
+| Colour-scheme import (Windows Terminal, iTerm2) | Not planned: cut; program colours are stripped (D-044), so a 16-colour palette has nothing to colour. Themes are JSON packs | D-086 |
+| Community cheat sheets and curated library packs | Not planned: cut | D-087, D-018 |
+| `.xtblocks` files and the CSV, JSON, Markdown and HTML exporters (OP-06 slice 5) | Not planned: cut. `BlockRecord` stays for session restore; copy and drag keep text, JSON and CSV | D-087 |
+| Copy as tool command (OP-17) | Not planned: cut | D-088 |

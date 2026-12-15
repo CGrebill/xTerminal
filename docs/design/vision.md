@@ -18,9 +18,9 @@ native wrappers, captured child processes, or a hand-off to a separate console w
 (D-046, `proposals/native-command-environment.md`). It's **.NET-developer-centric** (D-007) and
 runs on **Windows 11** (D-068).
 
-- **Everything is a panel** (D-055): the Console, AI Chat, files, git and the rest. Panels are
-  arranged in one of two modes: **Tiled** (tiles inside one window) or **HUD** (each panel is its
-  own floating, glassy window over the desktop).
+- **Everything is a panel** (D-055): the Console, AI Chat, files, git and the rest. Panels tile
+  inside one window (**Tiled**) or float inside it (D-086). A **HUD** mode, where each panel is its
+  own floating, glassy window over the desktop, comes later (D-055, D-086).
 - **Short commands** (D-070): one plain English word, normally a verb, then the arguments:
   `Delete bin`, `Find "TODO"`, `Commit "Fix login"`, `Switch main`. The typed arguments say what
   kind of thing is meant. People can rename any command word in the **Vocabulary** (D-072), and
@@ -38,7 +38,9 @@ runs on **Windows 11** (D-068).
 4. **Cross-platform core:** Windows 11 comes first and is the only platform for now (D-003,
    D-068). The core stays free of Windows-only APIs, and OS-specific services sit behind
    interfaces, so other platforms (including Android, someday) are not ruled out (D-060).
-5. **Developer-centric:** git integration, .NET integration and, later, IDE integration.
+5. **Developer-centric:** git integration, .NET integration and, later, IDE integration: a
+   separate C# editor app, planned after v1, drives xTerminal through its control API (D-007,
+   D-085).
 6. **Assisted:** a local AI assistant and a searchable command library.
 7. **New, not retro (D-065):** xTerminal is a new kind of tool, not another terminal or shell. Its
    architecture is modern and sensible on its own terms, free of backward-compatibility debt.

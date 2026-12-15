@@ -49,6 +49,13 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   matrices in CI and supported SDKs only (D-081), the owner's answers on git sign-in, Stop, startup,
   memory and the M1 checklist (D-082), and technical defaults from the M0 results (D-083). The
   roadmap's M0 status and M1 checklist and `m0-triage.md` follow them.
+- Decisions D-084 to D-088 applied to the roadmap and architecture: script commands compile with
+  the installed .NET SDK and Roslyn is not shipped (D-084), the C# editor is a separate app after
+  v1 (D-085), an optional GPU engine, Glass as the only drawing path, floating panels in the window
+  in M4 with the HUD moved to Later, and no scheme import (D-086), v1 connections without
+  out-of-process extensions and MCP, which move to Later, no cheat sheets, `.xtblocks` or
+  exporters, and one Activity panel (D-087), and compare runs in two steps with Copy as tool
+  command cut (D-088).
 
 ### Fixed
 

@@ -18,15 +18,15 @@ word: `git status → Status`. You can rename any word in the **Vocabulary**. A 
 **`?`** asks the local assistant for a command, which it puts in the input for you. Commands that
 change things can be previewed, and many can be undone. The assistant never changes anything
 without your **approval**. Every surface is a **panel**: panels tile in one window (**Tiled**) or
-float over the desktop (**HUD**).
+float inside it. A desktop-wide **HUD** comes later (D-086).
 
 ## Outline
 
 | Section | Pages (planned) |
 | --- | --- |
 | Getting started | Install; the first run and the welcome block; your first commands; coming from bash or PowerShell (a translation table) |
-| Concepts | Console; blocks; Here; panels; Tiled and HUD; the Vocabulary and other spellings (the `→` arrow); `?` and the assistant; approval, preview and undo; what xTerminal keeps; what the assistant can see |
-| How-to guides | Files and folders; running programs (captured, or in a separate window); git; .NET build, test and packages; the Command Index and My Library; renaming words; changing settings (in Settings, with `Set`, or by asking the assistant, D-074); layouts and HUD; looks (Performance and Glass) |
+| Concepts | Console; blocks; Here; panels; Tiled and floating panels; the Vocabulary and other spellings (the `→` arrow); `?` and the assistant; approval, preview and undo; what xTerminal keeps; what the assistant can see |
+| How-to guides | Files and folders; running programs (captured, or in a separate window); git; .NET build, test and packages; the Command Index and My Library; renaming words; changing settings (in Settings, with `Set`, or by asking the assistant, D-074); layouts and floating panels; looks (themes and Glass; D-086) |
 | Troubleshooting | A program waits for input or needs a real console; captured output looks like it does in CI; plugins disabled after a crash (safe mode); reporting a problem (Help's **Report a problem** link opens a GitHub issue; nothing is sent automatically, D-071) |
 | Reference | **Generated** from metadata at build time, never hand-written: commands, settings, panels, keys, theme tokens, errors and the Vocabulary (architecture §10.10) |
 

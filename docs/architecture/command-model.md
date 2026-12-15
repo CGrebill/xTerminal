@@ -403,13 +403,14 @@ command names Accepted (D-075).
 | Native wrappers | Attributes (they are modules or plugins) | In-process code driving a tool through `IProcessRunner` | BuiltIn / Plugin | Decided (D-046) |
 | Plugins | Attributes | In-process, one load context each | Plugin | Decided (D-032) |
 | Script commands | Attributes, after xTerminal compiles the file; one word (`Create command Tidy`), and on an existing word the scaffold asks for a required kind word | In-process, collectible load context | Script / AiScript | Decided (D-047); mechanism Accepted (AQ-35, D-067) |
-| Out-of-process extensions | JSON in `registry/registerCommands`; on a shared command word they must declare a required kind word | Extension process; items come back as JSON | Extension | Decided (D-030) |
+| Out-of-process extensions | JSON in `registry/registerCommands`; on a shared command word they must declare a required kind word | Extension process; items come back as JSON | Extension | Decided (D-030); after v1 (D-087) |
 | Spellings (Vocabulary), library templates, keybindings | Data mapping to existing ids | n/a | Same as the target | Decided (D-018, D-049, D-072) |
-| MCP tools | Discovered from configured servers; registered as descriptors `mcp.<server>.<tool>` with `Typable = false` | Through the normal runner, policy, history and Activity; offered to the AI only (their names don't follow D-045) | Extension | Accepted (AQ-33, D-067) |
+| MCP tools | Discovered from configured servers; registered as descriptors `mcp.<server>.<tool>` with `Typable = false` | Through the normal runner, policy, history and Activity; offered to the AI only (their names don't follow D-045) | Extension | Accepted (AQ-33, D-067); after v1 (D-087) |
 
 How each feature works from serializable data alone. Out-of-process support is staged through
 `xtp/1` capability flags (AQ-58): the **v1** column is what the first protocol version carries;
-the rest arrives as later capabilities without breaking v1 peers.
+the rest arrives as later capabilities without breaking v1 peers. Third-party out-of-process
+extensions themselves ship after xTerminal v1 (D-087); the protocol versions don't change.
 
 | Feature | In-process | Out-of-process v1 | Out-of-process later |
 | --- | --- | --- | --- |

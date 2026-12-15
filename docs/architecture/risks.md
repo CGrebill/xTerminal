@@ -26,22 +26,22 @@ Part of the [xTerminal architecture](README.md) (index).
 | Wrapper scope creep (D-046) | Schedule | Short first list (AQ-27); captured fallback always works; one module per wrapper; tier-2 formats keep each small |
 | Tool formats change (MSBuild events, MTP, `--format json`) | A wrapper breaks on a new SDK | Version checks; canonical-line fallback; nightly tests against the latest SDK |
 | git per-query process cost; status colliding with writes | Slow status bar; `index.lock` failures | Change-feed debounce; one query feeds status bar and panel; `--no-optional-locks`; git's built-in fsmonitor (spike S-12) |
-| Roslyn footprint and unload leaks | Memory, startup | Lazy load, compile cache; scripts limited to commands and spellings; best-effort unload with a restart hint (S-06) |
+| Script commands depend on the user's .NET SDK (D-084) | No script or AI-written commands without an SDK; SDK builds are slower than built-in Roslyn was | Roslyn is not shipped (D-084); xTerminal says why when no SDK is found; compile cache, startup never compiles; M3 measures the SDK route on the owner's PC; scripts limited to commands and spellings; best-effort unload with a restart hint (S-06) |
 | Small local model is weak at choosing commands | Poor AI help | Five tools, shortlist, a grammar per shortlisted id in default words, retries on bind errors, approval cards in the user's words with default words beside renamed ones, eval set across every surface |
 | 4 GB VRAM is shared with the desktop and Avalonia | Model doesn't fit; slow tokens | Text-only model, partial offload chosen from measured headroom (S-10), one request queue |
 | Avalonia 12 on net11.0, R2R; AvaloniaEdit unverified | Platform risk | S-08 ran on Avalonia 12 without AvaloniaEdit. The input line starts as a plain `TextBox`; AvaloniaEdit is checked in CI before the Editor work (D-083) |
-| HUD mode costs latency or misbehaves across monitors | Feature quality | Composition-mode questions answered by S-08 before HUD work (AQ-37); one focus tracker; monitor-relative placement; HUD after Tiled in the slices |
+| HUD mode costs latency or misbehaves across monitors | Feature quality | Composition-mode questions answered by S-08 before HUD work (AQ-37); one focus tracker; monitor-relative placement; HUD after Tiled in the slices, now moved to Later, with floating panels inside the window in M4 (D-086) |
 | Public API churn before it settles | Plugins break | Preview label until third-party loading; built-ins use it daily; `[Experimental]`; package validation |
-| Out-of-process model drifts from in-process | "Same model" claim fails; IDE API decays | Serializable descriptors canonical; one contract suite on both transports; sample extension in CI |
+| Out-of-process model drifts from in-process | "Same model" claim fails; IDE API decays | Serializable descriptors canonical; one contract suite on both transports; sample extension in CI once extensions ship after v1 (D-087) |
 | Self-declared safety of plugins, scripts, AI code | AI auto-runs something harmful | Provenance floor; classifiers only raise; destructive and elevated always ask |
 | Unsigned elevated helper in a user-writable folder | Same-user malware could hijack a UAC prompt | Helper installed into an admin-only folder at first elevation (AQ-56, D-067); the remaining same-user risk stated plainly in SECURITY.md |
-| In-process plugins and scripts are full trust | Crashes or misuse | Warnings, safe mode and phase sentinels (10.9), per-module crash attribution, out-of-process layer for risky code |
+| In-process plugins and scripts are full trust | Crashes or misuse | Warnings, safe mode and phase sentinels (10.9), per-module crash attribution, out-of-process layer for risky code (after v1, D-087) |
 | Large results consume memory | Freezes | Caps; captured text beyond the cap to a file opened in the Editor; virtualization |
 | One process: a crash takes every panel | Lost work | Debounced restore store, persisted journal, interrupted-block rows, crash-loop sentinels (10.9) |
 | Data-folder corruption or a downgrade | Lost settings and history | Atomic writes, quarantine, backups before migration, read-only newer stores (10.2) |
 | Stale environment in a long-lived process | `npm` "not found" after installing Node | Base environment rebuilt from the registry and refreshed on `WM_SETTINGCHANGE` (7.3) |
 | .NET 11 is STS | Runtime support ends | Planned .NET 12 LTS move (AQ-34) |
-| Libraries not yet licence-checked (table control, AvaloniaEdit, chart drawing, MCP SDK, installer, TextMateSharp) | GPL conflict | Check each under D-011 before adoption; THIRD-PARTY-NOTICES |
+| Libraries not yet licence-checked (table control, AvaloniaEdit, chart drawing, MCP SDK (after v1, D-087), installer, TextMateSharp) | GPL conflict | Check each under D-011 before adoption; THIRD-PARTY-NOTICES |
 | Pressure to add a terminal "just for one program" | Vision erodes | The separate window covers it outside the app; editable profiles; the principle restated in the plugin guide |
 
 ### 12.2 Spikes (each has a fallback)
@@ -53,7 +53,7 @@ Part of the [xTerminal architecture](README.md) (index).
 | S-03 | Does Win32-OpenSSH honour `SSH_ASKPASS_REQUIRE=force` without a console? Do GCM dialogs parent to the app window? Not run in M0; runs in M1 (D-082). | Route the affected git operations to the separate window. In force until S-03 passes (D-082, 7.5). |
 | S-04 | What bytes do `cmd /c dir`, a .NET console app and Python write for non-ASCII names under `CreateNoWindow`? | Per-program encoding entries |
 | S-05 | Separate-window mode with Windows Terminal as default terminal: exit code and job membership preserved? | Use the `hold` wrapper's exit code relayed over the child channel |
-| S-06 | Roslyn compile → collectible load context → does unload free memory? Compile latency (cold, with Roslyn R2R) and Roslyn size? Compiling against shipped reference assemblies vs the app's implementation assemblies? | Restart hint after N reloads (the default anyway); rely on the cache |
+| S-06 | Roslyn compile → collectible load context → does unload free memory? Compile latency (cold, with Roslyn R2R) and Roslyn size? Compiling against shipped reference assemblies vs the app's implementation assemblies? (The shipped route is now the installed SDK, without Roslyn, D-084.) | Restart hint after N reloads (the default anyway); rely on the cache |
 | S-07 | Which TFM can every supported SDK load for the MSBuild logger? What happens when the logger can't load? Central vs distributed logger behaviour with worker nodes? | Console-logger lines and SARIF; replay a binlog after the build |
 | S-08 | Avalonia 12 on net11.0, self-contained R2R: startup, memory; AvaloniaEdit and TextMateSharp on Avalonia 12; a virtualizing table at the 200k cap. Rendering: is the composition mode per process or per window, and can it change at run time? Can the low-latency swap chain draw any per-pixel-transparent window? Keystroke-to-photon in the composition mode without blur vs the low-latency swap chain. Does in-app backdrop blur work over Mica or Acrylic windows? | Adjust targets; plain `TextBox` editor; another grid control; AQ-37 options |
 | S-09 | Can a screen reader read captured text and result tables? | Custom automation peers |
@@ -87,4 +87,7 @@ the milestone order governs.
    conversations, Explain, `Create command ... With Assistant`.
 5. **Extensibility and HUD:** `xtp/1` v1 extensions and control API, packs, MCP, HUD mode with tray
    and hotkey; then script commands and third-party plugins per AQ-34. D-030's "first version" for
-   layer 2 means the first feature-complete release, so it lands here (AQ-46, D-067).
+   layer 2 means the first feature-complete release, so it lands here (AQ-46, D-067). Later
+   decisions change this slice: the desktop-wide HUD moves to Later and M4 builds floating panels
+   inside the window (D-086); third-party out-of-process extensions and MCP move to after v1,
+   while the control API stays in v1 (D-087).

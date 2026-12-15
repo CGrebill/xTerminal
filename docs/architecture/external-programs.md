@@ -77,7 +77,8 @@ Job and Encoding rows follow their results (D-083).
 | Encoding | Explicit, never .NET's default (which comes from the parent's console code page, and a GUI app has none). A profile `encoding` (UTF-8, OEM or ANSI) wins. Without one, stdout and stderr are decoded as UTF-8 when the bytes are valid UTF-8, else with the OEM code page of the child's console; text the OEM code page can't hold is lost before xTerminal sees it. A program that writes the ANSI code page needs a profile `encoding` entry, or the fallback decodes it wrongly (S-04: Python before its profile variable). stdin uses the profile's encoding, else UTF-8 (not measured in M0). The profile's `newline` (default `\r\n`) ends stdin lines. Open for M1: whether the UTF-8/OEM choice is per line or per stream, the stdin default, and a CI check whether setting the child console to code page 65001 makes .NET apps and PowerShell write UTF-8. Accepted (D-083). | process-hosting.md §5.1. S-04: git and Python with `PYTHONUTF8=1` write UTF-8; cmd, .NET console apps, Windows PowerShell and pwsh 7 write OEM bytes (3 of 7 test names survive); Python without `PYTHONUTF8=1` writes ANSI 1252 bytes |
 | Environment | Base environment + session overlay + profile `env` + the injected set for this route (7.5) | Below |
 
-**Base environment.** xTerminal is long-lived (single instance, often tray-resident), so it never
+**Base environment.** xTerminal is long-lived (single instance, often open all day; tray-resident once the HUD comes,
+D-086), so it never
 reuses the environment it was launched with. `IEnvironmentSource` (2.5) rebuilds a new session's
 base from the registry: machine and user variables, expanded, with PATH joined the way Explorer
 joins it. Variables of the launching process are kept only through an explicit allowlist, and a
@@ -287,8 +288,10 @@ The Editor keeps a file's encoding and line endings: one shared `ITextFileCodec`
 end-of-line kept) and is used by `View`, the Compare and Diff views and the Editor. The Editor
 saves with the detected encoding and line endings unless the user changes them, and shows both in
 its status bar. For the git bridge it writes back byte-compatible UTF-8 and never adds a BOM.
-Standalone launch outside a Console (Explorer, other tools) is AQ-59. Status: Decided (D-059: own
-module, also standalone); service and codec Accepted (AQ-51, D-067).
+Standalone launch outside a Console (Explorer, other tools) is AQ-59. The Editor stays small, but
+it picks a text engine that can grow into the separate C# editor app planned after v1 (D-085).
+Status: Decided (D-059: own module, also standalone); service and codec Accepted (AQ-51, D-067);
+text engine choice Accepted (D-085).
 
 **Helpers and IPC.** Status: Accepted (AQ-24, D-067), except the elevated helper's
 existence, Decided (D-052).
@@ -299,7 +302,7 @@ existence, Decided (D-052).
 | `xterminal-bridge.exe edit <file>` | Opens the file in the Editor linked to the block (commit message, rebase todo) and blocks until Save (exit 0) or Abort (exit 1) | Child channel | Same as above |
 | `xterminal-bridge.exe ctrl-signal <pid>` | Started with `DETACHED_PROCESS` (or calls `FreeConsole` first, since a process can be attached to only one console), then `AttachConsole(pid)`, `SetConsoleCtrlHandler(NULL, TRUE)`, `GenerateConsoleCtrlEvent(CTRL_C, 0)`, exit | None (exit code) | Started only by the process host, only for processes in the caller's job tree |
 | `xterminal-bridge.exe hold -- cmd` | Separate-window hold wrapper | None | n/a |
-| `xterminal-bridge.exe mcp` | stdio MCP server bridged to the running app's **control pipe** | Control pipe + token from `data\run\control.json` | Only while the MCP server is enabled (AQ-33); invoker = MCP client |
+| `xterminal-bridge.exe mcp` | stdio MCP server bridged to the running app's **control pipe** | Control pipe + token from `data\run\control.json` | Only while the MCP server is enabled (AQ-33); invoker = MCP client. After v1 (D-087) |
 | `xterminal-elevated.exe` (D-052) | Runs privileged operations from a **fixed catalog** (below); exits when idle | **Elevated pipe**, created by the app with `FILE_FLAG_FIRST_PIPE_INSTANCE`, ACL'd to the launching user's SID; the pipe name and a one-time nonce go on the helper's command line, and both ends verify the peer PID (`GetNamedPipeClientProcessId` / `ServerProcessId`); spike S-14 for over-the-shoulder UAC | No plugin code ever loads elevated; commands never send code; every operation and result logged to `data\logs\elevated.log` and the main log |
 
 ```mermaid

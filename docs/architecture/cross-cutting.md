@@ -23,7 +23,7 @@ Part of the [xTerminal architecture](README.md) (index).
 
 ```
 xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-user; location Provisional in D-040)
-  app\                                  binaries, defaults, helpers, MSBuild logger, ref\ (script references), docs\ (10.10): replaced on upgrade
+  app\                                  binaries, defaults, helpers, MSBuild logger, docs\ (10.10): replaced on upgrade (no ref\: scripts compile with the installed SDK, D-084)
   data\                                 preserved on upgrade; uninstall asks before deleting
     settings.json  keybindings.json  vocabulary.json  programs.json  policy.json  settings.schema.json
     layouts\       named layouts (D-055)
@@ -45,7 +45,7 @@ xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-
 | Store | Format | Status |
 | --- | --- | --- |
 | History, undo journal, library, conversations | JSONL / JSON with in-memory indexes; compacted at startup above a size limit. No SQLite (no native dependency). | Accepted (AQ-43, D-067) |
-| Command library (D-018) | One search index over user snippets, the built-in curated library (written in descriptive syntax), community cheat sheets (licence-checked per source), history and AI-saved entries, each with a source label. Runnable entries are unbound id forms with typed placeholders keyed by parameter name (4.10), validated against the registry and shown in the user's words. A cheat-sheet line becomes a runnable template only if it resolves through the teaching spellings to such a template; the rest are reference-only results with the original text and "Translate with `?`" (AQ-95). A **Steps** entry is an ordered list of unbound id forms run as separate blocks, stopping at the first Failed or Cancelled one (AQ-79). `Save #n` on any block saves it (`Save #12-#15` saves a Steps entry). Shown in the Command Index's My Library tab; import/export as packs (with the user's Vocabulary spellings, D-072). | Decided (D-018: sources, one index, local storage, import/export; D-057: My Library tab); entry format Accepted (AQ-43, D-067); cheat sheets as reference-only Accepted (AQ-95, D-069); Steps entries Accepted (AQ-79, D-069); id forms Accepted (D-075, C3) |
+| Command library (D-018) | One search index over user snippets, the built-in curated library (written in descriptive syntax), history and AI-saved entries, each with a source label. Community cheat sheets are cut (D-087). Runnable entries are unbound id forms with typed placeholders keyed by parameter name (4.10), validated against the registry and shown in the user's words. A **Steps** entry is an ordered list of unbound id forms run as separate blocks, stopping at the first Failed or Cancelled one (AQ-79). `Save #n` on any block saves it (`Save #12-#15` saves a Steps entry). Shown in the Command Index's My Library tab; import/export as packs (with the user's Vocabulary spellings, D-072). | Decided (D-018: sources, one index, local storage, import/export; D-057: My Library tab); entry format Accepted (AQ-43, D-067); community cheat sheets cut (D-087, superseding AQ-95's reference-only rule); Steps entries Accepted (AQ-79, D-069); id forms Accepted (D-075, C3) |
 | Session restore (D-024) | Always: the active layout, its panels, and each Console's session with name, Here, navigation stack and environment overlay. Environment variables whose names match the redaction patterns (TOKEN, SECRET, KEY, PASSWORD, PAT) are restored as names only: the variable is **unset**, not empty, and the restored Console's first block lists such names with a "Set" action (AQ-42). Optional (setting, off by default): block results, capped, with the same redaction as history; when on, Problems and Test Results show the restored last results marked stale ("from yesterday 18:02") until the next build or test run (AQ-42). AI conversations are not part of it: they are persisted app-wide by the conversation store (AQ-54). Written on change, debounced. | Decided (D-024: session restore); content Accepted (AQ-42, D-067) |
 | Caches | Rebuildable; safe to delete | Accepted (AQ-43, D-067) |
 | Backup | `Export settings` and `Import settings`: a zip of `data\` (including `vocabulary.json`) without caches, models, logs and `run\`. | Accepted (AQ-43, D-067) |
@@ -69,7 +69,7 @@ xTerminal\                              (%LOCALAPPDATA%\Programs\xTerminal, per-
 | Logging | `Microsoft.Extensions.Logging` abstractions with a small rolling file sink in `data\logs`; one logger scope per module and plugin | Accepted (AQ-43, D-067) |
 | Metrics | `EventSource` counters: keystroke-to-paint, parse time, command start latency, items/s, queue lengths, frame times, process-host throughput, so standard .NET tools work on xTerminal itself | Accepted (AQ-44, D-067) |
 | Commands | `Show diagnostics` (the app log, versions, startup phases, modules, plugins and extensions with load times, registry conflicts, helper and model state, missing tools such as git), `Export diagnostics` (redacted zip) | Accepted (AQ-48, D-067) |
-| Network touch points | NuGet search, MCP servers, the manual check in `Show updates`. Each has a timeout and an offline state shown in the status bar; nothing on the input path waits for the network. All are listed in the docs and in `Show diagnostics`; per-item switches and an "Offline mode" master switch are part of AQ-63. | Accepted (AQ-63, D-067) |
+| Network touch points | NuGet search, MCP servers (after v1, D-087), the manual check in `Show updates`. Each has a timeout and an offline state shown in the status bar; nothing on the input path waits for the network. All are listed in the docs and in `Show diagnostics`; per-item switches and an "Offline mode" master switch are part of AQ-63. | Accepted (AQ-63, D-067) |
 
 ### 10.4 Security
 
@@ -99,7 +99,7 @@ Status: reduce motion and the high-contrast theme are Decided (D-038, D-054); re
 - Long captured text needs a text-range provider; whether Avalonia offers one is unconfirmed
   (spike S-09).
 - Keyboard paths for everything: blocks (Ctrl+Up/Down), items (arrows), actions (Ctrl+., Shift+F10,
-  Menu key), palette, panels (F6 cycles), HUD windows (``Ctrl+` `` hotkey, `Show <panel kind>`, `Focus`, the panel
+  Menu key), palette, panels (F6 cycles), HUD windows when the HUD comes (Later, D-086; ``Ctrl+` `` hotkey, `Show <panel kind>`, `Focus`, the panel
   switcher, palette focus rules), pending prompts (6.1).
 - Reduce motion turns pulses, GIFs and animations down to minimal (D-038, D-054). High-contrast
   theme built in. Text zoom applies everywhere. Strong glass keeps a minimum tint behind text so
@@ -112,8 +112,8 @@ by D-082 (items 3 and 4); "freeze", "Stop visible" and the keystroke measure def
 
 | Metric | Target |
 | --- | --- |
-| Warm start to input ready | < 500 ms is the goal, not a release gate (D-082 item 3). M1 works on it (phase timestamps in `--startup-probe`, composite ReadyToRun, deferred work), and the owner decides at the end of M1 whether a small miss ships. Roslyn and the AI backend are never on the startup path; restore never waits on the network (7.3). |
-| Keystroke to painted input with highlighting and strip (Performance mode) | < 16 ms median, < 33 ms p99. For M1 it is measured as input to render complete (the input event to the composition batch that draws it); keystroke-to-photon is measured before M4 (D-083). |
+| Warm start to input ready | < 500 ms is the goal, not a release gate (D-082 item 3). M1 works on it (phase timestamps in `--startup-probe`, composite ReadyToRun, deferred work), and the owner decides at the end of M1 whether a small miss ships. Script compiles (D-084) and the AI backend are never on the startup path; restore never waits on the network (7.3). |
+| Keystroke to painted input with highlighting and strip (Glass, the one drawing path, D-086) | < 16 ms median, < 33 ms p99. For M1 it is measured as input to render complete (the input event to the composition batch that draws it); keystroke-to-photon is measured before M4 (D-083). |
 | Parse + classify per keystroke | < 2 ms |
 | Completion popup from in-memory sources | < 50 ms; slow sources stream in |
 | Enter to block visible with header | < 50 ms |
@@ -123,7 +123,7 @@ by D-082 (items 3 and 4); "freeze", "Stop visible" and the keystroke measure def
 | `List` on 10k entries | First items < 100 ms; complete < 1 s |
 | `Status` on a 10k-file repo | First items < 300 ms (spike S-12); status-bar refresh never blocks input |
 | Cooperative cancellation of built-ins | < 200 ms |
-| Idle memory (one Console, 500 blocks, AI and Roslyn not loaded) | About 150 MB, read as the number Task Manager shows for xTerminal and reported in round numbers. A rough aim, not a precise bar: only a clear regression (tens of MB) is a finding (D-082 item 4). |
+| Idle memory (one Console, 500 blocks, AI not loaded) | About 150 MB, read as the number Task Manager shows for xTerminal and reported in round numbers. A rough aim, not a precise bar: only a clear regression (tens of MB) is a finding (D-082 item 4). |
 
 ### 10.7 Testing strategy
 
@@ -140,10 +140,10 @@ Status: Accepted (AQ-46, D-067).
 | Engine | Runner pipeline with fake commands; block state machine; bind-time snapshot rules; preview digest check; undo preconditions; policy matrix per invoker and provenance as a decision table; live-view runs leave no trace | Every PR |
 | Process host | Pipeline tests on recorded raw bytes (`\r` progress, prompts without newline, mixed encodings, escapes to strip, binary output). Windows integration with a purpose-built child program: prompts, ignores Ctrl+C, spawns grandchildren that keep the pipe open, opens `CONIN$`, writes OEM bytes; verifies job cleanup, block completion with lingering descendants, the ladder, separate-window mode, detached GUI launches, `.cmd` argument escaping, the base environment | Pipeline every PR; integration every PR on Windows runners |
 | Wrappers | git: parser fixtures plus real temporary repos (hooks, conflicts, renames, non-ASCII paths, `safe.directory`, concurrent status and commit). dotnet: recorded logger streams, fixture projects for the logger route and its fallback, a localised (de-DE) MSBuild fixture (wrappers decide from codes and machine formats, never message text), MTP and VSTest runs, package list/search | Fixtures every PR; real tools nightly against the latest SDK |
-| Protocol | One contract suite against the in-process adapter and an out-of-process sample extension; all messages validated against the JSON Schema | Every PR |
+| Protocol | One contract suite against the in-process adapter and a real out-of-process peer (a sample extension once extensions ship after v1, D-087); all messages validated against the JSON Schema | Every PR |
 | API compatibility | PublicApiAnalyzers, package validation, oldest-minor plugin load test | Every PR, from the slice that enables third-party loading |
-| Scripting | Compile/load cycles; banned-API errors; rejected type registrations; weak-reference unload check (reported, not gating); cache invalidation | Every PR |
-| UI | Avalonia.Headless: view snapshots, virtualization, keyboard flows (including focus arbitration, Destructive confirmations and Ctrl+C in the input editor, AQ-77), automation names, Tiled/HUD layout round-trips, placeholders for missing contributors | Every PR |
+| Scripting | Compile/load cycles through the installed .NET SDK (D-084); banned-API errors; rejected type registrations; weak-reference unload check (reported, not gating); cache invalidation | Every PR |
+| UI | Avalonia.Headless: view snapshots, virtualization, keyboard flows (including focus arbitration, Destructive confirmations and Ctrl+C in the input editor, AQ-77), automation names, layout round-trips (Tiled and floating panels; HUD when it comes, D-086), placeholders for missing contributors | Every PR |
 | Data | Durability fixtures: torn JSONL lines, corrupt and newer-version files, migrations with backups; crash-recovery sentinels | Every PR |
 | AI | Fake backend for orchestration, the JSON-action loop, shortlist, retries, approval and the request queue; offline eval set (request → expected id form, in default words) with the real model across every surface, reported, not gating | PR / nightly |
 | Security | Secrets never reach history, logs, session files or AI context; elevated catalog rejects unknown operations and wrong clients; child-channel tokens can't reach other blocks | Every PR |
@@ -155,8 +155,8 @@ Status: Accepted (AQ-46, D-067).
 
 | Aspect | Design | Status |
 | --- | --- | --- |
-| Build | Self-contained ReadyToRun, untrimmed (plugins); composite R2R evaluated by measurement. Helpers NativeAOT. Models never in the installer. AI natives: only the CPU and Vulkan llama.cpp backends ship in `app\` (not the CUDA ones), loaded only when AI is enabled; the release notes state their size. | Decided (D-005, D-029; models not bundled: D-010); composite R2R, backends and helpers Accepted (AQ-24, AQ-30, AQ-44, D-067) |
-| Installer | Per-user, with `app\` and `data\`; Start menu entries for xTerminal and "xTerminal (safe mode)"; uninstaller that asks before deleting `data\`; optional "Open xTerminal here" (`--here <path>`, forwarded over the instance channel). Upgrades replace `app\` only. Before replacing it, the installer asks a running instance to exit (helpers included) over the instance channel, with Inno Setup's "close applications" as the backstop. Unsigned; README explains SmartScreen. | Decided (D-031, D-040: data next to the app, D-042); install location Provisional (D-040); tool and upgrade handling Accepted (AQ-49, D-067) |
+| Build | Self-contained ReadyToRun, untrimmed (plugins); composite R2R evaluated by measurement. Helpers NativeAOT. Models never in the installer. Roslyn is not shipped (D-084). AI natives: the CPU llama.cpp backend ships in `app\`; the Vulkan (GPU) backend, about 55 MB, is an optional installer component (D-086); no CUDA backends. They load only when AI is enabled; the installer and the release notes state the Vulkan component's size. | Decided (D-005, D-029; models not bundled: D-010); composite R2R, backends and helpers Accepted (AQ-24, AQ-30, AQ-44, D-067); no Roslyn (D-084); GPU engine optional (D-086) |
+| Installer | Per-user, with `app\` and `data\`; an optional component for the AI's GPU engine (D-086); Start menu entries for xTerminal and "xTerminal (safe mode)"; uninstaller that asks before deleting `data\`; optional "Open xTerminal here" (`--here <path>`, forwarded over the instance channel). Upgrades replace `app\` only. Before replacing it, the installer asks a running instance to exit (helpers included) over the instance channel, with Inno Setup's "close applications" as the backstop. Unsigned; README explains SmartScreen. | Decided (D-031, D-040: data next to the app, D-042); install location Provisional (D-040); tool and upgrade handling Accepted (AQ-49, D-067); GPU component Accepted (D-086) |
 | Supported platforms | Windows 11 only, x64 first; arm64 once the llama.cpp backend is verified there. Windows 10 is not supported, so Windows 11 APIs (Mica and Acrylic backdrops, modern notification APIs) are used without Windows 10 fallbacks. CPU baseline: R2R targets a recent x86-64 level, with extra startup on older CPUs. | Accepted (AQ-67, D-068) |
 | Docs | The build generates the reference pages from descriptors, the settings registry, panel metadata and keybindings, and copies them with the hand-written `docs/user` and `docs/extending` Markdown into `app\docs\` (10.10). | Decided (D-061, D-066); step Accepted (AQ-43, D-067) |
 | Helper self-test | At startup (off the input path) the helpers answer `--version` over the child channel. A helper blocked by Smart App Control or antivirus is reported in `Show diagnostics`, and git operations that need it go to the separate window with an explanation. | Accepted (AQ-24, D-067) |

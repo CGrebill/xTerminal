@@ -125,7 +125,8 @@ apart (XT0103). Status: Accepted (D-075).
 
 - **Distinct signatures.** Plain readings of one command word need pairwise distinct signatures:
   the shapes of their positional arguments in order, with the required count. `Compare` has `()`
-  and `(Path)` for git, `(Path, Path)` for files and `(BlockRef, BlockRef)` for runs. A reading
+  and `(Path)` for git, `(Path, Path)` for files and `(BlockRef, BlockRef)` for runs (the general
+  compare engine, Later: D-088). A reading
   that is only missing required arguments isn't runnable.
 - **Overlapping shapes are refused except as a recorded tie.** Word, Path and Text overlap on bare
   words. There is **one** recorded tie, `Run app`: a folder `app` holds a project, and `app` is a
@@ -520,6 +521,6 @@ Accepted (D-075).
 | `policy.json` `allowedRunPatterns` | Unchanged: program words, not vocabulary |
 | Spellings with fixed arguments | Unbound |
 | AI examples (OP-13), accepted proposals | Unbound; conversation prose stays text |
-| Exported blocks (`.xtblocks`) | Bound + rendered text |
-| Cheat-sheet imports (AQ-95) | Unbound |
+| Exported blocks (`.xtblocks`) | Cut: there are no `.xtblocks` files (D-087). The `BlockRecord` format stays for session restore (row above). |
+| Cheat-sheet imports (AQ-95) | Cut: community cheat sheets are dropped (D-087). |
 | Docs `[Example]`, script text lines, RPC `session/run` text, MCP | **Default words only**, which are a stable contract (C4, C8). Scripts can also call by id or class. Each docs example declares its expected id; XT0107 parses and binds it against a fixture Here, so it doesn't depend on the build machine's file system. |

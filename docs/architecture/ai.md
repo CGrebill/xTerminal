@@ -16,7 +16,7 @@ flowchart LR
         TL["Tools: search_commands (also settings), get_help,<br/>search_docs, run_command, read_block (+ MCP tools)"]
         CS["Conversation store"]
         MM["Model manager"]
-        MCPC["MCP client"]
+        MCPC["MCP client (after v1)"]
     end
     CHAT["IChatClient pipeline<br/>(logging, redaction middleware)"]
     LS["XTerminal.Ai.LlamaSharp<br/>Gemma 4 E2B-it GGUF (D-010)"]
@@ -38,7 +38,8 @@ flowchart LR
 | Backend seam | `Microsoft.Extensions.AI.IChatClient`; LLamaSharp + Gemma 4 E2B-it GGUF is the only backend for now. Other backends (Ollama, OpenAI-compatible, cloud) are deferred; the seam keeps the door open. | Decided (D-010, D-062) |
 | Backend capabilities | What `IChatClient` lacks lives on an app-level `IAssistantBackend`: constrained completion with a per-request grammar (`SupportsGrammar`, `CompleteConstrainedAsync`), load, unload, offload choice. | Accepted (AQ-30, D-067) |
 | Placement | In-process for v1, backend assembly loaded lazily; the seam keeps a sidecar process possible if crashes or memory pressure appear. | Accepted (AQ-30, D-067) |
-| Model manager | **User-supplied GGUF files (D-077).** xTerminal ships no model and downloads none. The user adds one or more `.gguf` files: on first run (the welcome block offers "Choose a model file…" or "Skip"), in Settings → Assistant → Models, or with `Install assistant <file.gguf>`. Files are **used in place** by default (they're large); "Copy into the data folder" (`data\models`, D-040) is an option. Each entry: display name (from GGUF metadata), path, size, architecture and quantisation, context length, a RAM/VRAM fit estimate from the file size and detected VRAM, per-model offload (auto: Vulkan / partial / CPU, with an override) and context-size settings. **One model is active** at a time (4 GB VRAM); switching unloads the old one. Removing a model unregisters it (and deletes the copy only if xTerminal made it). A moved or missing file shows "Missing" with a **Locate** action. The chat template comes from the GGUF metadata; vision projector files are ignored. Models outside the tested list are marked "not tested with xTerminal", and `Test assistant` runs the quick eval set (ai-harness §6) on the active model and shows its accuracy and speed. A "Get a model" link in the docs and the welcome block opens the recommended model's page in the browser (Gemma 4 E2B-it, D-010); there is no in-app downloader. Load on first use, unload after idle (D-022). "Disable AI" switch. Model settings are user-only (D-074). | Decided (D-010, D-040, D-077) |
+| GPU engine | The AI's Vulkan engine (about 55 MB) is an optional installer component. Without it the assistant runs on the CPU engine. Its size is stated in the installer and the release notes (10.8). | Accepted (D-086) |
+| Model manager | **User-supplied GGUF files (D-077).** xTerminal ships no model and downloads none. The user adds one or more `.gguf` files: on first run (the welcome block offers "Choose a model file…" or "Skip"), in Settings → Assistant → Models, or with `Install assistant <file.gguf>`. Files are **used in place** by default (they're large); "Copy into the data folder" (`data\models`, D-040) is an option. Each entry: display name (from GGUF metadata), path, size, architecture and quantisation, context length, a RAM/VRAM fit estimate from the file size and detected VRAM, per-model offload (auto: Vulkan / partial / CPU, with an override; Vulkan only when the optional GPU engine is installed, D-086) and context-size settings. **One model is active** at a time (4 GB VRAM); switching unloads the old one. Removing a model unregisters it (and deletes the copy only if xTerminal made it). A moved or missing file shows "Missing" with a **Locate** action. The chat template comes from the GGUF metadata; vision projector files are ignored. Models outside the tested list are marked "not tested with xTerminal", and `Test assistant` runs the quick eval set (ai-harness §6) on the active model and shows its accuracy and speed. A "Get a model" link in the docs and the welcome block opens the recommended model's page in the browser (Gemma 4 E2B-it, D-010); there is no in-app downloader. Load on first use, unload after idle (D-022). "Disable AI" switch. Model settings are user-only (D-074). | Decided (D-010, D-040, D-077) |
 | Graceful degradation | No model or weak hardware: every AI surface shows "Set up the assistant"; nothing else changes (D-004). The index chooser (4.3) works without a model. A `?` line with no model ready opens the index chooser for the text after `?`, with "Set up the assistant" (or, before M3, "not in this version") as the last row, so the advertised hint never dead-ends; no model call is involved (D-063). | Decided (D-004); `?` fallback Accepted (AQ-13, D-067) |
 | Chat | **One shared AI Chat panel** with several conversations (new, history) (D-058). Conversations live in an app-level `IConversationStore` (list, new, open), each recording the Consoles it referenced; persisted under `data\ai\conversations\` with the history redaction rules. Retention and restore details: AQ-54. | Decided (D-058); store and persistence Accepted (AQ-54, D-067) |
 
@@ -124,7 +125,7 @@ per-command calls sketched in `design/proposals/ai-harness.md`.
 
 **Per-command schemas still exist.** One exporter turns any descriptor into a flat schema (one
 property per parameter: string with description, `enum`, `number`/`integer`, `boolean` for option
-flags; domain values as strings parsed by their value type). It is used by the MCP server, by
+flags; domain values as strings parsed by their value type). It is used by the MCP server (after v1, D-087), by
 `registry/query` over RPC and by generated docs, keyed by id with parameter names as properties.
 Every per-command call from those clients becomes an unbound id form (4.10) and runs through the
 same path.
@@ -190,11 +191,11 @@ clarification in 11.3 (AQ-47).
 sequenceDiagram
     participant U as User
     participant A as Assistant
-    participant S as Scripting (Roslyn)
+    participant S as Scripting (installed .NET SDK, D-084)
     participant E as Editor (review)
     U->>A: Create command Tidy With Assistant "clean bin and obj under a folder"
     A->>A: shortlist APIs; draft C# against XTerminal.Extensibility (template + API summary + doc metadata)
-    A->>S: compile with the banned-API check (diagnostics only, nothing loaded)
+    A->>S: compile with the banned-API analyzer (diagnostics only, nothing loaded)
     S-->>A: diagnostics (up to 3 fix rounds)
     A->>E: source + descriptor card (name, parameters, declared safety, examples, warnings)
     U->>E: review, edit, Approve
@@ -209,10 +210,17 @@ example) before it can be saved (D-061). AI-written commands start untrusted: wh
 to run one, it asks, whatever the declared safety, until the user marks it trusted, and the
 approval card shows the source. Status: Accepted (AQ-32, D-067).
 
+AI-written commands compile like every script command, with the user's installed .NET SDK. Without
+an SDK they are unavailable and xTerminal says why (D-084).
+
 ### 8.7 MCP (D-030)
+
+MCP in (the assistant using MCP servers' tools) and MCP out (other AIs using xTerminal's commands)
+come **after v1** (D-087, superseding D-030's "first version" for MCP). The design below stands for
+then.
 
 | Direction | Design | Status |
 | --- | --- | --- |
-| Client | Configured servers (`settings.json` → `mcp.servers`). Each tool is registered as a descriptor `mcp.<server>.<tool>` with `Typable = false`, offered to the assistant only (its name doesn't follow D-045), and runs through the normal runner: a block "assistant used *tool* from *server*", history, Activity, policy. A call always asks, except a tool that declares `readOnlyHint`, comes from a server the user marked trusted, and is in `allowedMcpTools`. A tool with `destructiveHint` always asks, even if allowed (D-012, D-038). Broader allowlisting would amend D-012 and is not offered (AQ-31). | Decided (D-030, D-012); policy Accepted (AQ-33, D-067) |
-| Server | `xterminal-bridge mcp` bridges stdio to the control pipe and exposes the five tools (and optionally per-command schemas) with invoker = MCP client, under the same policy and RPC permissions. Off by default. | Decided (D-030); default Accepted (AQ-33, D-067) |
+| Client | Configured servers (`settings.json` → `mcp.servers`). Each tool is registered as a descriptor `mcp.<server>.<tool>` with `Typable = false`, offered to the assistant only (its name doesn't follow D-045), and runs through the normal runner: a block "assistant used *tool* from *server*", history, Activity, policy. A call always asks, except a tool that declares `readOnlyHint`, comes from a server the user marked trusted, and is in `allowedMcpTools`. A tool with `destructiveHint` always asks, even if allowed (D-012, D-038). Broader allowlisting would amend D-012 and is not offered (AQ-31). | Decided (D-030, D-012); policy Accepted (AQ-33, D-067); after v1 (D-087) |
+| Server | `xterminal-bridge mcp` bridges stdio to the control pipe and exposes the five tools (and optionally per-command schemas) with invoker = MCP client, under the same policy and RPC permissions. Off by default. | Decided (D-030); default Accepted (AQ-33, D-067); after v1 (D-087) |
 | SDK | The MCP SDK must pass a licence check under D-011. | Decided (D-011) |

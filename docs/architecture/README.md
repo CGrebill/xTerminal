@@ -25,7 +25,7 @@ disagreed, one option was chosen; the choices are listed in the Design rationale
   Vocabulary (D-072). Their principles are Accepted, and so are the word choices (AQ-96 to AQ-100)
   and the word list (AQ-48), by D-073; the owner accepted the other details as one spec (D-075). Where
   the spec changes an earlier Accepted answer, the status says "amended, Accepted (D-075, Cn)" and the conflict is listed in
-  13.10. OP-15 to OP-19 in section 14 are Accepted (D-069). Each AQ is listed in section 13 with
+  13.10. OP-15 to OP-19 in section 14 are Accepted (D-069), except OP-17, which D-088 cuts. Each AQ is listed in section 13 with
   its recommendation and status.
 - D-003, D-004, D-005, D-007, D-008, D-009 and D-033 (its milestone order superseded by D-067) are
   **Provisional** in `design/decisions.md`, and so are parts of others: D-010 (to be validated by a
@@ -37,12 +37,17 @@ disagreed, one option was chosen; the choices are listed in the Design rationale
   retro) is an accepted guiding principle, and D-066 (five doc audiences) is accepted in purpose
   with its structure Proposed. All are honoured here but could still move.
 - **D-065 review question.** Conventions kept from terminals and shells (Ctrl+C to cancel, `%VAR%`
-  in paths, scheme import, Nerd Font glyphs) carry a one-line merit note where they appear. Familiar
+  in paths, Nerd Font glyphs; scheme import is cut, D-086) carry a one-line merit note where they appear. Familiar
   spellings are translated (teaching spellings, `?`, hints), never emulated.
 - Superseded decisions (D-001, D-002, D-027, D-034, D-035, D-036, D-037, D-043) are not relied on,
   nor is the "chat history per tab" clause of D-008 (superseded by D-058: one shared AI Chat).
   D-067 supersedes D-033's milestone order, D-024's profiles and D-023's AI ghost text.
   D-082 supersedes AQ-20's Stop timing (7.6) and the precision of D-022's memory row (10.6).
+  D-084 supersedes the Roslyn compile route of AQ-35 and D-067 (9.3, 2.2). D-086 supersedes
+  D-014's Performance/Glass setting (only Glass ships), D-055's timing of HUD mode (Later; floating
+  panels inside the window come first) and D-025's scheme import. D-087 supersedes D-030's "first
+  version" for out-of-process extensions and MCP (after v1) and cuts part of D-018 (community
+  cheat sheets, curated library packs). D-088 moves OP-04's generic engine to Later and cuts OP-17.
   Partly stale decisions (D-013 grid renderer, D-017 bell, D-022 targets, D-026, the VT items of
   D-038) are used only for the parts D-044 leaves standing. Rewordings are in section 11.3
   (accepted, AQ-47).
@@ -50,8 +55,9 @@ disagreed, one option was chosen; the choices are listed in the Design rationale
   open questions (for example D-023 AI ghost text vs. D-063, AQ-68, which D-067 settled: no AI
   ghost text).
 - Section 14 lists **opportunities**: ideas that fit the vision but no decision requires. OP-01 to
-  OP-14 are adopted (AQ-69, D-067), and OP-15 to OP-19 too (D-069). Sections 1-12 don't depend
-  on any of them.
+  OP-14 are adopted (AQ-69, D-067), and OP-15 to OP-19 too (D-069), except OP-17, which D-088
+  cuts. D-087 narrows OP-06 to the restore format, and D-088 moves OP-04's generic engine to
+  Later. Sections 1-12 don't depend on any of them.
 - **No PTY, ConPTY, VT/ANSI emulation, character grid or hosted shell appears anywhere in this
   design, not even as a hidden fallback (D-044).** Captured programs get text normalisation only:
   every escape sequence is dropped, never interpreted.
@@ -76,7 +82,7 @@ The architecture is split into one page per top-level section. Section numbers n
 | 3 | [command-model.md](command-model.md) | The command model: 3.1 front-ends, 3.2 defining a command, 3.3 binding, 3.4 metadata, 3.5 effects and preview, 3.6 undo records, 3.7 elevation, 3.8 approval, 3.9 cancellation and errors, 3.10 result items and actions, 3.11 one model for every source |
 | 4 | [language.md](language.md) | The command language (D-070): 4.1 grammar, 4.2 shapes and binding, 4.3 resolution and the Enter rule, 4.4 worked examples, 4.5 Vocabulary and other spellings, 4.6 completion, 4.7 highlighting, 4.8 interpretation strip, 4.9 input editor, 4.10 stored forms |
 | 5 | [engine.md](engine.md) | Execution engine: 5.1 objects, 5.2 run pipeline, 5.3 parallel commands, 5.4 undo journal, 5.5 cancellation, 5.6 error model, 5.7 history |
-| 6 | [results-and-ui.md](results-and-ui.md) | Results and UI: 6.1 Console and blocks, 6.2 result views, 6.3 large results, 6.4 one registry, 6.5 panels and layouts, 6.6 status bar and attention, 6.7 themes, Performance and Glass, 6.8 first run |
+| 6 | [results-and-ui.md](results-and-ui.md) | Results and UI: 6.1 Console and blocks, 6.2 result views, 6.3 large results, 6.4 one registry, 6.5 panels and layouts, 6.6 status bar and attention, 6.7 themes, fonts and Glass, 6.8 first run |
 | 7 | [external-programs.md](external-programs.md) | External programs: 7.1 three routes, 7.2 process runner, 7.3 captured host, 7.4 program profiles, 7.5 environment, 7.6 cancellation ladder, 7.7 separate window and helpers, 7.8 native wrappers |
 | 8 | [ai.md](ai.md) | AI subsystem: 8.1 one harness, 8.2 context, 8.3 commands as tools, 8.4 safety and approval, 8.5 assistant surfaces, 8.6 AI-written scripts, 8.7 MCP |
 | 9 | [extensibility.md](extensibility.md) | Extensibility: 9.1 layers, 9.2 modules and plugins, 9.3 script commands, 9.4 out-of-process extensions and control API, 9.5 versioning, 9.6 naming guidelines and the word list |
@@ -84,7 +90,7 @@ The architecture is split into one page per top-level section. Section numbers n
 | 11 | [cohesion-map.md](cohesion-map.md) | Cohesion map: 11.1 notes and requirements, 11.2 decisions and ideas, 11.3 stale wording |
 | 12 | [risks.md](risks.md) | Risks and mitigations: 12.1 risks, 12.2 spikes, 12.3 first slices |
 | 13 | [open-questions.md](open-questions.md) | Owner questions AQ-01..AQ-69 (13.1-13.8), AQ-77..AQ-95 (13.9), AQ-96..AQ-100 (13.10). All answered |
-| 14 | [opportunities.md](opportunities.md) | Opportunities OP-01..OP-19. All Accepted |
+| 14 | [opportunities.md](opportunities.md) | Opportunities OP-01..OP-19. All Accepted, except OP-17 (cut, D-088); OP-04 and OP-06 narrowed (D-087, D-088) |
 
 ---
 
@@ -145,7 +151,7 @@ keybindings, the built-in docs (D-061), the AI's tools and the JSON-RPC API used
 a future IDE (D-007). Saved and curated commands live in the **Command Index**, searchable from
 the palette (D-018, D-057). Programs without a wrapper still run, captured as text, or in a
 separate window when they need a real console (D-046). Every surface is a panel that tiles inside
-one window or floats as a HUD over the desktop (D-055): Consoles, the Command Index, Git, Problems,
+one window or floats over it (D-055, D-086; a desktop-wide HUD comes later): Consoles, the Command Index, Git, Problems,
 the Editor, Activity, System Monitor and the rest (D-059). A coloured **edge pulse** tells you when
 something finishes or needs you (D-017). One shared **AI Chat** (D-058) works on the focused
 Console; a local model (LLamaSharp with Gemma 4 E2B behind `IChatClient`, D-010, D-062) reads the
@@ -180,15 +186,15 @@ external-window escape hatch is called the **separate window** and never uses th
 | **Vocabulary, spelling, alias** | The **Vocabulary** is one table of the words for every command id: default word, the user's own word, other spellings and the arrow setting; kind, option and role words have rows too (D-072, 4.5). A **spelling** (the user-facing word stays **alias**) maps a familiar form (`git status`, `cd ..`, `ls`), a shortcut (`gs`) or a synonym (`Erase`) to **one** command line. Spellings come in packs: built-in teaching packs, plugin packs and the user's own, each switchable; shown as `typed → Canonical` (D-049, D-064). |
 | **Action** | A command offered on a result item or a block: because its subject parameter's value type can be bound from that item's type, because it is registered for it, or because its subject is a `BlockRef` (`Run #12`, `Copy #12`, `Save #12`). Every action is a registry command (D-016, D-050). |
 | **Effect** | A side effect performed through the effects service (copy, delete to Recycle Bin, write, move, run a changing process, elevated operation). Effects are what preview records, what undo journals and what tests fake. |
-| **Attention** | Any moment the app needs the user: an approval, a confirmation, a choice, a text or secret prompt, captured stdin, an editor handoff. Every one raises `AttentionNeeded` and later `AttentionResolved` on the status stream (section 6.6). A **notification** is any status event marked user-visible; it is logged to the Notifications panel. A **pulse** is an optional visual of a notification, never a separate source. |
+| **Attention** | Any moment the app needs the user: an approval, a confirmation, a choice, a text or secret prompt, captured stdin, an editor handoff. Every one raises `AttentionNeeded` and later `AttentionResolved` on the status stream (section 6.6). A **notification** is any status event marked user-visible; it is logged to the Activity panel's notification history (D-087). A **pulse** is an optional visual of a notification, never a separate source. |
 | **Conversation** | One thread in the shared **AI Chat** (D-058), kept by the app-level conversation store, with the Consoles it referenced. |
 | **AppState** | The app-wide state (one per process): layout, panels, sessions, conversations. *Session restore* (D-024) restores the layout, its panels and each Console's session. |
 | **Workspace** | Not introduced. Named layouts (D-055) and session restore cover what D-024 profiles did (AQ-41). |
 | **Module** | A unit of features (commands, value types, item types, spelling packs, settings sections, program profiles and optionally panels, views and status items) registered through `IModule`. Built-ins are modules on the public API (D-032). A module is an interface boundary; it is an assembly only when section 2.1 says so. |
 | **Plugin** | A third-party in-process module loaded from `data\plugins\<id>` into its own `AssemblyLoadContext` (D-032). |
-| **Script command** | A `.cs` file in `data\commands` holding command classes written against the same API, compiled by xTerminal into a collectible load context (D-047). AI-written commands are script commands (D-050). |
+| **Script command** | A `.cs` file in `data\commands` holding command classes written against the same API, compiled with the user's installed .NET SDK (D-084) and loaded into a collectible load context (D-047). AI-written commands are script commands (D-050). |
 | **Wrapper** | A module whose commands drive an external tool through a library, an API or a documented machine format, and return domain items (D-046). Each wrapper is its own module. |
-| **Panel** | Any surface (D-055), per `design/panels.md`: Console, AI Chat, Command Index, Files, Git, .NET Project, Problems, Test Results, Notifications, Settings, Editor, Diff, Activity, System Monitor, System Info, Docs. Most panels are **live views**: a read-only command re-run on triggers. Panels tile in one window or float as HUD windows. |
+| **Panel** | Any surface (D-055), per `design/panels.md`: Console, AI Chat, Command Index, Files, Git, .NET Project, Problems, Test Results, Settings, Editor, Diff, Activity (which also holds notifications, D-087), System Monitor, System Info, Docs. Most panels are **live views**: a read-only command re-run on triggers. Panels tile in one window or float inside it; HUD windows come later (D-086). |
 | **Invoker and provenance** | Invoker: who started a BoundCommand (User, Palette, Keybinding, Action, Undo, Rerun, LiveView, AI, RPC client, MCP client, Extension, Script). Provenance: where the command came from (Core, BuiltIn, Plugin, Script, AiScript, Extension). The approval policy uses both. |
 
 ### 1.3 What it feels like
@@ -203,7 +209,7 @@ external-window escape hatch is called the **separate window** and never uses th
 | Start `Build`, keep typing | The build streams progress in its block; new commands open new blocks. | Parallel runner |
 | Build fails while another panel has focus | Red pulse on the Console's edge (and window edge if unfocused); `Diagnostic` items are clickable. | Status stream, pulse |
 | Open the Problems panel | It shows diagnostics from all builds, grouped by build, and refreshes after each build. | Live view |
-| Check what's running in HUD mode | The Activity panel lists every running and recent command across Consoles, with Stop and "go to block". | Activity feed |
+| Check what's running while Consoles are hidden | The Activity panel lists every running and recent command across Consoles, with Stop and "go to block". | Activity feed |
 | Type `Undo` | Before Enter, the strip names the target and what will be reversed ("Undo → #7 Copy templates ToHere: delete 3 copies to the Recycle Bin"); if that isn't the newest block, Enter asks first (AQ-83). | Undo journal |
 
 ### 1.4 The spine: shared mechanisms
@@ -220,7 +226,7 @@ Every feature in this document combines these. Each sits behind one small interf
 | **M4** | Value types and item types (applicability) | `IValueType<T>`, `IItemTypeCatalog`, `IActionResolver` | Binding, completion, actions, `Last`/`Selection`, views, AI context, RPC serialization |
 | **M5** | Effects service: preview, undo, elevation, test fakes | `IEffects` | File and tool commands, undo, AI approval |
 | **M6** | Sessions and blocks (UI-free, observable), plus the activity feed projected from them | `ISession`, `IBlock`, `IActivityFeed` | Consoles, live views, Activity panel, restore, AI context, RPC |
-| **M7** | Status stream, including attention events | `IObservable<StatusEvent>` | Edge pulse, Notifications panel, status bar, tray and taskbar signals, accessibility announcer, RPC events |
+| **M7** | Status stream, including attention events | `IObservable<StatusEvent>` | Edge pulse, Activity panel (notifications), status bar, tray and taskbar signals, accessibility announcer, RPC events |
 | **M8** | Prompt service (inline questions in a block) and focus arbitration | `IUserInteraction` | Confirmations, captured stdin, askpass/editor bridge, AI approval |
 | **M9** | Process host, program profiles and the base environment | `IProcessRunner`, `IEnvironmentSource` | Wrappers, `Run`, separate-window hand-off, elevated runs |
 | **M10** | Module API and data packs | `IModule`, pack loader | Built-ins, plugins, scripts, themes, spelling packs, profiles, library |

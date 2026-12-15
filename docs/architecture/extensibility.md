@@ -9,10 +9,10 @@ Part of the [xTerminal architecture](README.md) (index).
 | Layer | Contributes | Isolation | Load / unload | Status |
 | --- | --- | --- | --- | --- |
 | 1. Declarative packs (JSON + media) | Themes, vocabularies and spelling packs, library packs, keybinding sets, program profiles, completion data for external programs, pulse rules, layouts, settings defaults | None needed; never code | Hot reload | Decided (D-030): first version |
-| 2. Out-of-process extensions over `xtp/1` = **the IDE control API** | v1: commands (descriptor JSON) returning core item kinds, progress, prompts, pulses, notifications. Later capabilities: completion, previews, undo tokens, custom items with declarative views (3.11). No live UI. | Separate process; clearest GPL boundary | Started on first use; restarted with backoff | Decided (D-030): first version; staging Accepted (AQ-58, D-067) |
+| 2. Out-of-process extensions over `xtp/1` = **the IDE control API** | v1: commands (descriptor JSON) returning core item kinds, progress, prompts, pulses, notifications. Later capabilities: completion, previews, undo tokens, custom items with declarative views (3.11). No live UI. | Separate process; clearest GPL boundary | Started on first use; restarted with backoff | Decided (D-030); staging Accepted (AQ-58, D-067). The control API is in v1; third-party extensions come after v1 (D-087, superseding D-030's "first version" for them) |
 | 3. In-process plugins | Everything modules can do: commands, value types, item types, views, panels, status items, settings, providers, undo actions | None; full trust (D-032 warning) | Loaded at startup; non-collectible; restart to update; safe mode disables (10.9) | Decided (D-032); timing Accepted (AQ-34, D-067) |
-| 4. C# script commands | Commands and spellings only (no UI, no item, value or undo types of their own; 9.3) | None; full trust | Collectible load context, best-effort unload; hot reload on save | Decided (D-030, D-047); timing and mechanism Accepted (AQ-34, AQ-35, D-067) |
-| MCP | AI tools in and out | Process | n/a | Decided (D-030) |
+| 4. C# script commands | Commands and spellings only (no UI, no item, value or undo types of their own; 9.3) | None; full trust | Compiled with the user's installed .NET SDK (D-084); collectible load context, best-effort unload; hot reload on save | Decided (D-030, D-047); timing and mechanism Accepted (AQ-34, AQ-35, D-067); SDK compile Accepted (D-084) |
+| MCP | AI tools in and out | Process | n/a | Decided (D-030); after v1 (D-087) |
 
 **Timing.** D-030 says layers 3 and 4 come "later". D-032 makes built-ins use the layer-3 API, and
 D-047/D-050 make scripts central. This design therefore:
@@ -22,6 +22,13 @@ D-047/D-050 make scripts central. This design therefore:
   commands as the **first** later item (D-050's AI-written commands depend on them);
 - keeps that order: the adopted roadmap opens script commands in M3, with the assistant (AQ-34,
   AQ-70, D-067).
+
+**Outside connections in v1 (D-087).** v1 has declarative packs, C# script commands (D-084),
+in-process plugins, the `xtp/1` control API for driving xTerminal from another app (the editor
+app, D-085) and `--input` (OP-16). Third-party out-of-process extensions, MCP in (the assistant
+using MCP servers' tools) and MCP out (other AIs using xTerminal's commands) come after v1. The
+`xtp/1` contract is still versioned and kept stable from v1, so extensions can be added later
+without a new protocol.
 
 ### 9.2 Modules and plugins
 
@@ -55,7 +62,7 @@ public interface IModuleBuilder
 | Failure | A command exception fails only its block. A plugin that throws during `Register` is disabled with a notification; the app still starts. Faults outside awaited calls are handled by crash recovery (10.9). In-process code must not use fire-and-forget tasks or `async void`; the plugin guide says so. | Decided (D-032: no crash isolation); rest Accepted (AQ-35, D-067) |
 | Missing contributors | Anything that references an unavailable command, panel, item type or undo type (a disabled or incompatible plugin, a removed script) is **kept, never deleted**, and shown as a placeholder: a "Panel from plugin X (disabled: needs API 2.x)" tile in layouts, library, spelling and keybinding rows with an "unavailable" badge. Undo refuses with the reason. All of them are listed in `Show diagnostics`; after an update, `Show updates` lists disabled plugins and scripts that need recompiling. | Accepted (AQ-35, D-067) |
 | Trust | First load shows the full-trust warning and records consent; provenance Plugin. | Decided (D-032) |
-| Licence | In-process plugins are a combined work under GPL-3.0; the plugin guide says so. Out-of-process extensions are the route for other licences. | Decided (D-032, D-011) |
+| Licence | In-process plugins are a combined work under GPL-3.0; the plugin guide says so. Out-of-process extensions are the route for other licences once they ship, after v1 (D-087). | Decided (D-032, D-011) |
 | Distribution | Drop a folder in, or `Install plugin <zip or folder>` (user-only; `Uninstall plugin` removes it); no gallery; manual updates like the app (D-031). | Accepted (AQ-35, D-067) |
 
 ### 9.3 Script commands (D-047)
@@ -63,15 +70,15 @@ public interface IModuleBuilder
 | Aspect | Design | Status |
 | --- | --- | --- |
 | Format | Ordinary `.cs` files in `data\commands\` (AI-written in `data\commands\ai\`) with command classes using the same attributes and base types as plugins. No new dialect, no top-level script syntax: one model from a 20-line script to a plugin. | Decided (D-047) |
-| Compile | `Microsoft.CodeAnalysis.CSharp` compilation into an assembly, **not** `CSharpScript` (each evaluation leaks an assembly, roslyn#41722). References: the reference assemblies of the pinned runtime plus an `Extensibility` reference assembly, shipped in `app\ref\` (copied from the SDK's ref pack at build time; a few MB, MIT), and installed plugins' public assemblies. The self-contained app has implementation assemblies only, so compiling against them is the fallback (spike S-06). Portable PDBs are embedded, with source paths mapped to `data\commands\*.cs`, so exceptions show file and line. | Accepted (AQ-35, D-067) |
-| Banned APIs | For Script and AiScript provenance, xTerminal's compile step makes it an error to call `System.IO` write and delete APIs, `System.Diagnostics.Process`, `Microsoft.Win32.Registry`, `DllImport`/`LibraryImport`, `Assembly.Load*` or reflection `Invoke`. Writes go through `ctx.Effects`, processes through `ctx.Processes`, so previews stay honest (3.5). A symbol walk in our own compile step, no extra dependency. | Accepted (AQ-35, D-067) |
+| Compile | xTerminal compiles each changed file with the user's installed .NET SDK: `dotnet build` of a small generated project, SDK 10 or later (D-081), into an assembly, and caches the result. Roslyn is not shipped, and neither are reference files in `app\ref\` (D-084). References: `Extensibility` and installed plugins' public assemblies; how the generated project finds them is open. Portable PDBs are embedded, with source paths mapped to `data\commands\*.cs`, so exceptions show file and line. Without an SDK, script commands are unavailable and xTerminal says why (D-084). | Accepted (AQ-35, D-067); SDK route Accepted (D-084, superseding the Roslyn route) |
+| Banned APIs | For Script and AiScript provenance, xTerminal's compile step makes it an error to call `System.IO` write and delete APIs, `System.Diagnostics.Process`, `Microsoft.Win32.Registry`, `DllImport`/`LibraryImport`, `Assembly.Load*` or reflection `Invoke`. Writes go through `ctx.Effects`, processes through `ctx.Processes`, so previews stay honest (3.5). The check is an analyzer that runs inside the SDK's compiler (D-084). | Accepted (AQ-35, D-067); analyzer Accepted (D-084) |
 | Load | One **collectible** `AssemblyLoadContext` per compiled version. Scripts contribute only commands and spellings: `AddItemType`, `AddValueType` and `AddUndoAction` from a Script or AiScript context are rejected with a clear diagnostic, so completed blocks, the journal and the registry hold only core and module types. Unloading is best effort: each compiled script is a few KB, so a new version loads into a fresh context and an old one that can't unload is left; after N reloads a "restart to reclaim memory" hint appears. A script that needs its own types becomes a plugin. | Accepted (AQ-35, D-067) |
-| Cache | `data\cache\scripts\<hash>.dll`, keyed by source hash, API version and compiler version. Startup never loads Roslyn when nothing changed. | Accepted (AQ-35, D-067) |
+| Cache | `data\cache\scripts\<hash>.dll`, keyed by source hash, API version and compiler version. Startup never compiles (D-084). | Accepted (AQ-35, D-067); startup rule Accepted (D-084) |
 | Packages | No NuGet references in v1 (would need restore). Scripts needing packages become plugins. | Accepted (AQ-35, D-067) |
 | Errors | Compile errors, banned-API errors and missing doc metadata produce a notification and a `Show scripts` block (all script commands, errors first) with clickable `Diagnostic`s. Doc metadata stays mandatory (D-061); `Create command` pre-fills the summary and one example, so it is never an obstacle. | Accepted (AQ-35, D-067) |
-| Authoring | `Create command <Name>` creates the file (one word; on an existing word the scaffold asks for a required kind word) and opens it in the Editor, with compile diagnostics. For IntelliSense in an external IDE it also writes a `commands.csproj` referencing the `XTerminal.Extensibility` reference assembly by path (`app\ref\XTerminal.Extensibility.dll`) until the package is published, then the package at the running app's API version (rewritten after an update); either needs an installed .NET SDK. xTerminal compiles the sources itself; a script folder can become a plugin unchanged. | Accepted (AQ-35, D-067) |
+| Authoring | `Create command <Name>` creates the file (one word; on an existing word the scaffold asks for a required kind word) and opens it in the Editor, with compile diagnostics. For IntelliSense in an external IDE it also writes a `commands.csproj` that references `XTerminal.Extensibility` (once the package is published, the package at the running app's API version, rewritten after an update). How it references the API before then is open, since `app\ref\` is not shipped (D-084). xTerminal compiles the sources with the same installed SDK (D-084); a script folder can become a plugin unchanged. | Accepted (AQ-35, D-067); `app\ref\` dropped (D-084) |
 | Calling commands | `ctx.Commands.RunAsync(bound)` by typed class or id; root invoker inherited (section 3.8). A text line in a script (`ctx.Run("Delete bin")`) is parsed with **default words only**, which are a stable contract (C4, C8). | Accepted (AQ-06, D-067); text lines Accepted (D-075, C8) |
-| C# REPL (D-009, lower priority) | Not a script command (stateful submissions). Later, as an out-of-process REPL host so Roslyn scripting's leak ends with that process. | Accepted (AQ-52, D-067) |
+| C# REPL (D-009, lower priority) | Not a script command (stateful submissions). It has no built-in Roslyn route any more, since Roslyn is not shipped; its approach is decided when it is planned (D-084). | Accepted (AQ-52, D-067); route open (D-084) |
 
 ```csharp
 // data\commands\CleanOutputs.cs: `Clean outputs src` (Clean is a built-in word, so a kind word is required)
@@ -100,8 +107,13 @@ capability sets declared in `initialize`, so the IDE door and the extension syst
 apart. Everything else in this section (framing, transports, method set, library, version
 window, permissions) is Accepted (AQ-58, D-067).
 
+**Timing (D-087).** The control-client role ships in v1: the editor app (D-085) and other
+programs drive xTerminal through it. The extension role (third-party out-of-process extensions)
+and the MCP bridge come after v1. "v1" in the method table below is the first `xtp/1`
+capability set, not xTerminal v1.
+
 - **Wire shape:** LSP-style framing, over stdio for extensions xTerminal starts and a named pipe for
-  clients that connect (an IDE, the MCP bridge). Library: StreamJsonRpc (MIT) with the
+  clients that connect (an IDE or the editor app; after v1, the MCP bridge). Library: StreamJsonRpc (MIT) with the
   System.Text.Json formatter and source-generated contexts. Messages are **domain DTOs**
   (descriptors, BoundCommand data, items), never mirrors of internal objects.
 - **Staged by capability flags.** Each method is a versioned contract kept forever (9.5), so v1 is
@@ -140,7 +152,7 @@ v1 has three levels:
   AQ-33); current-user ACL; pipe name and a random token in `data\run\control.json`, which
   `initialize` must present. Second-instance forwarding uses the separate, always-on instance
   channel (5.1), never the control pipe.
-- **Extension manifest** (`data\extensions\<id>\extension.json`): id, version, `protocol: "xtp/1"`,
+- **Extension manifest** (after v1, D-087; `data\extensions\<id>\extension.json`): id, version, `protocol: "xtp/1"`,
   launch command, declared commands (so palette and completion know them before the process
   starts), requested permissions. A crashed extension's running blocks fail with a clear error.
 
@@ -149,7 +161,7 @@ v1 has three levels:
 | Contract | Scheme | Promise | Enforcement | Status |
 | --- | --- | --- | --- | --- |
 | `XTerminal.Extensibility` (+ `.UI`) | SemVer on its own line ("API 1.4"); *preview* until third-party loading ships | Minors only add; a major may break after one major of `[Obsolete]`; `[Experimental("XT0xxx")]` for unstable APIs | From the slice that enables third-party loading: PublicApiAnalyzers, SDK package validation against the last shipped API, a compat test loading a plugin built against the oldest supported minor | Decided (D-032: versioned API); details Accepted (AQ-34, D-067) |
-| `xtp` protocol | Integer major in `initialize` + capability flags | Additive within a major; unknown fields and notifications ignored; host supports current and previous major | JSON Schema; one contract suite against the in-process adapter and a real out-of-process sample extension | Decided (D-030: versioning and capability negotiation); support window Accepted (AQ-58, D-067) |
+| `xtp` protocol | Integer major in `initialize` + capability flags | Additive within a major; unknown fields and notifications ignored; host supports current and previous major | JSON Schema; one contract suite against the in-process adapter and a real out-of-process peer (a sample extension once extensions ship after v1, D-087) | Decided (D-030: versioning and capability negotiation); support window Accepted (AQ-58, D-067) |
 | Command ids, item type ids, value type names; shipped default words | Stable strings | Never reused; command ids never change after the first release (one tidy-up before it, C1); a changed default word stays accepted as a fallback (C4) | Registry tests | Accepted (AQ-03, D-067); amended, Accepted (D-075, C1, C4) |
 | Packs, settings, `programs.json`, vocabularies, layouts | `$schema` + version | Additive; breaking changes migrated on load | Schema and migration tests with old fixtures | Decided (D-019, D-030) |
 | Saved data (history, restore state, journal, library, policy, conversations) | Format version per file | Migrated forward after a backup; never silently dropped; a build that finds a newer version opens that store read-only and says so (10.2) | Fixture tests, including torn and corrupt files | Accepted (AQ-43, D-067) |
@@ -241,7 +253,7 @@ but never run. Shell and tool habits (`ls`, `tree`, `cat`, `rm`, `cd`, `mkdir`, 
 | `Copy` | Path(s) + destination → files and folders; BlockRef → clipboard | none |
 | `View` | Path → file content; BlockRef → the block in another form | none |
 | `Edit` | Path → Editor; BlockRef → the pending command's text into the input | none |
-| `Compare` | none → working changes; one Path → against the last commit; two Paths → files; two BlockRefs → runs | none |
+| `Compare` | none → working changes; one Path → against the last commit; two Paths → files; two BlockRefs → runs (the general compare engine, Later: D-088) | none |
 | `Run` | none or project Path → project; Word or executable path → program (**the one recorded tie**); BlockRef → replay | optional `program`, `project` |
 | `Watch` | none or project Path → watch; CommandLine (command-word head) → OP-08; BlockRef → live panel | none |
 | `Set` | Word + value → setting; Assignment → environment | none |
