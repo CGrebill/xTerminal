@@ -29,6 +29,12 @@ public sealed class CommandContext
     /// <summary>Asks the user while the command runs (§3.9).</summary>
     public required IUserInteraction User { get; init; }
 
+    /// <summary>The shared text codec (§7.7): detects a file's encoding, line ends and kind, and decodes it.</summary>
+    public required ITextFileCodec Text { get; init; }
+
+    /// <summary>Opens files and folders in their default apps (§2.5).</summary>
+    public required IShellOpen Shell { get; init; }
+
     /// <summary>The undo journal. Set only for commands of <see cref="Provenance.Core"/> (§2.3 rule 1); null otherwise.</summary>
     public IUndoService? Undo { get; init; }
 }

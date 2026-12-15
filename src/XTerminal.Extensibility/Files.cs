@@ -31,8 +31,11 @@ public enum FileEntryAttributes
 /// <param name="LastWriteTime">When it last changed.</param>
 /// <param name="Attributes">Its attributes.</param>
 public sealed record FileEntry(string FullPath, string Name, bool IsFolder, long? Length, DateTimeOffset LastWriteTime,
-    FileEntryAttributes Attributes) : IResultItem
+    FileEntryAttributes Attributes) : IResultItem, IHasPath
 {
+    /// <inheritdoc/>
+    string IHasPath.Path => FullPath;
+
     /// <inheritdoc/>
     public string Key => FullPath;
 
@@ -81,4 +84,15 @@ public interface IFileQueries
     /// <param name="folder">An absolute path.</param>
     /// <returns>The parent, with a trailing <c>\</c> only for a drive root (<c>C:\</c>); null at a drive or share root.</returns>
     string? ParentOf(string folder);
+
+    /// <summary>Opens a file's content for reading. Read-only, so it runs in Preview too. The file stays shared for
+    /// reading, writing and deleting, so a log that is being written can be read.</summary>
+    /// <param name="path">An absolute path to a file.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The content, positioned at its start. The caller disposes it.</returns>
+    /// <exception cref="CommandException">With the code <c>files.cloud-only</c>: the file is a cloud placeholder and the
+    /// command doesn't declare <see cref="Traits.ReadsContent"/>.</exception>
+    /// <exception cref="FileNotFoundException">There is no file at the path.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file can't be read.</exception>
+    ValueTask<Stream> OpenReadAsync(string path, CancellationToken cancellationToken);
 }

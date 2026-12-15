@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using XTerminal.Core.Content;
 using XTerminal.Core.Data;
 using XTerminal.Core.Engine;
 using XTerminal.Extensibility;
@@ -41,9 +42,15 @@ internal sealed class XTerminalApplication(bool startupProbe, string dataFolder)
                 .AddModule(new FilesModule());
             if (OperatingSystem.IsWindows())
             {
-                // The real Recycle Bin and the Windows explanations (§2.5). Elsewhere (the Linux startup probe) Core's
-                // defaults stay: no Recycle Bin, so a delete asks first and is permanent.
-                builder.UseRecycleBin(new WindowsRecycleBin()).UseFileErrorExplainer(new WindowsFileErrorExplainer());
+                // The real Recycle Bin, the Windows explanations, the shell's default apps, the known folders and the
+                // system's ANSI code page (§2.5, §7.7). Elsewhere (the Linux startup probe) Core's defaults stay: no Recycle
+                // Bin, so a delete asks first and is permanent; Open says opening isn't available; the known folders are
+                // under Home; the ANSI code page is the culture's.
+                builder.UseRecycleBin(new WindowsRecycleBin())
+                    .UseFileErrorExplainer(new WindowsFileErrorExplainer())
+                    .UseShellOpen(new WindowsShellOpen())
+                    .UseKnownFolders(new WindowsKnownFolders())
+                    .UseTextCodec(new TextFileCodec(WindowsCodePages.Ansi));
             }
 
             CommandHost host = builder.Build();
@@ -52,7 +59,7 @@ internal sealed class XTerminalApplication(bool startupProbe, string dataFolder)
             // One Console, named after Home's folder, with Here = Home (AQ-55, first run). Restoring the last
             // session comes later in M1.
             ISession session = host.CreateSession(FolderName(host.Home), host.Home);
-            var console = new ConsoleView(host.Language, session, host.Runner);
+            var console = new ConsoleView(host.Language, session, host.Runner, itemTypes: host.ItemTypes);
             var window = new MainWindow(console);
             desktop.MainWindow = window;
 

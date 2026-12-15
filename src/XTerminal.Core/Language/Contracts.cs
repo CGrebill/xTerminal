@@ -72,6 +72,11 @@ public sealed record HereSnapshot(string Folder, string Home, IPathCache Paths, 
 {
     /// <summary>The undo journal as this Console sees it, for the strip of an <c>Undo</c> line (AQ-83). Empty unless given.</summary>
     public IUndoCache Undo { get; init; } = EmptyUndoCache.Instance;
+
+    /// <summary>The known folders by special word (<c>Desktop</c>, <c>Downloads</c>), read once when the host was built
+    /// (§4.2). A word that isn't here doesn't bind. Empty unless given.</summary>
+    public IReadOnlyDictionary<string, string> KnownFolders { get; init; } =
+        System.Collections.ObjectModel.ReadOnlyDictionary<string, string>.Empty;
 }
 
 /// <summary>A synchronous view of the undo journal for one Console (AQ-83): what <c>Undo</c> and <c>Undo #n</c> would

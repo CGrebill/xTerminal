@@ -23,11 +23,11 @@ public sealed class ConsoleViewTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>The fixture host, a session at <c>C:\src\app</c> with its first listing cached, and a window on it.</summary>
-    internal static async Task<MainWindow> ShowWindowAsync(InMemoryFileSystem? files = null, TimeProvider? clock = null)
+    internal static async Task<MainWindow> ShowWindowAsync(InMemoryFileSystem? files = null, TimeProvider? clock = null, FakeShellOpen? shell = null)
     {
-        CommandHost host = FixtureHost.Build(files);
+        CommandHost host = FixtureHost.Build(files, shell: shell);
         ISession session = await FixtureHost.SessionAsync(host, cancellationToken: Token);
-        var window = new MainWindow(new ConsoleView(host.Language, session, host.Runner, clock));
+        var window = new MainWindow(new ConsoleView(host.Language, session, host.Runner, clock, host.ItemTypes));
         window.Show();
         window.Console.FocusInput();
         Dispatcher.UIThread.RunJobs();

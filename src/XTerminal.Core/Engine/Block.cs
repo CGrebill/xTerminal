@@ -1,4 +1,5 @@
 using XTerminal.Core.Language;
+using XTerminal.Core.Results;
 using XTerminal.Extensibility;
 
 namespace XTerminal.Core.Engine;
@@ -82,6 +83,17 @@ public interface IBlock
     /// listing is cached again, so a line typed next reads a warm cache (§4.2).</summary>
     Task Completion { get; }
 
+    /// <summary>What the block's table shows (OP-01): its filters, sort and count. The table writes it; later commands
+    /// that act on what the user sees read it. Not saved yet (S13).</summary>
+    ItemQuery Query { get; }
+
+    /// <summary>Raised when <see cref="Query"/> changes, on the thread that changed it.</summary>
+    event EventHandler? QueryChanged;
+
+    /// <summary>Sets <see cref="Query"/>. Thread-safe.</summary>
+    /// <param name="query">The query.</param>
+    void SetQuery(ItemQuery query);
+
     /// <summary>Asks the block to stop: cancels its token. The process ladder arrives with external programs.</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "Stop is the product's word for it (§5.5).")]
     void Stop();
@@ -114,6 +126,7 @@ internal sealed class Block : IBlock, IDisposable
     private BlockPrompt? _prompt;
     private Safety _effectiveSafety;
     private IReadOnlyList<string> _safetyReasons = [];
+    private ItemQuery _query = ItemQuery.None;
 
     public Block(int number, BlockText text, BoundCommand command, Invoker invoker, RunMode mode = RunMode.Run)
     {
@@ -136,7 +149,31 @@ internal sealed class Block : IBlock, IDisposable
 
     public event EventHandler? ProgressChanged;
 
+    public event EventHandler? QueryChanged;
+
     public RunMode Mode { get; }
+
+    public ItemQuery Query
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _query;
+            }
+        }
+    }
+
+    public void SetQuery(ItemQuery query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        lock (_gate)
+        {
+            _query = query;
+        }
+
+        QueryChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     public ResultBuffer Plan
     {

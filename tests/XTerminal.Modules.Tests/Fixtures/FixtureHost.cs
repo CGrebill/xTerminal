@@ -1,3 +1,4 @@
+using XTerminal.Core.Content;
 using XTerminal.Core.Engine;
 using XTerminal.Core.Language;
 using XTerminal.Core.Tests.Fakes;
@@ -20,26 +21,40 @@ internal static class FixtureHost
     /// <summary>How long a reading must stay unchanged before the helpers call it settled.</summary>
     private static readonly TimeSpan QuietWindow = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>The fixture's files: a small .NET repository, with a hidden <c>.gitignore</c>.</summary>
+    /// <summary>A valid 4 × 4 PNG: <c>docs\logo.png</c>.</summary>
+    public static readonly byte[] Logo = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGP4z8DwHxkzkC4AADxAH+HggXe0AAAAAElFTkSuQmCC");
+
+    /// <summary>The fixture's files: a small .NET repository, with a hidden <c>.gitignore</c>. The files under
+    /// <c>docs</c> have content (CRLF text and an image); the others keep their S1 shape.</summary>
     public static InMemoryFileSystem Files() => new InMemoryFileSystem()
         .AddEntries(Here, @"src\", @"src\App\", @"src\App\App.csproj", @"src\App\Program.cs", @"tests\", @"docs\",
             "app.slnx", "README.md", ".gitignore")
-        .AddEntries(Home, @"Documents\");
+        .AddEntries(Home, @"Documents\")
+        .AddText(Here + @"\docs\guide.md", "# Guide\r\nStep one\r\nTODO: step two\r\n")
+        .AddText(Here + @"\docs\guide.old.md", "# Guide\r\nStep one\r\n")
+        .AddBytes(Here + @"\docs\logo.png", Logo);
 
     /// <summary>A host over the fixture's files (or <paramref name="files"/>), with a fake Recycle Bin and no data folder.</summary>
     public static CommandHost Build(InMemoryFileSystem? files = null, IReadOnlyDictionary<string, string>? environment = null,
-        FakeRecycleBin? recycleBin = null)
+        FakeRecycleBin? recycleBin = null, FakeShellOpen? shell = null)
     {
         files ??= Files();
-        return Builder(files, recycleBin ?? new FakeRecycleBin(files), environment).Build();
+        return Builder(files, recycleBin ?? new FakeRecycleBin(files), environment, shell).Build();
     }
 
-    /// <summary>The builder <see cref="Build"/> uses, for tests that add to it (a data folder).</summary>
-    public static CommandHostBuilder Builder(InMemoryFileSystem files, FakeRecycleBin recycleBin, IReadOnlyDictionary<string, string>? environment = null) =>
+    /// <summary>The builder <see cref="Build"/> uses, for tests that add to it (a data folder). The shell is a
+    /// <see cref="FakeShellOpen"/> (or <paramref name="shell"/>), the known folders are under Home, and the ANSI code page is
+    /// 1252, so results don't depend on the machine.</summary>
+    public static CommandHostBuilder Builder(InMemoryFileSystem files, FakeRecycleBin recycleBin, IReadOnlyDictionary<string, string>? environment = null,
+        FakeShellOpen? shell = null) =>
         CommandHost.CreateBuilder()
             .UseFileQueries(files)
             .UseFileOperations(files)
             .UseRecycleBin(recycleBin)
+            .UseShellOpen(shell ?? new FakeShellOpen())
+            .UseKnownFolders(new HomeKnownFolders(Home))
+            .UseTextCodec(new TextFileCodec(1252))
             .UseHome(Home)
             .UseEnvironment(environment ?? new Dictionary<string, string>())
             .AddModule(new CoreModule(), Provenance.Core)

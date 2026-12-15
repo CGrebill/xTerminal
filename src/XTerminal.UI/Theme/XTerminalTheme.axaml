@@ -31,6 +31,10 @@
       <Color x:Key="Xt.Color.NeedsInput">#A78BFA</Color>
       <Color x:Key="Xt.Color.Success">#4ADE80</Color>
       <Color x:Key="Xt.Color.Warning">#FBBF24</Color>
+      <!-- The item views (§6.2): diff backgrounds and links. Provisional hues, like the status colours. -->
+      <Color x:Key="Xt.Color.DiffAdded">#14301F</Color>
+      <Color x:Key="Xt.Color.DiffRemoved">#3A1A1F</Color>
+      <Color x:Key="Xt.Color.Link">#67E8F9</Color>
 
       <SolidColorBrush x:Key="Xt.Surface0" Color="{StaticResource Xt.Color.Surface0}" />
       <SolidColorBrush x:Key="Xt.Surface1" Color="{StaticResource Xt.Color.Surface1}" />
@@ -44,6 +48,9 @@
       <SolidColorBrush x:Key="Xt.NeedsInput" Color="{StaticResource Xt.Color.NeedsInput}" />
       <SolidColorBrush x:Key="Xt.Success" Color="{StaticResource Xt.Color.Success}" />
       <SolidColorBrush x:Key="Xt.Warning" Color="{StaticResource Xt.Color.Warning}" />
+      <SolidColorBrush x:Key="Xt.DiffAdded" Color="{StaticResource Xt.Color.DiffAdded}" />
+      <SolidColorBrush x:Key="Xt.DiffRemoved" Color="{StaticResource Xt.Color.DiffRemoved}" />
+      <SolidColorBrush x:Key="Xt.Link" Color="{StaticResource Xt.Color.Link}" />
       <!-- 1 px low-contrast borders. -->
       <SolidColorBrush x:Key="Xt.Border" Color="{StaticResource Xt.Color.Surface3}" />
 

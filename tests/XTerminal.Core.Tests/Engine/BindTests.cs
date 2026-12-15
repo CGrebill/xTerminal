@@ -129,8 +129,6 @@ public sealed class BindTests
     }
 
     [Theory]
-    [InlineData("List Desktop", "NotYetSupported")]
-    [InlineData("List Downloads", "NotYetSupported")]
     [InlineData("List Selection", "NotYetSupported")]
     [InlineData("List Clipboard", "NotYetSupported")]
     [InlineData("Navigate nowhere", "NotRunnable")]

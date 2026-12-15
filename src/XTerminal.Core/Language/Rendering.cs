@@ -378,6 +378,8 @@ internal sealed partial class Resolver
                 return _here.Blocks.Last is { } last
                     ? $"Last (#{last.Id}, {last.ItemCount} {(last.ItemType == "FileEntry" ? "files" : "items")})"
                     : "Last (nothing yet)";
+            case "Desktop" or "Downloads" when _here.KnownFolders.TryGetValue(value, out string? known):
+                return $"{value} ({known})";
             case { } special:
                 return special;
         }

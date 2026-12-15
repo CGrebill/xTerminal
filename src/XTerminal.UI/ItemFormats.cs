@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
+using XTerminal.Core.Engine;
 using XTerminal.Extensibility;
 
 namespace XTerminal.UI;
@@ -15,7 +16,7 @@ public static class ItemFormats
 
     /// <summary>When an entry last changed, in local time (<c>2026-12-01 09:00</c>).</summary>
     public static FuncValueConverter<DateTimeOffset, string> Modified { get; } =
-        new(time => time.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
+        new(FormatTime);
 
     /// <summary>The glyph before an entry's name: a folder or a file.</summary>
     public static FuncValueConverter<bool, string> Glyph { get; } = new(isFolder => isFolder ? "▸" : "·");
@@ -36,8 +37,34 @@ public static class ItemFormats
     public static FuncValueConverter<Severity, bool> IsWarning { get; } = new(severity => severity != Severity.Info);
 
     /// <summary>Any item as one line of text: <see cref="IResultItem.ToText"/>, or <c>ToString()</c>.</summary>
-    public static FuncValueConverter<object?, string> Text { get; } =
-        new(item => item is IResultItem result ? result.ToText() : item?.ToString() ?? string.Empty);
+    public static FuncValueConverter<object?, string> Text { get; } = new(TextOf);
+
+    /// <summary>Any item as text: <see cref="IResultItem.ToText"/>, or <c>ToString()</c>.</summary>
+    /// <param name="item">The item.</param>
+    public static string TextOf(object? item) => item is IResultItem result ? result.ToText() : item?.ToString() ?? string.Empty;
+
+    /// <summary>When something happened, in local time (<c>2026-12-01 09:00</c>).</summary>
+    /// <param name="time">The time.</param>
+    public static string FormatTime(DateTimeOffset time) => time.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>A column's value as a table cell shows it: sizes in words, times in local time, yes or no, numbers in the
+    /// invariant culture.</summary>
+    /// <param name="column">The column.</param>
+    /// <param name="value">The value, or null.</param>
+    public static string FormatValue(ItemColumn column, object? value)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        return value switch
+        {
+            null => string.Empty,
+            _ when column.Format == ColumnFormat.Bytes && column.Kind == ColumnKind.Number => FormatSize(Convert.ToInt64(value, CultureInfo.InvariantCulture)),
+            DateTimeOffset time => FormatTime(time),
+            DateTime time => FormatTime(new DateTimeOffset(time)),
+            bool flag => flag ? "yes" : "no",
+            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+            _ => value.ToString() ?? string.Empty,
+        };
+    }
 
     /// <summary>A size in bytes, in words.</summary>
     /// <param name="bytes">The size.</param>

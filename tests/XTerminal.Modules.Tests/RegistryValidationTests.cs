@@ -33,11 +33,12 @@ public sealed class RegistryValidationTests
     public void The_word_list_has_58_words() => Assert.Equal(58, ApprovedWords.Count);
 
     [Fact]
-    public void The_modules_register_the_slice_2_commands()
+    public void The_modules_register_the_slice_3_commands()
     {
         Assert.Equal(
             ["core.navigate", "core.undo", "core.show-history", "core.create-checkpoint", "core.undo-checkpoint",
-             "files.list", "files.copy", "files.move", "files.rename", "files.delete", "files.create-folder"],
+             "files.list", "files.copy", "files.move", "files.rename", "files.delete", "files.create-folder",
+             "files.find", "files.find-text", "files.view", "files.open", "files.compare"],
             Host.Registry.Commands.Select(c => c.Id));
         Assert.Equal(Provenance.Core, Host.Registry.Find("core.navigate")!.Provenance);
         Assert.Equal(Provenance.BuiltIn, Host.Registry.Find("files.list")!.Provenance);
@@ -204,4 +205,25 @@ public sealed class RegistryValidationTests
         _ when command.CommandType.Namespace!.EndsWith(".Files", StringComparison.Ordinal) => "files",
         _ => "?",
     };
+
+    [Fact]
+    public void XT0201_item_types_are_well_formed_and_their_actions_are_commands()
+    {
+        Assert.Equal(["xt.files.entry", "xt.files.text-match", "xt.link"], Host.ItemTypes.Registered.Select(t => t.Id));
+        Assert.Equal(Host.ItemTypes.Registered.Count, Host.ItemTypes.Registered.Select(t => t.Id).Distinct(StringComparer.Ordinal).Count());
+        Assert.All(Host.ItemTypes.Registered, type =>
+        {
+            Assert.Matches(@"^xt\.([a-z]+\.)?[a-z]+(-[a-z]+)*$", type.Id);
+            Assert.False(string.IsNullOrWhiteSpace(type.Noun));
+            Assert.Equal("files", type.Module?.Id);
+            if (type.DefaultAction is { } action)
+            {
+                Assert.NotNull(Host.Registry.Find(action));
+            }
+        });
+        Assert.Equal(["Name", "Size", "Modified"], Host.ItemTypes.For(typeof(FileEntry)).Columns.Select(c => c.Name));
+        Assert.Equal("files.open", Host.ItemTypes.For(typeof(FileEntry)).DefaultAction);
+        Assert.Equal("files.open", Host.ItemTypes.For(typeof(TextMatch)).DefaultAction);
+        Assert.Equal("files.open", Host.ItemTypes.For(typeof(LinkItem)).DefaultAction);
+    }
 }

@@ -19,7 +19,8 @@ public interface ICommandRunner
 /// <summary>The run pipeline of §5.2 (build plan 5.3): classify, ask the policy, preview, confirm with a digest
 /// recheck, run, map the outcome to a state (§5.6) and seal the undo entry. Session-state commands run on the
 /// session's serial queue, in the order they were started.</summary>
-internal sealed class CommandRunner(ISafetyPolicy policy, ISafetyClassifier classifier, IFileQueries files, UndoJournal journal, string home)
+internal sealed class CommandRunner(ISafetyPolicy policy, ISafetyClassifier classifier, IFileQueries files, UndoJournal journal, string home,
+    ITextFileCodec text, IShellOpen shell)
     : ICommandRunner
 {
     /// <summary>How long a finished block waits for Here's listing before it completes anyway (a slow drive).</summary>
@@ -234,8 +235,10 @@ internal sealed class CommandRunner(ISafetyPolicy policy, ISafetyClassifier clas
                 Session = new SessionSnapshot(session.Name, command.Here, home, command.Environment),
                 Invocation = pass,
                 Out = writer,
-                Files = files,
+                Files = new ContentGuardFileQueries(files, descriptor.Traits.HasFlag(Traits.ReadsContent), block.CanonicalText.Split(' ', 2)[0]),
                 Effects = effects,
+                Text = text,
+                Shell = mode == RunMode.Run ? shell : PreviewShellOpen.Instance,
                 SessionState = mode == RunMode.Run && descriptor.Traits.HasFlag(Traits.SessionState) ? new Session.Mutator(session) : null,
                 Progress = new ProgressReporter(block),
                 User = new BlockInteraction(block, pass),

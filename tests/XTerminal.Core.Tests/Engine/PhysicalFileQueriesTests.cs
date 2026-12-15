@@ -95,6 +95,27 @@ public sealed class PhysicalFileQueriesTests : IDisposable
         Assert.True(link.Attributes.HasFlag(FileEntryAttributes.ReparsePoint));
     }
 
+    [Fact]
+    public async Task PhysicalFileQueries_flags_links_and_not_plain_folders()
+    {
+        // Only a link (a symbolic link or a junction: it has a target) is a ReparsePoint entry, so the walk skips it.
+        // Other reparse points, such as OneDrive's cloud folders, aren't links; they can't be made here.
+        Directory.CreateDirectory(Path.Combine(_root, "target"));
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(_root, "link"), Path.Combine(_root, "target"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip("Symbolic links need Developer Mode or elevation on Windows: " + e.Message);
+        }
+
+        List<FileEntry> entries = await ListAsync(new PhysicalFileQueries(), _root, includeHidden: true);
+
+        Assert.True(entries.Single(e => e.Name == "link").Attributes.HasFlag(FileEntryAttributes.ReparsePoint));
+        Assert.False(entries.Single(e => e.Name == "target").Attributes.HasFlag(FileEntryAttributes.ReparsePoint));
+    }
+
     private static async Task<List<FileEntry>> ListAsync(PhysicalFileQueries files, string folder, bool includeHidden)
     {
         var entries = new List<FileEntry>();

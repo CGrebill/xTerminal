@@ -163,6 +163,17 @@ public sealed class DependencyRuleTests
         Assert.Empty(project.Descendants("PackageReference"));
     }
 
+    [Theory]
+    [InlineData("XTerminal.Extensibility")]
+    [InlineData("XTerminal.Core")]
+    [InlineData("XTerminal.Modules")]
+    [InlineData("XTerminal.UI")]
+    public void Only_platform_windows_starts_processes(string assemblyName)
+    {
+        // Build plan 6.4: no shell-open code anywhere else; AGENTS.md rule 4: processes go through ctx.Processes.
+        Assert.DoesNotContain(Assembly.Load(assemblyName).GetReferencedAssemblies(), r => r.Name == "System.Diagnostics.Process");
+    }
+
     private static MethodInfo[] NativeMethods(string assemblyName) =>
         [.. Assembly.Load(assemblyName).GetTypes().SelectMany(t => t.GetMethods(_allMethods)).Where(m => m.Attributes.HasFlag(MethodAttributes.PinvokeImpl))];
 

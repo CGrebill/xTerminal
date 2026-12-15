@@ -1,3 +1,5 @@
+using XTerminal.Core.Content;
+using XTerminal.Core.Tests.Fakes;
 using XTerminal.Extensibility;
 
 namespace XTerminal.Modules.Tests.Fixtures;
@@ -8,7 +10,7 @@ internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects,
 {
     private readonly List<object> _items = [];
 
-    public DirectContext(IFileQueries files, string here = FixtureHost.Here)
+    public DirectContext(IFileQueries files, string here = FixtureHost.Here, IShellOpen? shell = null)
     {
         Here = here;
         Context = new CommandContext
@@ -21,6 +23,8 @@ internal sealed class DirectContext : IResultWriter, ISessionSnapshot, IEffects,
             SessionState = this,
             Progress = this,
             User = this,
+            Text = new TextFileCodec(1252),
+            Shell = shell ?? new FakeShellOpen(),
         };
     }
 

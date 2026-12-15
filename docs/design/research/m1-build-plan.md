@@ -1036,3 +1036,547 @@ Each item is marked Provisional (technical default) and follows the architecture
 36. **The Platform.Windows TFM** is plain `net11.0-windows` with no `SupportedOSPlatformVersion` (NETSDK1135, verified above).
 37. **Teaching rows:** `rm|del|rmdir|Remove-Item` and `mkdir|md` move from the fixture pack into `files.teaching.jsonc`.
 38. **The minimal prompt and chooser UI:** buttons with access keys, 500 ms input guard, no bare Enter for Destructive, focus only for the block just started. The chooser shows `Choices` with Up, Down, Enter and Esc. Enter starts a runnable choice, or else puts its text in the input.
+
+## 6. Slice 3 in detail: find, view, open and compare
+
+**Goal.** The owner's third daily task works. Find files by name and text, read a file, open it in its app, compare two files and see a folder as a tree. Result tables can be sorted and filtered, and links open with Ctrl+click. Every command is ReadOnly. File content reaches commands through one read path and one shared text codec (§7.7). The views are real controls, each with its automation names (§10.5).
+
+**Implements.**
+- §2.5 seams: `IShellOpen` and `IKnownFolders` (moved here from S2, 5.11 item 32).
+- §3.4: `Traits.ReadsContent`.
+- §3.10: the core item kinds `TextMatch`, `CodeItem`, `ImageResult`, `LinkItem`, `PropertiesItem`, `TreeNode` and `DiffDocument`; `IHasPath` and `IHasLocation`; a minimal `AddItemType` with columns and a default action; and a default action that runs through the language.
+- §6.2 views: table (sort and filter), file list, match list, tree, code (plain), image (static), diff (unified), link and properties.
+- §6.3: the `View` binary rule, the 200-row first view on sorted results.
+- §7.7 `ITextFileCodec` (detection only; saving is S7), §7.8 Files (`Find`, `Find "text"`, `View`, `Open`, `Compare` with two paths, `List Tree`), §10.5 automation names.
+- OP-01: `ItemQuery` and the table's sort and filter. The `Filter` command waits for S8 (6.9).
+- Decisions: D-038 (Ctrl+click, the target shown), D-044, D-061, D-070, D-072, D-073 (words), D-079, D-086 (one drawing path), D-087 (no exporters), D-088 (stable keys and columns; `Compare` of two files is a plain unified diff; no generic compare), D-089, D-090. AQ-85 (content search), AQ-86 (locations; open-at-line is S7), R-013 (static images).
+
+**Defaults.** As in S2: where the docs leave a choice open, S3 takes the simplest option that fits the architecture. Each one is Provisional (technical default) and listed in 6.11. Points that touch Accepted text are owner questions (6.10).
+
+**Layering.** The five commands live in `XTerminal.Modules`, which sees only Extensibility (§2.3 rule 1). So everything they use reaches them through `CommandContext`: content through `ctx.Files.OpenReadAsync`, detection and decoding through `ctx.Text`, and the default app through `ctx.Shell`. Each one has a Core default, so S3a needs no Windows project. Rules that the UI also needs (image headers, the query) live in Core. The line diff has one consumer, `Compare`, so it stays inside the Files module (6.5) until a second consumer appears.
+
+**Two parts.**
+- **S3a** is headless: Extensibility, Core, Modules, the fakes and their tests. It passes every gate alone, on Linux, with no change to Platform.Windows or the UI. The desktop app still runs: the new items show through the S1 fallback template (`ToText()`), and `Open` reports that opening isn't available until S3b wires the Windows adapter.
+- **S3b** adds the Windows adapters (`WindowsShellOpen`, `WindowsKnownFolders`, the ANSI code page) and their tests, the views, the default action and Ctrl+click, App wiring, and the UI tests. Section 6.8 lists what S3b takes from S3a.
+
+**Checked first (2026-12-15).** I worked in scratch copies of `master` at `4b9ba66` (SDK 11.0.100, linux-x64). There I declared the five commands of 6.5 (bodies empty) plus `List Tree`, added the fixture files of 6.1 and the teaching rows of 6.5, and ran the whole solution's tests and a probe:
+- Every `[Example]` in 6.5 interprets with `Enter == Run`, gives its own id, round-trips through `ToCanonicalText` and binds (XT0107).
+- XT0105 fails unless `Safety = Safety.ReadOnly` is written out. The fixture's `TestCommands.cs` leaves it to the default, and the built-ins must not (AGENTS.md rule 4).
+- Bare `Compare` and `Compare README.md` read as `files.compare` with `MissingArgument` ("Compare needs Left and Right"), and Enter doesn't run them. `Compare #1 #1` and `Open https://example.com` get no reading ("Left doesn't take '#1'"). The golden file's `git.compare` and `console.compare` cases run against the test registry, so they don't change.
+- `View docs` keeps the S1 cross-word hint "docs is a folder: `List docs`".
+- `Find README In src` gets no reading ("Find doesn't take 'In'"), because `In` belongs only to the text reading (AQ-85). `Find src\README` is the name search under `src` (6.10 q6).
+- `List Desktop` interprets with `Enter == Run`; binding refuses it with `NotYetSupported` until 6.3's `IKnownFolders`.
+- **Teaching rows.** With the 6.5 rows in `files.teaching.jsonc`, each line reads as its S3 command, from a built-in spelling: `tree` → `List Tree`, `cat README.md` → `View README.md`, `grep -r TODO`, `rg TODO`, `findstr /s TODO`, `sls TODO` and `Select-String TODO` → `Find "TODO"`, and `find . -name *.cs` → `Find *.cs`. Without the rows, `tree`, `cat` and `grep -r` open the chooser, and `find . -name` gets no reading.
+- **Patterns aren't resolved at bind.** `Find ~\*.cs` binds `Pattern` = `Home\*.cs`, and `Find Desktop\*.cs` and `Find %ROOT%\*.cs` stay as typed, because `CommandBinding.IsResolvedPath` leaves out `PathPattern`. Yet the strip already shows `(C:\Users\demo\*.cs)`. A module can't resolve `Home` or the known folders, so 6.3 adds that step to binding.
+- **The fixture additions are safe.** New files under `docs` leave every S1 and S2 test passing: Core 699 passed and 5 skipped, Modules 212 (the probe included), UI 44, Architecture 22, and Platform.Windows 7 skipped. A first try that rewrote `README.md` with content moved it in the listing order and broke four tests (two `List` orders, a preview's byte count, a UI row), so `README.md` stays as it is.
+- **Avalonia 12 needs `IList`.** The 12.2.1 `Avalonia.Controls` assembly carries the error "Collection implements INotifyCollectionChanged but not IList." for a change-notifying items source that isn't an `IList`. So `ItemQueryView` implements `IList` (6.3).
+- **The UI tests draw with Skia** (`UseHeadlessDrawing = false` in `TestApplication`), so an image test can decode a real bitmap.
+- **Not verified here:** the command bodies, the views, the Windows adapters on `windows-latest`, and the Linux `dotnet format` run with the real code. The probe's scratch code wasn't formatted.
+
+### 6.1 Projects and solution
+
+**S3a** adds no project.
+- **`tests/XTerminal.Core.Tests/Fakes/InMemoryFileSystem.cs`:**
+  - `AddBytes(path, byte[])` and `AddText(path, text, Encoding, bool bom)` for codec fixtures;
+  - `AddCloudPlaceholder(path, length)`: a `CloudPlaceholder` entry whose content read fails unless the guard allows it (6.3);
+  - `ReadCount`, to prove what was opened and what was only listed;
+  - `OpenReadAsync` already exists (it serves `IFileOperations`), and it now also implements `IFileQueries`.
+- **New `tests/XTerminal.Core.Tests/Fakes/FakeShellOpen.cs`:** it records each path, and it can be scripted to fail with a `CommandException`. Link it the same way as `FakeRecycleBin`: into Modules.Tests, UI.Tests and `bench/XTerminal.Latency`.
+- **`tests/XTerminal.Modules.Tests/Fixtures/FixtureHost.cs`:**
+  - new files only, under `docs`: `guide.md` (`# Guide`, `Step one`, `TODO: step two`, CRLF), `guide.old.md` (its first two lines) and `logo.png` (a valid 4 × 4 PNG);
+  - `.UseShellOpen(new FakeShellOpen())` and `.UseKnownFolders(new HomeKnownFolders(Home))`.
+  - The existing entries keep their order and their empty content, so every S1 and S2 test still passes (checked above). Tests that need other content (UTF-16, binary, large or cloud files) add it to their own copy.
+- **`tests/XTerminal.Modules.Tests/Fixtures/DirectContext.cs`** and the other hand-built contexts set the two new required members, `Text` and `Shell`.
+- `CHANGELOG.md`: one entry for S3a.
+
+**S3b** adds no project either.
+- **`src/XTerminal.Platform.Windows/`:** `WindowsShellOpen.cs`, `WindowsKnownFolders.cs`, `WindowsCodePages.cs`, and their `LibraryImport`s in `Native.cs`.
+- **`tests/XTerminal.Platform.Windows.Tests/ShellTests.cs`.**
+- **`src/XTerminal.UI/Views/`:** a new folder for the item views (6.6). `ConsoleView.axaml` keeps the block template and picks a view per block.
+- **`src/XTerminal.App/XTerminalApplication.cs`:** the new `Use…` calls.
+- No new package. The table and tree use controls from the `Avalonia` package (`ListBox` with a virtualizing panel, `TreeView`). `Avalonia.Controls.DataGrid` and `TreeDataGrid` are not used, so no licence check is due (§6.2, D-011). Images decode through `Avalonia.Media.Imaging.Bitmap`, which App's `Avalonia.Skia` already brings. UI keeps no direct SkiaSharp reference.
+- `CHANGELOG.md`: one entry for S3b.
+
+### 6.2 Public API: `XTerminal.Extensibility` (S3a)
+
+All preview (D-032, AQ-34), with XML docs (CS1591 is enforced here).
+
+```csharp
+// CommandAttribute.cs (change) — AQ-85, §7.8: the command reads file content, so cloud placeholders may download
+[Flags] public enum Traits { None = 0, ExternalProcess = 1, Network = 2, Elevated = 4, LongRunning = 8, SessionState = 16,
+                             ReadsContent = 32 }
+
+// Files.cs (add)
+public interface IFileQueries
+{
+    /* GetAsync, ListAsync, ParentOf as in S1 */
+    // Read-only; runs in Preview too. Shared for reading, writing and deleting, so a log being written can be read.
+    // A cloud placeholder throws CommandException("files.cloud-only") unless the command declares Traits.ReadsContent.
+    ValueTask<Stream> OpenReadAsync(string path, CancellationToken ct);
+}
+public sealed record FileEntry(/* as in S1 */) : IResultItem, IHasPath { string IHasPath.Path => FullPath; }
+
+// Locations.cs (new) — §3.10, §6.2 capability interfaces
+public interface IHasPath { string Path { get; } }                                   // an absolute path
+public interface IHasLocation : IHasPath { int Line { get; } int? Column { get; } }  // 1-based; S7 opens the Editor there (AQ-86)
+
+// Items.cs (new) — §3.10 core item kinds. Keys are stable (D-088). ToText is the copy and screen-reader text.
+public sealed record TextMatch(string Path, int Line, int Column, int Length, string Preview) : IResultItem, IHasLocation;
+    // One per matching line: Column and Length mark the first match. Preview: the line, cut to 400 characters around it.
+    // Key "{Path}:{Line}". ToText "{Path}:{Line}:{Column}: {Preview}".
+public sealed record CodeItem(string Text, string? Language = null, string? Path = null, int FirstLine = 1) : IResultItem;
+    // A segment of at most 500 lines (§6.3, D-083 item 8). Language: a highlighter hint, the lower-case extension
+    // without the dot ("cs"); unused until highlighting. Key "code:{Path}:{FirstLine}". ToText = Text.
+public sealed record ImageResult(ReadOnlyMemory<byte> Bytes, string MediaType, int Width, int Height, string? Path = null) : IResultItem;
+    // R-013: image/png, image/jpeg, image/gif (first frame), image/bmp, image/webp. Width and Height come from the
+    // header; views check them again before decoding. Key "image:{Path}" (or a SHA-256 of Bytes).
+    // ToText "Image: PNG, 800 × 600 pixels, logo.png".
+public sealed record LinkItem(string Target, string Text) : IResultItem, IHasPath;
+    // D-038: Ctrl+click runs the type's default action on Target; the view always shows Target. In S3, Target is an
+    // absolute path (URLs: 6.10 q5). Path => Target. Key "link:{Target}". ToText "{Text} ({Target})".
+public sealed record PropertiesItem(string Title, IReadOnlyList<KeyValuePair<string, string>> Properties) : IResultItem;
+    // Key "properties:{Title}". ToText "Title" then "Name: value" lines.
+public sealed record TreeNode(string Key, string? ParentKey, IResultItem Value, bool Partial = false) : IResultItem;
+    // Streaming trees: a parent is written before its children. Partial: it has children that weren't listed (the cap).
+    // ToText = Value.ToText().
+public enum DiffLineKind { Context, Added, Removed }
+public sealed record DiffLine(DiffLineKind Kind, string Text, int? LeftLine, int? RightLine);
+public sealed record DiffHunk(string Path, int LeftStart, int LeftCount, int RightStart, int RightCount,
+                              IReadOnlyList<DiffLine> Lines) : IHasLocation;     // Path = the right file; Line = RightStart
+    // A hunk is a location, so M2's "Stage src\a.cs:3" can take one; it is not written as an item of its own.
+public sealed record DiffDocument(string LeftPath, string RightPath, IReadOnlyList<DiffHunk> Hunks,
+                                  string? Note = null) : IResultItem;
+    // One per compared pair. Note: "Only line endings differ (CRLF, LF)", "Binary files differ". Key "diff:{LeftPath}|{RightPath}".
+    // ToText: the unified diff ("--- left", "+++ right", "@@ -1,3 +1,4 @@", lines with " ", "+", "-"), so copy is a patch.
+
+// Text.cs (new) — §7.7, §6.3. One shared codec for View, Compare, Find "text" and, from S7, the Editor.
+public enum LineEnding { None, CrLf, Lf, Cr, Mixed }
+public enum ContentKind { Text, Image, Binary }
+public sealed record TextFormat(string EncodingName, int CodePage, bool HasBom, LineEnding LineEnding);
+    // EncodingName for display: "UTF-8", "UTF-8 with BOM", "UTF-16 LE", "UTF-16 BE", "ANSI (1252)".
+public sealed record ContentSniff(ContentKind Kind, TextFormat? Text = null, string? MediaType = null,
+                                  int? Width = null, int? Height = null, string? Reason = null);
+    // Reason, for Binary: "NUL bytes", "control characters". Text is set only for Kind Text.
+public interface ITextFileCodec
+{
+    int SampleSize { get; }                                         // 65,536 bytes
+    ContentSniff Sniff(ReadOnlySpan<byte> head, bool wholeFile);    // pure; head = the first SampleSize bytes (or all)
+    TextReader CreateReader(Stream content, TextFormat format);     // content at position 0; skips the BOM; lines without their ends
+}
+
+// Shell.cs (new) — §2.5
+public interface IShellOpen
+{
+    // Opens a file or folder in its default app and returns once Windows has started it; never waits for the app.
+    // Failures throw CommandException (files.no-app, files.open-cancelled, files.open-unavailable).
+    ValueTask OpenAsync(string path, CancellationToken ct);
+}
+
+// CommandContext.cs (add)
+public required ITextFileCodec Text { get; init; }
+public required IShellOpen Shell { get; init; }
+
+// Modules.cs (add) — the §3.10 builder, minimal: noun, columns, default action. Json, Primary and Icon come later.
+public enum ColumnFormat { Auto, Bytes }                            // Auto: from the value type
+public interface IItemTypeBuilder<T> where T : IResultItem
+{
+    IItemTypeBuilder<T> Noun(string noun);                          // "File": Last and Selection matching (S8), palette
+    IItemTypeBuilder<T> Column<TValue>(string name, Func<T, TValue> value, ColumnFormat format = ColumnFormat.Auto);
+    IItemTypeBuilder<T> DefaultAction(string commandId);            // its subject (argument 0) takes the item's IHasPath.Path
+}
+public interface IModuleBuilder { /* … */ IModuleBuilder AddItemType<T>(string id, Action<IItemTypeBuilder<T>> describe) where T : IResultItem; }
+```
+
+- `IHasChildren`, `TextOutput`, `TextLocation` and `ConvertsFrom` are not added here. They come with S4 (`TextOutput`), S7 (`TextLocation`) and S8 (conversions, Q2).
+- `PlannedChange`, `IEffects` and the S2 records are unchanged.
+
+### 6.3 Core: `XTerminal.Core` (S3a)
+
+**Text codec** (`Content/TextFileCodec.cs`, namespace `XTerminal.Core.Content`: `public sealed class TextFileCodec : ITextFileCodec`, with the constructors `TextFileCodec()` and `TextFileCodec(int ansiCodePage)` and the property `AnsiCodePage`; an unknown code page falls back to 1252):
+- **Order of detection,** as §7.7 gives it:
+  1. **BOM:** `EF BB BF` UTF-8, `FF FE` UTF-16 LE, `FE FF` UTF-16 BE. A UTF-32 BOM is not looked for; its NUL bytes make the file binary.
+  2. **Image signature:** PNG, JPEG, GIF, BMP or WebP (`ImageHeader` below). When the header also validates, the result is `ContentKind.Image` with the media type and size. A header that doesn't validate falls through to the steps below, so a text file that starts with `BM` or `GIF8` is still text. When the caller passes more than the sample and it starts as a JPEG, the JPEG markers are followed through all of it, because a frame header can come after more than 64 KB of metadata; `View` does this for a JPEG up to the 16 MB cap.
+  3. **UTF-16 without a BOM:** in the first 4 KB, at least 90% of the odd bytes are 0 and fewer than 10% of the even bytes are (LE), or the mirror (BE).
+  4. **The binary rule** (§6.3 `View`), for 8-bit text: a NUL byte in the first 8,000 bytes (git's rule). Otherwise, control characters other than TAB, LF, CR, FF, BS and ESC that are more than 1% of the sample. For UTF-16: U+0000 or unpaired surrogates above the same 1%.
+  5. **UTF-8 validity** of the sample. A sequence cut by the sample's end counts as valid.
+  6. **Otherwise the ANSI code page** from the constructor. The default is `CultureInfo.CurrentCulture.TextInfo.ANSICodePage`; S3b's App passes Windows' `GetACP()`. A file in the OEM code page can't be told from ANSI by its bytes, so it reads as ANSI. That is §7.7's rule, and the S3 row's "OEM" fixture checks exactly that.
+- **Line ending:** counted over the sample. Only `\r\n` → CrLf, only `\n` → Lf, only `\r` → Cr, a mix → Mixed, none → None.
+- `CodePagesEncodingProvider.Instance` is registered once; it is in the shared framework, so this adds no package.
+- `CreateReader` returns a `StreamReader` with that encoding and BOM detection off, past the BOM. `ReadLine` splits on `\r\n`, `\n` and `\r`.
+- `public static bool IsValidUtf8(ReadOnlySpan<byte> bytes, bool final)` is public, so S4's output decoder (UTF-8, else OEM; D-083 item 2) reuses the check, not the file rule.
+
+**Image headers** (`Content/ImageHeader.cs`, namespace `XTerminal.Core.Content`), pure and used by the codec and the image view:
+- `public static bool TryRead(ReadOnlySpan<byte> head, out ImageInfo info)`, with `record ImageInfo(string MediaType, int Width, int Height)`, and `TryRead(ReadOnlySpan<byte> head, long? fileLength, out ImageInfo info)`, which checks a BMP's size field against the file's length when it is known.
+- It reads PNG `IHDR`, the GIF logical screen, JPEG `SOFn` (scanning the markers within the bytes it is given), BMP `BITMAPINFOHEADER` (absolute height) and WebP `VP8 `, `VP8L` and `VP8X`.
+- It validates more than the signature. The BMP file size field must match the file, and the header size must be 12, 40, 108 or 124. Every size must be positive. JPEG markers must chain. A GIF's first block after the screen descriptor and its colour table must be an extension with a known label, or an image descriptor followed by an LZW code size from 2 to 8, so `GIF89a list` is text. Otherwise `TryRead` returns false.
+- `public static class ImageLimits { MaxBytes = 16 MB; MaxPixels = 40,000,000; MaxSide = 16,384; Fits(width, height, bytes) }`. Modules can't see Core, so `View` keeps a copy (`ImageCaps`), and a Modules test keeps the two equal.
+
+**Reading content and cloud placeholders.**
+- `PhysicalFileQueries.OpenReadAsync` opens a `FileStream` with `FileShare.ReadWrite | FileShare.Delete` and async I/O.
+- The runner gives each block a `ContentGuardFileQueries` over the host's queries. Its `OpenReadAsync` first calls `GetAsync`. On an entry with `CloudPlaceholder`, a command without `Traits.ReadsContent` gets `CommandException("{name} is in the cloud and not on this PC, so {word} doesn't read it.", "files.cloud-only")`.
+- Commands with `ReadsContent` read it, and Windows downloads it. They also say so (6.5).
+- `ListAsync` and `GetAsync` never open content, so names, sizes and icons never download a file (§7.8).
+
+**Known folders** (§4.2 special words, 5.11 item 32):
+- `public enum KnownFolder { Desktop, Downloads }` and `public interface IKnownFolders { string? Find(KnownFolder folder); }`. The Core default is `HomeKnownFolders(home)`: `Home\Desktop` and `Home\Downloads`.
+- `CommandHost.Build` reads both once into `HereSnapshot.KnownFolders` (`IReadOnlyDictionary<string, string>`), so binding never calls the seam on the keystroke path (§4.2).
+- `CommandBinding.Resolve` resolves `Desktop\…` and `Downloads\…` as it does `Home\…`.
+- **Patterns** (`PathPattern`) are resolved at bind too, but only their folder part. A value with a `\` or `/` gets the part before the last separator resolved like a path (Here, `Home` and `~`, `Desktop`, `Downloads`, `%NAME%`), and the last part kept as typed: `Find ~\*.cs` binds `C:\Users\demo\*.cs`. A bare name (`*.cs`, `README`) stays bare. The unbound form keeps the text as written (D-089 item 2). A folder the seam doesn't know keeps `NotYetSupported` ("Desktop isn't available on this PC"). `NotYetSupported` keeps `Last`, `Selection` and `Clipboard` (S8). The strip shows `Desktop (C:\Users\me\Desktop)`.
+
+**Item types** (`Engine/ItemTypes.cs`):
+- `public sealed class ItemTypeRegistry`, filled from `AddItemType` at `Build`, holds `ItemTypeDescriptor(string Id, Type Type, string Noun, IReadOnlyList<ItemColumn> Columns, string? DefaultAction, ModuleInfo? Module)`. `Module` is null for a descriptor read from a type's schema.
+- `ItemColumn(string Name, ColumnKind Kind, ColumnFormat Format, Func<object, object?> Value)`, where `enum ColumnKind { Text, Number, Time, Boolean, Choice }` follows the value type: strings → Text; integers and floating numbers → Number; `DateTimeOffset` and `DateTime` → Time; `bool` → Boolean; enums → Choice.
+- `For(Type)` returns the registered descriptor. Otherwise it returns a **generic one from the schema** (§6.2): the public readable properties of those kinds, in declaration order, without `Key`; no default action; the noun is the type name.
+- **Validation at `Build`:** ids are unique and have the shape `xt.<module>.<noun>` or `xt.<noun>`; a type is registered once; a default action names a registered command whose argument 0 is `FilePath`, `FolderPath` or `FileOrFolder`. `CommandHost.ItemTypes` exposes the registry.
+
+**Queries** (`Results/ItemQuery.cs`, namespace `XTerminal.Core.Results`, OP-01; UI-free):
+
+```csharp
+public enum FilterOperator { Contains, Is, Above, Below, After, Before }   // OP-01: operator words per column kind only
+public sealed record ColumnFilter(string Column, FilterOperator Operator, string Value);   // Value as typed: "10 MB", "2026-12-01"
+public sealed record SortKey(string Column, bool Descending = false);
+public sealed record ItemQuery(IReadOnlyList<ColumnFilter> Filters, IReadOnlyList<SortKey> Sort, int? Take = null)
+{ public static ItemQuery None { get; } = new([], []); }
+
+public sealed class ItemQueryView : IReadOnlyList<object>, IList, INotifyCollectionChanged, IDisposable  // IList: Avalonia 12 requires it (checked); read-only
+{
+    public ItemQueryView(ResultBuffer buffer, ItemTypeRegistry types);
+    public Type? RowType { get; }                     // the first item type in the block other than MessageItem and ErrorItem
+    public IReadOnlyList<ItemColumn> Columns { get; }
+    public ItemQuery Query { get; }  public IReadOnlyList<string> Problems { get; }   // e.g. "Size: '10 MX' isn't a size"
+    public int BufferIndexAt(int position);
+    public Task ApplyAsync(ItemQuery query, CancellationToken ct);   // filters and sorts the whole buffer on a worker
+    public void Refresh();                            // on the caller's thread: swaps in a finished Apply, takes new items, raises CollectionChanged
+}
+```
+
+- **Rows** are the items of `RowType` that pass every filter (AND). Messages, errors and other types are not rows; the block shows them after the table in arrival order.
+- **Values** are read through the column's getter, so queries see exactly what the columns show.
+- **Operators per kind:**
+  - Text: `Contains` and `Is` (ordinal, ignoring case);
+  - Number: `Above`, `Below` and `Is`; a Bytes column also takes `B`, `KB`, `MB` and `GB`, counted in 1,024s as the views show them;
+  - Time: `After` and `Before`, with an ISO 8601 date or date-time, read as local time when it has no offset;
+  - Boolean and Choice: `Is` (`true`, `false`, `yes`, `no`; enum names, ignoring case).
+- **Problems:** an unknown column, an operator the kind doesn't have, or a value that doesn't parse leaves that filter out and adds a problem. The UI shows the problems; a query never throws.
+- **Sort:** by the keys, then by buffer index, so the order is stable and equal items keep their arrival order. Nulls go last in either direction. `Take` applies after the sort.
+- **Streaming:** after `ApplyAsync`, each `Refresh` filters only the items appended since the last call. With a sort they go in by binary search (Add events); without one they are appended. A new query raises Reset. The 200-row first view of §6.3 is the first 200 positions of this view, so sorting by Size shows the biggest files even when they arrived last.
+
+**The block's query** (`IBlock`, UI-free): `ItemQuery Query { get; }`, `event EventHandler? QueryChanged`, `void SetQuery(ItemQuery query)` (thread-safe). The table writes it. S8's `Selection`, `Copy #n` and `Filter` read it (OP-01: they honour what the user sees). It is not saved: the restore format is S13.
+
+**Running an item's default action** (`Engine/ItemActions.cs`, §3.10):
+- `ItemActions.DefaultFor(object item, ItemTypeRegistry types, CommandRegistry registry) → CommandForm?` takes the type's `DefaultAction` and binds the command's argument 0 to the item's `IHasPath.Path`. A `TreeNode` uses its `Value`'s default action, so a tree row of a `FileEntry` opens it. With no default action, or an item without a path, it returns null.
+- `ISession.StartAction(CommandForm form) → ActionStart(IBlock? Block, string Text)`:
+  - It renders the form with `ToCanonicalText` in the user's words and interprets that text. This is the one mechanism S1 named for Q19; a path renders quoted, so its spaces round-trip.
+  - When Enter is `Run` and the top form's id is the form's id, it starts the line with `Invoker.Action`.
+  - Otherwise it returns no block, and the UI puts `Text` in the input (§3.10: "incomplete → the input editor is filled").
+  - The block's input shows the rendered text (`Open "C:\src\app\README.md"`), so the action is visible and reusable.
+
+**Host** (`CommandHostBuilder`, added): `UseTextCodec(ITextFileCodec)` (default `new TextFileCodec()`), `UseShellOpen(IShellOpen)` (default `NoShellOpen`: `files.open-unavailable`, "Opening files in other apps isn't available here"), `UseKnownFolders(IKnownFolders)` (default `HomeKnownFolders`). `CommandHost` gains `ItemTypes`, `TextCodec`, `Shell` and `KnownFolders` (the folders read at `Build`). The runner sets `ctx.Text`, `ctx.Shell` and the guarded `ctx.Files` for every command. A Preview pass gets a shell that opens nothing (`PreviewShellOpen`), since a preview changes nothing (§3.5); `Open` then says "Would open README.md".
+
+### 6.4 Platform.Windows: `XTerminal.Platform.Windows` (S3b)
+
+Thin adapters only, as in S2.
+- **`WindowsShellOpen : IShellOpen`.** It calls `Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = <parent> })` and disposes the returned `Process` at once, without waiting. .NET runs `ShellExecuteEx` on an STA thread when the caller's thread isn't one, so the adapter needs no COM code. Errors (`Win32Exception.NativeErrorCode`):
+  - 1155 `ERROR_NO_ASSOCIATION` → `files.no-app` "No app is set to open .xyz files", with the hint `View <file>`;
+  - 1223 `ERROR_CANCELLED` → `files.open-cancelled`;
+  - 2, 3 → `files.not-found`;
+  - 5 → `files.access-denied`;
+  - anything else → the S2 `IFileErrorExplainer`.
+- **`WindowsKnownFolders : IKnownFolders`.** `SHGetKnownFolderPath` with `FOLDERID_Desktop` and `FOLDERID_Downloads` (`LibraryImport`, `CoTaskMemFree`). It follows redirection (OneDrive), and it runs once, at `Build`.
+- **`WindowsCodePages`.** `GetACP()` gives the system ANSI code page for `TextFileCodec`.
+- No shell-open code goes anywhere else. The S2 architecture rule "only Platform.Windows declares native methods" covers the new imports.
+
+### 6.5 Modules: `XTerminal.Modules` (S3a)
+
+Every word is on the approved list (D-073), and every reading is in §9.6: `Find` (Path, Text), `View` (Path), `Open` (Path), `Compare` (two Paths) and `List` (`Tree`). The ids, parameter names and options are the ones in §7.8 and the golden fixture (`TestCommands.cs`), because forms store them (D-072, D-075). No option is added. All five declare `Safety = Safety.ReadOnly` explicitly, as XT0105 requires.
+
+| Line | Id | Parameters (type) | Options | Safety, Traits |
+| --- | --- | --- | --- | --- |
+| `Find <name or pattern>` | `files.find` | `Pattern` (`PathPattern`) | none | ReadOnly, LongRunning |
+| `Find "<text>" [In <folder>]` | `files.find-text` | `Text` (`SearchText`), `Folder` (`FolderPath?`, role Position: `In`, `MustExist`) | `Matching` (`PathPattern`), `Regex`, `CaseSensitive` | ReadOnly, ReadsContent, LongRunning |
+| `View <file>` | `files.view` | `File` (`FilePath`, `MustExist`) | none | ReadOnly, ReadsContent |
+| `Open <file or folder>` | `files.open` | `Target` (`FileOrFolder`, `MustExist`) | none | ReadOnly |
+| `Compare <file> <file>` | `files.compare` | `Left`, `Right` (`FilePath`, `MustExist`) | none | ReadOnly, ReadsContent |
+| `List [folder] Tree` | `files.list` (changed) | as in S1 | `Tree` (new), `IncludeHidden` | ReadOnly; LongRunning added |
+
+**Examples** (default words; all checked against the fixture as described at the top of section 6):
+
+| Id | `[Example]` lines |
+| --- | --- |
+| `files.find` | `Find README` (names containing README), `Find *.cs`, `Find src\*.csproj` |
+| `files.find-text` | `Find "TODO"`, `Find "TODO" In src Matching *.cs`, `Find "TODO\|FIXME" Regex`, `Find "Main" CaseSensitive` |
+| `files.view` | `View README.md`, `View docs\logo.png`, `View src\App\Program.cs` |
+| `files.open` | `Open README.md`, `Open docs` |
+| `files.compare` | `Compare docs\guide.old.md docs\guide.md` |
+| `files.list` | `List Tree`, `List src Tree` (added to the S1 three) |
+
+**Item types** (`FilesModule.Register`):
+- `AddItemType<FileEntry>("xt.files.entry", t => t.Noun("File").Column("Name", f => f.Name).Column("Size", f => f.Length, ColumnFormat.Bytes).Column("Modified", f => f.LastWriteTime).DefaultAction("files.open"))`.
+- `AddItemType<TextMatch>("xt.files.text-match", t => t.Noun("Match").Column("File", m => m.Path).Column("Line", m => m.Line).Column("Text", m => m.Preview).DefaultAction("files.open"))`.
+- `AddItemType<LinkItem>("xt.link", t => t.Noun("Link").DefaultAction("files.open"))`. The Files module owns it while every S3 link is a path (6.10 q5).
+
+**The shared walk** (`Files/FolderWalk.cs`, internal). It is breadth-first: one `ListAsync` per folder, so results near the root come first and a cap keeps the upper levels whole.
+- Hidden entries are skipped, unless `IncludeHidden` is set (List only).
+- Reparse points are listed but never entered (§7.3).
+- A folder that can't be read gives one `ErrorItem` (`files.access-denied`) and the walk goes on. The block then ends Warnings (§3.9).
+- The caller can pass a predicate that skips folders.
+- Cancellation is checked between entries.
+
+**Behaviour.**
+- **`Find <pattern>`:**
+  - **Pattern.** Binding resolves only a pattern's folder part (6.3), so the command splits the value.
+    - With a folder part, that absolute folder is where the search starts. A bare pattern searches Here.
+    - The last part is the name pattern. Wildcards there are `*` and `?`, matched to the whole name, ignoring case. Without a wildcard, it matches names that contain it (`Find README` finds `README.md`).
+    - A wildcard in the folder part → `files.invalid-pattern` ("Wildcards go in the last part: `Find src\*.cs`").
+  - **Walk.** From that folder; `bin` and `obj` are searched (names are cheap and `Find *.dll` is useful).
+  - **Output.** Matching files and folders are written as `FileEntry` as they are found. Summary: "12 matches in 340 folders". With none, the message "No names match README. To search inside files: `Find "README"`" (§7.8: an empty name search offers the content search).
+- **`Find "text"`** (AQ-85):
+  - **Scope.** From `Folder` or Here. The walk skips folders named `bin` and `obj` (any case). A file is skipped when:
+    - it doesn't match `Matching`, which is a name pattern only. A value with a folder part (bound as an absolute path) → `files.invalid-pattern`, with the hint "`Matching` takes a name; the folder goes after `In`";
+    - it is a cloud placeholder (counted);
+    - it is larger than 64 MB (counted);
+    - or it is binary by the codec's sniff (counted).
+  - **Matching.**
+    - Plain text: `IndexOf` with `Ordinal` or `OrdinalIgnoreCase` (`CaseSensitive`).
+    - `Regex`: .NET `Regex` with `CultureInvariant`, `IgnoreCase` unless `CaseSensitive`, and a 1-second match timeout. A bad expression → `files.invalid-pattern` with .NET's message. A timeout on a line skips that file with an `ErrorItem`.
+  - **Output.** One `TextMatch` per matching line. A file's matches are written together as one `WriteMany`, after the file is read, so items arrive grouped by file. Files are read one at a time; parallel reads wait for a measurement.
+  - **Summary.** "37 matches in 12 files; 480 files searched (3 binary, 2 in the cloud, 1 over 64 MB skipped)". With none: "No matches in 480 files".
+- **`View <file>`:**
+  - **Folder.** A folder → `files.not-a-file` with the hint `List <path>`. Binding already hints it (`View docs`).
+  - **Sniff.** Read the first `ctx.Text.SampleSize` bytes and sniff them.
+  - **Text** → `CodeItem` segments of 500 lines, written as they are decoded; `Language` is the extension.
+    - The block stops at 64 MB of text (§6.3's cap), with the message "Showing the first 64 MB of 310 MB. The Editor opens large files (later in M1)".
+    - Summary: "README.md · UTF-8 · CRLF · 120 lines".
+  - **Image** → one `ImageResult` when the file is at most `ImageLimits.MaxBytes` and the header passes the pixel caps. Summary: "logo.png · PNG · 800 × 600". A file that starts as a JPEG but sniffs binary, and is at most `ImageLimits.MaxBytes`, is read whole and sniffed again, so a frame header after more than 64 KB of metadata is found.
+    - Over a cap: a `PropertiesItem` (size, pixels, type, modified), a `LinkItem` "Open logo.png in its default app", and the summary "Too large to show here".
+  - **Binary** → a `PropertiesItem` (size, modified, "binary: NUL bytes") and a `LinkItem` "Open data.bin in its default app". Summary: "Binary file, 1.2 MB" (§6.3; 6.10 q3).
+  - **Cloud.** A cloud placeholder adds the message "Downloaded from the cloud to read it: 3.1 MB".
+  - **A file it can't read,** at the open or partway through: `files.access-denied` ("xTerminal can't read a.txt: access is denied."), `files.in-use` (another program has it), `files.not-found` (it went away), or the system's message. `Compare` names the file that failed, and `Find "text"` writes the same errors as `ErrorItem`s and goes on, skipping a file that went away without one.
+- **`Open <target>`:**
+  - It calls `ctx.Shell.OpenAsync(target)`. Summary: "Opened README.md". A folder opens in Explorer.
+  - **Files that run code or change settings** are refused before the shell is called. A double-click on them in Explorer runs them, so they would bypass `Run`, its profiles and the AI policy (6.10 q2).
+    - The extensions: `.exe .com .bat .cmd .ps1 .psm1 .vbs .vbe .js .jse .wsf .wsh .hta .msi .msix .msixbundle .appx .appxbundle .msc .cpl .scr .pif .reg .lnk .url .application .appref-ms`.
+    - The error is `files.runs-code`: "Open doesn't start programs or scripts: setup.cmd would run". The hint is `Run .\setup.cmd` for `.exe .com .bat .cmd`, and `View <file>` for scripts and `.reg`.
+  - It needs no `ReadsContent`: it never reads content itself.
+- **`Compare <left> <right>`:**
+  - Both must be files (`files.not-a-file`).
+  - **Sniff both.**
+    - Either binary or an image: compare the bytes (streamed, stop at the first difference). Write a `DiffDocument` with no hunks and the note "Binary files differ", or the message "The files are the same".
+    - Text: read both with their own formats, up to 64 MB or 2,000,000 lines each; over that → `files.too-large-to-compare`.
+  - **Diff.** Lines are compared as text, without their line ends. Different line endings or encodings alone give the note "Only line endings differ (CRLF, LF)" or "Only the encoding differs (UTF-8, ANSI (1252))", with no hunks.
+    - Before a note names a cause, it is checked. Bytes that aren't valid in the encoding read as U+FFFD on both sides, so with one encoding the bytes other than CR and LF (16-bit units for UTF-16) must match. If they don't, the note is "The files differ in bytes that aren't valid UTF-8 text".
+    - With hunks, a difference they can't show is a note too: "Line endings also differ (CRLF, LF)", "The encoding also differs (UTF-8, UTF-16 LE)".
+  - **Output.** One `DiffDocument` with 3 lines of context, hunks merged when their context overlaps (as `diff -u`). Summary: "4 changes: +12 −4 lines". Identical files: no item, summary "The files are the same".
+  - **The algorithm** (`Files/LineDiff.cs`, internal): Myers' O((N+M)D) algorithm in its linear-space form (the middle snake). Lines are interned to integers, the common prefix and suffix are trimmed first, and `ct` is checked every 1,024 steps. It is in-house, so no package or licence check is needed (D-011).
+    - **A cost limit,** like GNU diff's: once a middle-snake search passes max(256, 8·√(N+M)) edit steps, it splits at the furthest point its forward search reached. The script still rebuilds both sides but may not be minimal, and two very different 200,000-line files take seconds, not minutes.
+- **`List … Tree`** (Q15):
+  - The walk is breadth-first from the folder. Each entry is written as `TreeNode(Key: FullPath, ParentKey: parent's FullPath or null at the top, Value: FileEntry)`.
+  - **The cap.** No depth limit; the walk stops after **10,000 entries** (6.11). The folders it didn't list are written with `Partial: true` when first seen, and the block ends with the message "Stopped after 10,000 entries. `List <folder> Tree` shows a smaller part". The state stays Succeeded.
+  - A folder it can't read is `Partial` too, with its `ErrorItem`, so it doesn't look like an empty folder.
+  - Without `Tree`, `List` is unchanged.
+- **Error codes** (each gets a Docs page in S12, D-061):
+  - new: `files.cloud-only`, `files.not-a-file`, `files.invalid-pattern`, `files.runs-code`, `files.no-app`, `files.open-cancelled`, `files.open-unavailable`, `files.too-large-to-compare`;
+  - reused: `files.not-found`, `files.access-denied`, `files.in-use`.
+- **Spelling packs.** `files.teaching.jsonc` gains the fixture rows for ids that exist: `tree` → `files.list` with `Tree`; `cat|type|more|less` → `files.view`; `grep -r {Text}`, `findstr /s {Text}`, `rg {Text}` and `Select-String|sls {Text}` (AQ-85) → `files.find-text`; `find . -name {Pattern}` → `files.find`. `which|where` waits for `core.find-program` (S4), and the synonyms (`Search`, `Read`, `Launch`) wait for S9.
+- **Registration.** `FilesModule` adds `typeof(Find)`, `typeof(FindText)`, `typeof(View)`, `typeof(Open)` and `typeof(Compare)`, and the three item types.
+
+### 6.6 UI and App (S3b)
+
+One drawing path (D-086): the views use only the theme tokens of `XTerminalTheme.axaml`, with no mode variants. New tokens: `Xt.DiffAdded`, `Xt.DiffRemoved` and `Xt.Link`. Each view sets the automation names listed with it (§10.5).
+
+- **View choice** (`Views/ViewSelector.cs`, §6.2 order). A block's rows use one view, chosen by `ItemQueryView.RowType`:
+  - an exact type (`FileEntry` → file list, `TextMatch` → match list, `TreeNode` → tree, `CodeItem` → code, `DiffDocument` → diff, `ImageResult` → image, `LinkItem` → link, `PropertiesItem` → properties);
+  - else `IHasLocation` → match list;
+  - else the generic table from `ItemTypes.For(type)`.
+  - Items that aren't rows (messages, errors, and items of another type such as `View`'s `PropertiesItem` and `LinkItem` after a binary file) follow the rows in arrival order. Each is shown with its own type's view: a `LinkItem` is a link wherever it appears.
+  - Plans and progress keep their S2 templates.
+- **Table** (`Views/TableView`; also the base of the file list and match list):
+  - A header row of buttons, one per column. A click sorts ascending, then descending, then not at all; Shift+click adds a second key.
+  - A filter box filters the first Text column with `Contains`. It writes `IBlock.SetQuery`, and `ItemQueryView.ApplyAsync` runs on a worker.
+  - A `ListBox` with a `VirtualizingStackPanel`, bound to the `ItemQueryView`. `Refresh` runs once per coalesced burst, as `Items` does in S1.
+  - The first 200 rows, then "Show all N" (still inert, §6.3).
+  - Problems show under the filter box.
+  - Automation names: the header buttons "Sort by Size, descending"; the filter box "Filter by Name"; each row its `ToText()`, with the columns as "Name: value" in `AutomationProperties.HelpText`.
+- **File list:** the table with the S1 glyph column and D-088's columns (Name, Size, Modified).
+- **Match list:**
+  - Rows are "Line:Column  preview", with the match highlighted from `Column` and `Length`.
+  - A file header row appears where the path changes between neighbouring rows (arrival order or a sort by File), so results read grouped by file (AQ-85).
+  - Automation: a row is "README.md line 2: TODO write the docs"; a header is "README.md, 3 matches".
+- **Code view:**
+  - One `SelectableTextBlock` per `CodeItem` in the monospace font, with a line-number gutter from `FirstLine`.
+  - A line longer than 10,000 characters is shown cut with "…". Copy and `ToText` keep it whole.
+  - Plain until highlighting.
+  - Automation: "Lines 1 to 500 of README.md".
+- **Image view:**
+  - It reads `ImageHeader.TryRead` from `Bytes` itself: views trust no item.
+  - Over `ImageLimits`, it shows "Too large to show (W × H)".
+  - Otherwise `Bitmap.DecodeToWidth(stream, min(Width, view width × scale))` runs on a worker, and the `Image` is set on the UI thread. A GIF shows its first frame (static until M4).
+  - Automation: "Image: PNG, 800 × 600 pixels, logo.png".
+- **Diff view:**
+  - Per hunk, a header "@@ -1,3 +1,4 @@", then one row per `DiffLine`: the left and right line numbers, the `+`, `−` or space glyph, and the text in the monospace font, on the added or removed token background.
+  - Unified only; side-by-side and highlighting come with git in M2.
+  - Rows are virtualized (the hunks flattened into one list).
+  - A `Note` shows as a message line.
+  - Automation: "Added, line 12: text", "Removed, line 9: text", "Unchanged, line 10: text"; a hunk header is "Change at lines 1 to 3, now 1 to 4".
+- **Tree view:**
+  - An Avalonia `TreeView` over `Views/TreeIndex` (UI, built from `TreeNode`s as they arrive; a parent is always written first).
+  - Top-level nodes start expanded, deeper ones collapsed. Children's containers are created only when a node is expanded, which is §6.2's "lazy expansion" for S3.
+  - A `Partial` node shows "not listed". Each node uses the file-list glyph and name.
+  - Automation: the `TreeViewItem` peers give the level and expanded state; the name is "src, folder" or "Program.cs, 2 KB", with ", not listed" on a partial node.
+- **Link view** (D-038):
+  - The text, underlined in `Xt.Link`, followed by the target in muted text. The target is also the tooltip, so it is always visible before a click.
+  - Ctrl+click, or Ctrl+Enter with the link focused, runs the default action. A plain click only selects.
+  - Automation: name "Link: Open logo.png in its default app", help text "C:\src\app\docs\logo.png. Ctrl+click to open".
+- **Properties view:** a card with the title and a two-column grid. Automation: the card is named by its title, each row "Name: value".
+- **Default actions** (§3.10):
+  - Double-click, or Enter on a selected row, in the file list, the match list and the tree calls `ItemActions.DefaultFor` and then `session.StartAction`. The same happens on Ctrl+click of a link.
+  - A new block runs it (`Open "C:\src\app\README.md"`). When `StartAction` returns no block, its text goes into the input.
+  - A `TextMatch` opens its file without the line until the Editor (S7, AQ-86).
+  - Item action menus (Ctrl+., Shift+F10) are S8 (6.9).
+- **App** (`XTerminalApplication.cs`): on Windows, add `.UseShellOpen(new WindowsShellOpen())`, `.UseKnownFolders(new WindowsKnownFolders())` and `.UseTextCodec(new TextFileCodec(WindowsCodePages.Ansi))`. Elsewhere (the Linux startup probe) Core's defaults stay.
+
+### 6.7 Tests
+
+**S3a: `tests/XTerminal.Core.Tests/`** (Linux and Windows):
+
+| Test | Checks |
+| --- | --- |
+| `Codec_detects` (theory over fixtures) | UTF-8 with and without a BOM, UTF-16 LE and BE with a BOM, UTF-16 LE without one, ANSI 1252 (`é` as `0xE9`), an OEM 850 file read as ANSI (the documented rule), an empty file (UTF-8, None), CRLF, LF, CR and Mixed |
+| `Codec_binary_threshold` | A NUL at byte 7,999 → Binary; at byte 8,001 in an otherwise clean file → Text; control characters at 0.9% → Text and at 1.1% → Binary; a UTF-16 file isn't binary for its zero bytes |
+| `Codec_cut_utf8_sequence_at_sample_end_is_valid` | A 3-byte character split by the 64 KB boundary stays UTF-8 |
+| `Codec_reader_skips_bom_and_splits_lines` | `CreateReader` gives the lines without the BOM or their ends |
+| `ImageHeader_reads_sizes` (theory) | PNG, GIF, JPEG (with an EXIF block before `SOF0`), BMP (negative height), WebP `VP8`, `VP8L`, `VP8X`; a truncated header → false |
+| `Codec_text_that_looks_like_an_image_signature` | A text file starting `BMW notes` or `GIF89 list` sniffs as Text, not Image or Binary |
+| `Guard_refuses_cloud_content_without_ReadsContent` | A test command without the trait gets `files.cloud-only`; with it, it reads; `ListAsync` and `GetAsync` never open content (`ReadCount` stays 0) |
+| `Bind_resolves_pattern_folder_part` | `Find ~\*.cs` → `C:\Users\demo\*.cs`; `Find Desktop\*.cs` → the seam's Desktop; `Find src\*.csproj` → under Here; `Find *.cs` stays `*.cs`; the unbound forms keep the typed text; `Find "x" Matching *.cs` keeps `*.cs` |
+| `Known_folders_bind` | `List Desktop` and `Copy README.md Downloads` bind to the seam's paths; a seam without Downloads gives `NotYetSupported`; `Last` stays `NotYetSupported` (BindTests rows 132-133 change to these) |
+| `Item_types_register_and_validate` | Columns, kinds and the default action; a duplicate id or a default action whose argument 0 isn't a path fails `Build`; an unregistered record gets schema columns without `Key` |
+| `Query_filters_by_kind` (theory) | Text `Contains` and `Is`; Number `Above "10 MB"` on a Bytes column; Time `After 2026-12-01`; Boolean and Choice `Is`; a bad value and an unknown column become problems, not exceptions |
+| `Query_sort_is_stable_with_nulls_last` | Two keys; equal items keep their arrival order; folders' null Size is last in both directions; `Take` after the sort |
+| `Query_view_streams_inserts_in_order` | With a sort, items appended over several `Refresh` calls end where a full sort puts them, with Add events at those positions; without a sort, appends; a new query gives Reset |
+| `Query_view_first_200_are_the_sorted_first_200` | 1,000 `FileEntry` items sorted by Size descending: positions 0-199 are the 200 largest |
+| `Query_view_ignores_messages_and_errors` | `RowType` is `FileEntry` even after a leading `MessageItem` |
+| `Block_query_is_thread_safe` | `SetQuery` from two threads raises `QueryChanged` and keeps the last value |
+| `StartAction_runs_or_returns_text` | A `files.open` form with a path containing a space starts an Action block whose input reads `Open "C:\…\My Docs\a.txt"`; a form missing its subject returns no block and the text; it renders in a renamed Vocabulary's words |
+| `Default_action_for_items` | `FileEntry`, `TextMatch`, `LinkItem` and a `TreeNode` of a `FileEntry` → `files.open` with `Target` = path; `MessageItem` → null |
+
+**S3a: `tests/XTerminal.Modules.Tests/`** (on `FixtureHost` with the files of 6.1):
+
+| Test | Checks |
+| --- | --- |
+| `RegistryValidationTests` (updated) | The registered ids are S2's eleven plus `files.find`, `files.find-text`, `files.view`, `files.open` and `files.compare`. XT0101-XT0107 pass for each; XT0105 needs `Safety` written out. **XT0201** (new): the item type ids are unique and well formed, and each default action names a registered command |
+| `Find_*` | A bare word finds names containing it; `*.cs` and `?` match whole names, ignoring case; `src\*.csproj` searches from `src`; a wildcard in the folder part fails with `files.invalid-pattern`; hidden entries skipped; a link not entered; an unreadable folder gives one `ErrorItem` and Warnings; the no-match message names `Find "README"`; cancellation keeps partial items |
+| `Find_text_*` | Plain, `CaseSensitive`, `Regex` (with an invalid expression failing, and a catastrophic pattern hitting the 1 s timeout on a fixture line); `In src`; `Matching *.cs`; `bin` and `obj` skipped; binary, cloud and >64 MB files skipped and counted in the summary; matches arrive grouped by file; the 400-character preview cut; `Column` and `Length` |
+| `View_*` | UTF-8 text in 500-line segments with the summary; a UTF-16 file; the 64 MB stop and message (a generated large file); an image → one `ImageResult` with its size; an image over the pixel cap → properties and link; binary → properties and link; a folder → `files.not-a-file`; a cloud placeholder reads with the "Downloaded" message |
+| `Open_*` | A file and a folder reach `FakeShellOpen`; `setup.cmd` → `files.runs-code` with the `Run .\setup.cmd` hint, and the shell isn't called; `app.js` → the `View` hint; `NoShellOpen` → `files.open-unavailable` |
+| `Compare_*` | `docs\guide.old.md` vs `docs\guide.md` gives the expected hunks and `ToText` patch; identical files; CRLF vs LF only; encoding only; binary files differ and are the same; a file vs a folder fails |
+| `LineDiff_*` (internal) | Empty vs empty, empty vs N, insertions, deletions and replacements; the result is minimal (D equals a reference LCS on 500 random pairs); hunks merge when the context overlaps; prefix and suffix trimming; cancellation |
+| `List_tree_*` | Breadth-first order; every parent before its children; `IncludeHidden`; the 10,000-entry cap with `Partial` nodes and the message; plain `List` unchanged |
+| `Teaching_rows_reach_S3_ids` | `tree`, `cat README.md`, `grep -r TODO`, `rg TODO`, `sls TODO` and `find . -name *.cs` read as the S3 ids with their spelling source |
+
+**S3b: `tests/XTerminal.Platform.Windows.Tests/ShellTests.cs`** (each test: `Assert.SkipUnless(OperatingSystem.IsWindows(), …)`):
+
+| Test | Checks |
+| --- | --- |
+| `Known_folders_are_absolute_and_exist` | Desktop and Downloads are rooted, and match `Environment.GetFolderPath(SpecialFolder.Desktop)` for Desktop |
+| `No_association_is_explained` | A temp file with a random extension → `files.no-app`. If the runner shows the "Open with" dialog instead, the test is skipped with that reason, so it can't hang CI |
+| `Missing_file_is_not_found` | → `files.not-found` |
+| `Ansi_code_page_is_read` | `WindowsCodePages.Ansi` equals `CultureInfo.CurrentCulture.TextInfo.ANSICodePage` on an en-US runner, or is at least a valid code page |
+
+No test opens a real app on the runner.
+
+**S3b: `tests/XTerminal.UI.Tests/`** (headless, `FixtureHost`, `FakeShellOpen`):
+- `List`: a header click sorts by Size (rows reorder, the button's name says "descending"); typing `read` in the filter box leaves `README.md`; `IBlock.Query` holds both.
+- `List Tree` shows a `TreeView` whose top items are expanded; a `Partial` node reads "not listed".
+- `Find "TODO"` shows a file header row for `docs\guide.md` and its match row; double-click on the match starts `#n Open C:\src\app\docs\guide.md`, and `FakeShellOpen` saw the path.
+- `View docs\guide.md` shows a code segment with line numbers 1-3; `View docs\logo.png` shows an `Image` whose decoded source is 4 × 4 (the tests draw with Skia); an over-cap image item shows the "Too large" text without decoding.
+- `Compare docs\guide.old.md docs\guide.md` shows added and removed rows with their glyphs.
+- A link (the one `View` writes after a binary file, from a test's own binary file): a plain click starts nothing; Ctrl+click and Ctrl+Enter start `Open`; the target text is visible.
+- **Automation names:** for each view above, every realized row, header, button and link has a non-empty `AutomationProperties.Name` that matches 6.6. This is the S3 part of S14's closing accessibility check.
+- `Enter_on_any_line_adds_one_entry` keeps passing.
+
+**S3b: Architecture tests.** No new project, so no new rule. The S2 rules cover the new imports, and `Modules_reference_only_extensibility_and_the_runtime` covers the new commands.
+
+Both parts end with `dotnet build xTerminal.slnx -c Release` (0 warnings), `dotnet test xTerminal.slnx -c Release` and `dotnet format xTerminal.slnx --verify-no-changes` passing on Linux. S3b's Windows tests must pass on `windows-latest`.
+
+### 6.8 What S3b takes from S3a
+
+S3a lands these with the signatures above. S3b changes none of them without updating 6.2-6.3:
+- **Seams:** `IShellOpen`, `IKnownFolders`, `KnownFolder`, `ITextFileCodec`, `TextFileCodec(int ansiCodePage)`, and the builder calls `UseShellOpen`, `UseKnownFolders` and `UseTextCodec`.
+- **Items:** `TextMatch`, `CodeItem`, `ImageResult`, `LinkItem`, `PropertiesItem`, `TreeNode`, `DiffDocument`, `DiffHunk`, `DiffLine`; `IHasPath`, `IHasLocation`.
+- **Rules the views use:** `ImageHeader.TryRead`, `ImageLimits`, `ItemTypeRegistry.For`, `ItemColumn`, `ColumnKind`.
+- **Queries:** `ItemQuery`, `ColumnFilter`, `SortKey`, `FilterOperator`, `ItemQueryView` (a read-only `IList` with `INotifyCollectionChanged`; `RowType`, `Columns`, `Problems`, `BufferIndexAt`, `ApplyAsync`, `Refresh`), `IBlock.Query`, `SetQuery`, `QueryChanged`.
+- **Actions:** `ItemActions.DefaultFor`, `ISession.StartAction`, `ActionStart`.
+- **Test helpers:** `FakeShellOpen`, the `InMemoryFileSystem` additions, and the `FixtureHost` files.
+
+### 6.9 Out of scope for S3
+
+- **The `Filter` command and "Keep as block"** (OP-01). Both need `Last` or `#n` to bind a collection (OP-03, S8) and a way for a command to read another block (OP-05's `IBlockReader`, S8). `Filter Last Where Size Above "10 MB" SortBy Modified` also needs a grammar for a filter clause of several tokens, which §4 doesn't define (6.10 q4). S3 builds the query, the table and the block's query, so S8 only adds the command.
+- **Grouping and the column chooser** of OP-01. S3 sorts and filters; the match list's file headers are a view detail.
+- **Open at the line** (`TextMatch`, diff hunks), `IEditorService` and `TextLocation` (S7, AQ-86). The Editor's save with the detected encoding (S7).
+- **Item action menus** (Ctrl+., Shift+F10, ranking, multi-selection), `ConvertsFrom` and `TryConvertFrom` (S8, Q2). S3 has only each type's default action.
+- **`TextOutput`,** the text view of captured output, D-026 link detectors and URL links (S4). `Find program` (S4).
+- **`Compare` with no path or one path** (`git.compare`, M2) and **`Compare #n #m`** (`console.compare`, the generic engine: Later, D-088). Side-by-side and highlighted diffs (M2). With only `files.compare` registered, these lines don't run (see the check at the top of section 6).
+- **`View #n As Json`** and the `View` BlockRef reading (S8, OP-15).
+- **Expandable diffs in the plan view** (S2 moved them here). In M1 only `Copy … Overwrite` plans a `Modify`. Showing its diff means reading the old content in the preview and putting the diff in the plan, which the digest must ignore. That waits for the first text-writing effect (S7's Editor save) and moves `LineDiff` into Core.
+- **Animated GIFs** (M4), SVG (shown as text, since it is XML), ICO and other formats (binary).
+- **`.gitignore` awareness** in content search (M2, AQ-85).
+- **The per-block item cap** (200k items, §6.3). Each S3 command bounds its own output (64 MB of text, the 10,000-entry tree), but `Find` and `Find "text"` can still exceed it on a huge tree. The general cap arrives with block virtualization (S8).
+- **Real lazy loading of a tree,** where expanding a node lists that folder only then. It needs a command that the view can call per node. In S3 the walk is eager and bounded; the view is lazy.
+- **Copy of the filtered rows** (`Copy #n`, S8). Copy keeps text, JSON and CSV only (D-087).
+
+### 6.10 Owner questions
+
+These touch Accepted text, so S3 doesn't settle them. Each has a working default in 6.11 that the owner can overturn.
+
+1. **`Regex` is an abbreviation.** AGENTS.md rule 6 and D-045 want whole plain-English words, and XT0104 wants whole words for options. But AQ-85 and §7.8 (Accepted, D-069) name the option `Regex`, and the golden fixture stores it. S3 keeps `Regex`. Keep it, or rename it before any form stores it (for example to `Expression`)?
+2. **What `Open` may open, and its safety.**
+   - **The tension.** AGENTS.md rule 4 sends processes through `ctx.Processes`, but `ctx.Shell` starts the default app outside it, and outside the job object. §3.4 defines Destructive as "irreversible loss or external effect". A shell open of `.cmd`, `.js` (Windows Script Host) or `.reg` runs code or changes the registry.
+   - **The S3 default.** `Open` is declared ReadOnly; the fixture leaves `Safety` to its default, which is ReadOnly. It refuses the file types in 6.5's list, with a `Run` or `View` hint.
+   - **Its limits.** The list can't be complete: `.py`, `.jar` and others run code when their associations say so. And from M3, ReadOnly lets the AI run `Open` without asking (§3.8, trusted provenance).
+   - **The alternative.** Declare `Open` Modifies, so the AI must ask. Its preview would be an Invocation preview ("would open README.md in Word"), which XT0105 needs and which S4's `Run` needs anyway.
+   - Which way, and should the refusal list stay either way?
+3. **`View` of a binary file.** §6.3 (Accepted, AQ-45) says `View` shows "binary output, N bytes" with **Save to file**. For `View`, the content is already a file, and `Save #n To` is M2. S3 shows a properties card and an "Open in its default app" link instead. Acceptable?
+4. **`Filter` and its grammar.** The S3 row and OP-01 put `Filter` "starting" in M1. OP-01's own example `Filter Last Where Size Above "10 MB" SortBy Modified` has an option (`Where`) whose value is three tokens, which no §4 rule covers. S3 builds the query and the table; the command moves to S8, where `Last`, `#n` and the block reader arrive. Should the filter clause be one option per column kind, a quoted text (`Where "Size Above 10 MB"`), or a new §4 rule? This could be section 4's Q20.
+5. **Links to URLs.** D-038 has links "open with Ctrl+click and show the target", and §3.10 says every action is a command. But `Open` has only a Path reading (§9.6), so `Open https://example.com` doesn't bind (checked). S3 links are paths only. When S4's detectors find URLs, should `Open` get a URL reading (a new value type), or should a link's Ctrl+click call `IShellOpen` directly as a UI-only action (`Presentation = Silent`)?
+6. **Where a name search looks.** The name reading takes only `Pattern` (§7.8, the fixture), so `Find README In src` doesn't bind ("Find doesn't take 'In'"), while `Find "TODO" In src` does. S3 searches under a folder through the pattern (`Find src\README`) and skips hidden entries with no way to include them. Should the name reading also take `In <folder>` and `IncludeHidden`, as the text reading and `List` do? Adding them later doesn't break stored forms.
+7. **`ReadsContent` is a new trait.** §3.4's `Traits` list (Accepted, AQ-15) doesn't have it, but AQ-85 and §7.8 (Accepted) say `Find "text"` "declares `ReadsContent`". S3 adds it as `Traits.ReadsContent` and also declares it on `View` and `Compare`. Confirm the trait, and that `View` and `Compare` may download a cloud file because the user named it.
+
+### 6.11 Provisional defaults for a decision entry
+
+Each item is marked Provisional (technical default) and follows the architecture's direction. The orchestrator can record them as one decision entry, as was done for S1 and S2.
+
+1. **Content reaches commands through Extensibility:** `IFileQueries.OpenReadAsync`, `ctx.Text` (`ITextFileCodec`) and `ctx.Shell` (`IShellOpen`), each with a Core default. Detection rules and image headers live in Core; the line diff lives in the Files module until a second consumer needs it.
+2. **`ReadsContent` is a trait flag.** A per-block guard refuses to read a cloud placeholder for commands without it. Listing and stat never open content (owner question 7).
+3. **Codec order:** BOM, a validated image header (a bare signature falls through), UTF-16 without a BOM (the 90% and 10% zero-byte rule in the first 4 KB), the binary rule, UTF-8 validity, then the ANSI code page. The sample is 64 KB, except that a JPEG's markers are followed through whatever the caller passes (`View` passes a whole JPEG up to 16 MB). An OEM file reads as ANSI.
+4. **The binary rule:** a NUL byte in the first 8,000 bytes, or control characters other than TAB, LF, CR, FF, BS and ESC above 1% of the sample. For UTF-16: U+0000 or unpaired surrogates above 1%.
+5. **The ANSI code page** comes from the host: Windows' `GetACP()` in App, the culture's ANSI code page elsewhere.
+6. **`View` of text** writes `CodeItem` segments of 500 lines, plain until highlighting, with the extension as the language hint. It stops at 64 MB with a message. `TextOutput` stays S4's.
+7. **Images:** PNG, JPEG, GIF (first frame), BMP and WebP. At most 16 MB, 40 megapixels and 16,384 pixels a side, checked from the header by the command and again by the view before decoding. Decoding goes through Avalonia's `Bitmap.DecodeToWidth` on a worker, so there is no new package.
+8. **`View` of a binary file,** or an image over a cap, shows a properties card and an "Open in its default app" link (owner question 3).
+9. **`Find <pattern>`:** without a wildcard it matches names that contain the word; with `*` or `?` it matches the whole name. Case is ignored. Binding resolves a pattern's folder part like a path (Here, `~`, `Home`, known folders, `%NAME%`) and leaves a bare pattern alone; the folder part sets where to search, and wildcards may appear only in the last part. `Matching` takes a bare name. Hidden entries are skipped; `bin` and `obj` are searched (owner question 6).
+10. **`Find "text"`:**
+    - It skips `bin` and `obj` folders, hidden entries, cloud placeholders, binary files and files over 64 MB, and counts each skip in the summary.
+    - One `TextMatch` per matching line, its first match marked; files are read one at a time, each file's matches written together.
+    - A regular expression gets a 1-second match timeout.
+11. **The walk** is breadth-first, never enters links, and turns an unreadable folder into one `ErrorItem` (Warnings). A link is a reparse point with a target (a symbolic link or a junction); other reparse points, such as OneDrive's cloud folders, are walked like any folder.
+12. **`List Tree` (Q15):** breadth-first, no depth limit, capped at 10,000 entries. Unlisted folders are `Partial` nodes, and a message says where it stopped. The block still ends Succeeded.
+13. **`Open`** is ReadOnly. It refuses files that run code or change settings (the list in 6.5, knowingly incomplete), with a `Run` or `View` hint (owner question 2). `WindowsShellOpen` uses `Process.Start` with `UseShellExecute` and never waits.
+14. **`Compare`:** an in-house linear-space Myers diff over lines with their line ends removed, 3 lines of context and `diff -u` hunk merging, so no package is added. A GNU-style cost limit keeps two very different files from taking quadratic time, at the price of a diff that may not be minimal. Binary files are compared by bytes. Line-ending-only and encoding-only differences give a note, not hunks, and only after the bytes other than line ends are checked; with hunks, such a difference is a note as well. The limit is 64 MB or 2,000,000 lines per file.
+15. **`DiffDocument`** is one item per pair, holding `DiffHunk`s that are locations (the right file and line) for M2's hunk staging. Its `ToText` is a unified patch.
+16. **Item shapes:** `TextMatch(Path, Line, Column, Length, Preview)`, `CodeItem(Text, Language, Path, FirstLine)`, `ImageResult(Bytes, MediaType, Width, Height, Path)`, `LinkItem(Target, Text)`, `PropertiesItem(Title, Properties)`, `TreeNode(Key, ParentKey, Value, Partial)`. Keys as in 6.2.
+17. **Item types** use a minimal §3.10 builder (`Noun`, `Column`, `DefaultAction`). An unregistered type gets columns from its schema. Ids have the shape `xt.<module>.<noun>`; the Files module registers `FileEntry`, `TextMatch` and, while links are paths, `LinkItem`.
+18. **`ItemQuery`:**
+    - Filters (AND) with the operators `Contains`, `Is`, `Above`, `Below`, `After` and `Before` per column kind, sort keys, and `Take`.
+    - Bad filters become problems, never exceptions.
+    - The sort is stable, with nulls last. It applies to the block's main item type; messages and errors stay outside the table.
+    - Grouping and the column chooser wait for `Filter` (S8).
+19. **The block's query** lives on `IBlock` (`Query`, `SetQuery`, `QueryChanged`), unsaved until S13. The 200-row first view takes the first 200 rows of the sorted, filtered view.
+20. **Default actions run through the language:** the form is rendered with `ToCanonicalText` in the user's words, interpreted, and started as `Invoker.Action`. When Enter wouldn't run it, the text goes into the input.
+21. **`TextMatch` and `LinkItem`** open their file with `Open` until the Editor (S7) opens at the line.
+22. **Known folders** are read once when the host is built (Windows: `SHGetKnownFolderPath`; elsewhere: under Home) and resolved at bind like `Home`.
+23. **Views use only Avalonia's own controls** (`ListBox` with virtualization, `TreeView`, `SelectableTextBlock`, `Image`). No DataGrid or TreeDataGrid package, so no licence check is due. The tree expands lazily over an eagerly streamed, bounded listing.
+24. **Links** open with Ctrl+click or Ctrl+Enter. A plain click only selects, and the target is always shown inline and as the tooltip (D-038).
+25. **Error codes:** the S3 list in 6.5.
+26. **Teaching rows:** `tree`, `cat|type|more|less`, `grep -r`, `findstr /s`, `rg`, `Select-String|sls` and `find . -name` move into `files.teaching.jsonc`; `which|where` waits for S4.
+27. **Registry validation:** S3 commands write `Safety = Safety.ReadOnly` out (XT0105), and XT0201 checks the item type ids and default actions.

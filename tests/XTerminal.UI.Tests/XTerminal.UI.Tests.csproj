@@ -17,6 +17,7 @@
     <!-- Shared fakes, source-linked until the testing package of OP-14 (D-089 item 5). -->
     <Compile Include="..\XTerminal.Core.Tests\Fakes\InMemoryFileSystem.cs" Link="Fakes\InMemoryFileSystem.cs" />
     <Compile Include="..\XTerminal.Core.Tests\Fakes\FakeRecycleBin.cs" Link="Fakes\FakeRecycleBin.cs" />
+    <Compile Include="..\XTerminal.Core.Tests\Fakes\FakeShellOpen.cs" Link="Fakes\FakeShellOpen.cs" />
     <Compile Include="..\XTerminal.Modules.Tests\Fixtures\FixtureHost.cs" Link="Fixtures\FixtureHost.cs" />
   </ItemGroup>
 </Project>

@@ -108,6 +108,16 @@ format. Versions follow [Semantic Versioning](https://semver.org/); before 1.0 t
   `..\data` when installed, `artifacts\devdata` in a development build) and shows a journal notice
   as the first block. App and the architecture tests target `net11.0-windows`; new architecture
   rules keep P/Invoke in Platform.Windows and only App referencing it.
+- M1 slice 3 (build plan §6): find, view, open and compare files. `Find` searches by name, and
+  by text with `In`, `Matching`, `Regex` and `CaseSensitive`; `View` shows text with its detected
+  encoding, images, or a binary file's properties; `Open` opens a file or folder in its default app
+  and refuses programs and scripts; `Compare` shows a unified diff from an in-house line diff; and
+  `List … Tree` shows a folder as a tree. Result tables sort and filter, and links open with
+  Ctrl+click. Under them: one read path and text codec for file content, a guard that keeps
+  commands without `ReadsContent` from downloading cloud files, known folders (`Desktop`,
+  `Downloads`), item types with default actions, the block's query, the table, tree, code, image,
+  diff, properties and link views with automation names, and the Windows shell, known folders and
+  ANSI code page in Platform.Windows.
 
 ### Fixed
 

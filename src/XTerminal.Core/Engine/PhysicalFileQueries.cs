@@ -59,10 +59,36 @@ public sealed class PhysicalFileQueries : IFileQueries
     }
 
     /// <inheritdoc/>
+    public ValueTask<Stream> OpenReadAsync(string path, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Shared for reading, writing and deleting, so a log that is being written can be read.
+        return ValueTask.FromResult<Stream>(new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete, 81_920, useAsync: true));
+    }
+
+    /// <inheritdoc/>
     public string? ParentOf(string folder)
     {
         ArgumentException.ThrowIfNullOrEmpty(folder);
         return WindowsPath.Parent(WindowsPath.Full(folder, "."));
+    }
+
+    /// <summary>True for a reparse point that is a link: a symbolic link or a junction, which have a target. Other
+    /// reparse points, such as OneDrive's cloud files and folders, are ordinary entries and are walked into. When the
+    /// target can't be read, the entry counts as a link, so it is never followed.</summary>
+    private static bool IsLink(FileSystemInfo info)
+    {
+        try
+        {
+            return info.LinkTarget is not null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
     }
 
     private static FileEntry ToEntry(FileSystemInfo info)
@@ -84,7 +110,7 @@ public sealed class PhysicalFileQueries : IFileQueries
             flags |= FileEntryAttributes.ReadOnly;
         }
 
-        if (attributes.HasFlag(FileAttributes.ReparsePoint))
+        if (attributes.HasFlag(FileAttributes.ReparsePoint) && IsLink(info))
         {
             flags |= FileEntryAttributes.ReparsePoint;
         }

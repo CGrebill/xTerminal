@@ -42,6 +42,12 @@ public interface ISession
     /// <returns>The new block.</returns>
     /// <exception cref="BindException">The candidate doesn't bind; no block is created (§5.6).</exception>
     IBlock Start(Candidate candidate, string typedText, Invoker invoker);
+
+    /// <summary>Runs an item's action (architecture §3.10): the form is written as a line in the user's words and
+    /// interpreted. When Enter runs it as the same command, it starts as an <see cref="Invoker.Action"/> block whose input
+    /// is that line; otherwise nothing starts and the UI puts the line in the input.</summary>
+    /// <param name="form">The unbound form, e.g. from <see cref="ItemActions.DefaultFor"/>.</param>
+    ActionStart StartAction(CommandForm form);
 }
 
 /// <summary>A candidate didn't bind, so no block was created (§5.6).</summary>
@@ -173,6 +179,7 @@ internal sealed class Session : ISession, IBlockCache
         var snapshot = new HereSnapshot(here, _host.Home, _cache.For(here), EmptyCaches.Instance, EmptyCaches.Instance, EmptyCaches.Instance, this)
         {
             Undo = withUndo ? new UndoCache(this) : EmptyUndoCache.Instance,
+            KnownFolders = _host.KnownFolders,
         };
         return new ParseContext(_host.Registry, _host.Vocabulary, snapshot) { Environment = _host.Environment };
     }
@@ -191,6 +198,31 @@ internal sealed class Session : ISession, IBlockCache
         string canonical = _host.Language.ToCanonicalText(result.Command.Unbound, context).Text ?? candidate.Text;
         RunMode mode = result.Command.Preview ? RunMode.Preview : RunMode.Run;
         return _host.CommandRunner.Start(result.Command, this, invoker, mode, new BlockText(typedText, candidate.Arrow, canonical));
+    }
+
+    public ActionStart StartAction(CommandForm form)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        ParseContext context = CreateParseContext();
+        if (_host.Language.ToCanonicalText(form, context).Text is not { } text)
+        {
+            return new ActionStart(null, string.Empty);
+        }
+
+        Interpretation interpretation = _host.Language.Interpret(text, context);
+        if (interpretation.Enter != EnterAction.Run || interpretation.Top is not { } top || !string.Equals(top.Form.Id, form.Id, StringComparison.Ordinal))
+        {
+            return new ActionStart(null, text);
+        }
+
+        try
+        {
+            return new ActionStart(Start(top, text, Invoker.Action), text);
+        }
+        catch (BindException)
+        {
+            return new ActionStart(null, text);
+        }
     }
 
     /// <summary>An id form in the user's words, or null when no text parses back to it (§4.10).</summary>

@@ -73,6 +73,9 @@ internal static unsafe partial class Native
     internal const int ErrorSuccess = 0;
     internal const int ErrorMoreData = 234;
 
+    /// <summary>KF_FLAG_DEFAULT: follow redirection, don't create the folder.</summary>
+    internal const uint KfFlagDefault = 0;
+
     /// <summary>CCH_RM_SESSION_KEY + 1.</summary>
     internal const int RmSessionKeyLength = 33;
 
@@ -109,4 +112,10 @@ internal static unsafe partial class Native
 
     [LibraryImport("rstrtmgr.dll")]
     internal static partial int RmEndSession(uint sessionHandle);
+
+    [LibraryImport("shell32.dll")]
+    internal static partial int SHGetKnownFolderPath(in Guid folderId, uint flags, IntPtr token, out char* path);
+
+    [LibraryImport("kernel32.dll")]
+    internal static partial uint GetACP();
 }

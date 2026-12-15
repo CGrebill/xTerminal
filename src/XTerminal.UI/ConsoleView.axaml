@@ -5,6 +5,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:XTerminal.UI"
+             xmlns:views="using:XTerminal.UI.Views"
              xmlns:xt="using:XTerminal.Extensibility"
              xmlns:sys="using:System"
              x:Class="XTerminal.UI.ConsoleView">
@@ -69,6 +70,32 @@
     <Style Selector="Button.destructive">
       <Setter Property="Foreground" Value="{DynamicResource Xt.Failure}" />
     </Style>
+    <!-- The item views (§6.2). -->
+    <Style Selector="TextBlock.link">
+      <Setter Property="Foreground" Value="{DynamicResource Xt.Link}" />
+    </Style>
+    <Style Selector="Run.match">
+      <Setter Property="Foreground" Value="{DynamicResource Xt.Accent}" />
+    </Style>
+    <Style Selector="views|LinkView:focus">
+      <Setter Property="BorderBrush" Value="{DynamicResource Xt.Accent}" />
+    </Style>
+    <Style Selector="Border.diff-added">
+      <Setter Property="Background" Value="{DynamicResource Xt.DiffAdded}" />
+    </Style>
+    <Style Selector="Border.diff-removed">
+      <Setter Property="Background" Value="{DynamicResource Xt.DiffRemoved}" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource Xt.Surface2}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Xt.Border}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Xt.Radius}" />
+    </Style>
+    <Style Selector="ListBox.rows ListBoxItem">
+      <Setter Property="Padding" Value="4,1" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
     <Style Selector="TextBox#Input">
       <Setter Property="FontFamily" Value="{DynamicResource Xt.Font.Code}" />
       <Setter Property="FontSize" Value="{DynamicResource Xt.FontSize.Code}" />
@@ -126,7 +153,10 @@
                 </StackPanel>
               </StackPanel>
             </Border>
-            <ItemsControl ItemsSource="{Binding Items}" Margin="0,4,0,0" />
+            <!-- The rows in their view (§6.2), then what isn't a row, in arrival order. -->
+            <ContentControl Content="{Binding RowsView}" Margin="0,4,0,0"
+                            IsVisible="{Binding RowsView, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ItemsControl ItemsSource="{Binding Others}" Margin="0,2,0,0" />
             <TextBlock Text="{Binding ShowAllText}" Classes="muted" IsVisible="{Binding HasMore}" />
             <!-- §6.2 "Run it": starts the previewed command for real, as a new block. -->
             <Button x:Name="RunItButton" Content="Run it" IsVisible="{Binding CanRunIt}" Margin="0,4,0,0"
@@ -199,6 +229,38 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
+    </DataTemplate>
+    <!-- The rows' views (Views/, §6.2): the table, the tree, or each item with its own view. -->
+    <DataTemplate DataType="views:TableRows" x:DataType="views:TableRows">
+      <views:TableView />
+    </DataTemplate>
+    <DataTemplate DataType="views:TreeIndex" x:DataType="views:TreeIndex">
+      <views:TreeRowsView />
+    </DataTemplate>
+    <DataTemplate DataType="views:ItemRows" x:DataType="views:ItemRows">
+      <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
+    </DataTemplate>
+    <!-- One item with its own view, as a row or wherever else it appears. -->
+    <DataTemplate DataType="xt:CodeItem" x:DataType="xt:CodeItem">
+      <views:CodeView />
+    </DataTemplate>
+    <DataTemplate DataType="xt:ImageResult" x:DataType="xt:ImageResult">
+      <views:ImageView />
+    </DataTemplate>
+    <DataTemplate DataType="xt:DiffDocument" x:DataType="xt:DiffDocument">
+      <views:DiffView />
+    </DataTemplate>
+    <DataTemplate DataType="xt:LinkItem" x:DataType="xt:LinkItem">
+      <views:LinkView />
+    </DataTemplate>
+    <DataTemplate DataType="xt:PropertiesItem" x:DataType="xt:PropertiesItem">
+      <views:PropertiesView />
     </DataTemplate>
     <!-- Anything else: its text. Last, so every template above wins. -->
     <DataTemplate DataType="sys:Object" x:DataType="sys:Object">

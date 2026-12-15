@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using XTerminal.Core.Engine;
 using XTerminal.Core.Language;
 using XTerminal.Extensibility;
+using XTerminal.UI.Views;
 
 namespace XTerminal.UI;
 
@@ -25,6 +26,7 @@ public sealed partial class ConsoleView : UserControl
     private readonly ISession _session;
     private readonly ICommandRunner? _runner;
     private readonly TimeProvider _clock;
+    private readonly ItemTypeRegistry _itemTypes;
     private int _refreshPosted;
     private string? _chooserLine;
     private BlockViewModel? _startedFromInput;
@@ -34,7 +36,10 @@ public sealed partial class ConsoleView : UserControl
     /// <param name="session">The session: Here, its caches and its blocks.</param>
     /// <param name="runner">The runner, for a Previewed block's <b>Run it</b>; without one the button doesn't show.</param>
     /// <param name="clock">The clock for the prompts' guard time; the system's by default.</param>
-    public ConsoleView(ICommandLanguage language, ISession session, ICommandRunner? runner = null, TimeProvider? clock = null)
+    /// <param name="itemTypes">The host's item types (§3.10): the tables' columns and the items' default actions. Without
+    /// them, tables show schema columns and no item has a default action.</param>
+    public ConsoleView(ICommandLanguage language, ISession session, ICommandRunner? runner = null, TimeProvider? clock = null,
+        ItemTypeRegistry? itemTypes = null)
     {
         ArgumentNullException.ThrowIfNull(language);
         ArgumentNullException.ThrowIfNull(session);
@@ -42,6 +47,7 @@ public sealed partial class ConsoleView : UserControl
         _session = session;
         _runner = runner;
         _clock = clock ?? TimeProvider.System;
+        _itemTypes = itemTypes ?? new ItemTypeRegistry();
         InitializeComponent();
         BlockList.ItemsSource = Blocks;
         Chooser.ItemsSource = Choices;
@@ -53,6 +59,8 @@ public sealed partial class ConsoleView : UserControl
         // The prompts and Run it: their buttons and keys, wherever their block is.
         BlockList.AddHandler(Button.ClickEvent, OnBlockButtonClick);
         BlockList.AddHandler(KeyDownEvent, OnBlockKeyDown, RoutingStrategies.Tunnel);
+        // Default actions (§3.10): double-click or Enter on a row, Ctrl+click or Ctrl+Enter on a link.
+        BlockList.AddHandler(ItemAction.RequestedEvent, OnItemAction);
         // Raised on the session's threads: read the line again on the UI thread, once per burst.
         session.HereChanged += (_, _) => PostRefresh();
         session.CachesChanged += (_, _) => PostRefresh();
@@ -203,7 +211,7 @@ public sealed partial class ConsoleView : UserControl
     /// never take it while the input has it, and their rail shows that they wait.</summary>
     private BlockViewModel Follow(IBlock block, bool fromInput)
     {
-        var view = new BlockViewModel(block, _clock, offersRunIt: _runner is not null);
+        var view = new BlockViewModel(block, _clock, offersRunIt: _runner is not null, _itemTypes);
         if (fromInput)
         {
             _startedFromInput = view;
@@ -318,6 +326,44 @@ public sealed partial class ConsoleView : UserControl
         BlockViewModel started = Follow(_runner.Start(block.Command.WithoutPreview(), _session, invocation), fromInput: true);
         Blocks.Add(started);
         Dispatcher.UIThread.Post(BlockScroller.ScrollToEnd, DispatcherPriority.Background);
+    }
+
+    /// <summary>An item's default action (§3.10), run through the language: a new block runs it, started by the user's
+    /// action. When Enter wouldn't run the line, it goes into the input instead.</summary>
+    private void OnItemAction(object? sender, ItemActionEventArgs e)
+    {
+        e.Handled = true;
+        RunDefaultAction(e.Item);
+    }
+
+    /// <summary>Runs an item's default action, as double-click, Enter or Ctrl+click do.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>The block it started, or null.</returns>
+    public BlockViewModel? RunDefaultAction(object item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (ItemActions.DefaultFor(item, _itemTypes, _session.CreateParseContext().Registry) is not { } form)
+        {
+            return null;
+        }
+
+        ActionStart start = _session.StartAction(form);
+        if (start.Block is { } block)
+        {
+            BlockViewModel started = Follow(block, fromInput: true);
+            Blocks.Add(started);
+            Dispatcher.UIThread.Post(BlockScroller.ScrollToEnd, DispatcherPriority.Background);
+            return started;
+        }
+
+        if (start.Text.Length > 0)
+        {
+            Input.Text = start.Text;
+            Input.CaretIndex = start.Text.Length;
+            FocusInput();
+        }
+
+        return null;
     }
 
     private void OpenChooser(string line, Interpretation interpretation)

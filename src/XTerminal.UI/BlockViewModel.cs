@@ -4,7 +4,9 @@ using System.Globalization;
 using Avalonia.Threading;
 using XTerminal.Core.Engine;
 using XTerminal.Core.Language;
+using XTerminal.Core.Results;
 using XTerminal.Extensibility;
+using XTerminal.UI.Views;
 
 namespace XTerminal.UI;
 
@@ -35,17 +37,25 @@ public sealed class BlockViewModel : INotifyPropertyChanged
     private int _planShown;
     private long _promptShownAt;
     private readonly bool _offersRunIt;
+    private int _scanned;
+    private Type? _rowType;
+    private object? _rowsView;
+    private CappedRows? _shownRows;
+    private int _rowCount;
+    private Action? _cancelApply;
 
     /// <summary>Wraps a block and starts following it.</summary>
     /// <param name="block">The session block.</param>
     /// <param name="clock">The clock for the prompt's guard time; the system's by default.</param>
     /// <param name="offersRunIt">True when the Console can start a Previewed block's command (<b>Run it</b>).</param>
-    public BlockViewModel(IBlock block, TimeProvider? clock = null, bool offersRunIt = false)
+    /// <param name="itemTypes">The host's item types, for the table's columns; without them every type gets its schema's.</param>
+    public BlockViewModel(IBlock block, TimeProvider? clock = null, bool offersRunIt = false, ItemTypeRegistry? itemTypes = null)
     {
         ArgumentNullException.ThrowIfNull(block);
         Block = block;
         _clock = clock ?? TimeProvider.System;
         _offersRunIt = offersRunIt;
+        Rows = new ItemQueryView(block.Items, itemTypes ?? new ItemTypeRegistry());
         Header = $"#{block.Number}  {block.Arrow ?? block.Input}";
         block.Items.ItemsAppended += (_, _) => Wake();
         block.StateChanged += (_, _) => Wake();
@@ -83,17 +93,30 @@ public sealed class BlockViewModel : INotifyPropertyChanged
     /// <summary>How long it ran (<c>12 ms</c>, <c>1.4 s</c>), once it is final; otherwise empty.</summary>
     public string DurationText { get; private set; } = string.Empty;
 
-    /// <summary>The first <see cref="FirstView"/> items, in the order they were written.</summary>
+    /// <summary>The first <see cref="FirstView"/> items, in the order they were written, rows or not.</summary>
     public ObservableCollection<object> Items { get; } = [];
+
+    /// <summary>The block's rows as the table's query shows them (OP-01): the items of the first type other than messages
+    /// and errors.</summary>
+    public ItemQueryView Rows { get; }
+
+    /// <summary>How the rows show, once their type is known (§6.2): a <see cref="TableRows"/>, a <see cref="TreeIndex"/> or
+    /// an <see cref="ItemRows"/>; null before.</summary>
+    public object? RowsView => _rowsView;
+
+    /// <summary>The first <see cref="FirstView"/> items that aren't rows (messages, errors, items of another type), in
+    /// arrival order. They show after the rows.</summary>
+    public ObservableCollection<object> Others { get; } = [];
 
     /// <summary>How many items the block has in all.</summary>
     public int TotalCount { get; private set; }
 
-    /// <summary>"Show all N" when there are more items than the first view shows; otherwise empty. It does nothing yet.</summary>
-    public string ShowAllText => TotalCount > FirstView ? $"Show all {TotalCount}" : string.Empty;
+    /// <summary>"Show all N" when there are more rows than the first view shows; otherwise empty. It does nothing yet.</summary>
+    public string ShowAllText => HasMore ? $"Show all {_rowCount}" : string.Empty;
 
-    /// <summary>True when the "Show all N" line shows.</summary>
-    public bool HasMore => TotalCount > FirstView;
+    /// <summary>True when the "Show all N" line shows: more rows pass the query than the first view shows. A tree shows
+    /// every node.</summary>
+    public bool HasMore => _rowCount > FirstView && _rowsView is not TreeIndex;
 
     /// <summary>What the Preview pass planned (§6.2): <see cref="PlannedChange"/> rows and their messages, as last seen.</summary>
     public ObservableCollection<object> PlanItems { get; } = [];
@@ -202,16 +225,23 @@ public sealed class BlockViewModel : INotifyPropertyChanged
             _shown = Items.Count;
         }
 
+        bool hadMore = HasMore;
+        string showAll = ShowAllText;
+        DrainRows(total);
         if (total != TotalCount)
         {
-            bool hadMore = HasMore;
             TotalCount = total;
             Changed(nameof(TotalCount));
+        }
+
+        if (showAll != ShowAllText)
+        {
             Changed(nameof(ShowAllText));
-            if (hadMore != HasMore)
-            {
-                Changed(nameof(HasMore));
-            }
+        }
+
+        if (hadMore != HasMore)
+        {
+            Changed(nameof(HasMore));
         }
 
         DrainPlan();
@@ -249,6 +279,99 @@ public sealed class BlockViewModel : INotifyPropertyChanged
             DurationText = duration;
             Changed(nameof(DurationText));
         }
+    }
+
+    /// <summary>Writes a query to the block and applies it to <see cref="Rows"/> on a worker; the next drain shows the
+    /// result. A later query replaces one still running.</summary>
+    /// <param name="query">The table's filters and sort, without a count: the first view is the view's.</param>
+    public void ApplyQuery(ItemQuery query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        Block.SetQuery(query);
+        _cancelApply?.Invoke();
+        var cancel = new CancellationTokenSource();
+        _cancelApply = () =>
+        {
+            try
+            {
+                cancel.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // It already finished.
+            }
+        };
+        Task applying = Rows.ApplyAsync(query, cancel.Token);
+        _ = applying.ContinueWith(
+            done =>
+            {
+                _ = done.Exception;
+                cancel.Dispose();
+                Wake();
+            },
+            CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+    }
+
+    /// <summary>The rows and the items that aren't rows: the first item other than a message or an error decides the row
+    /// type and the view (§6.2), the rows' view takes what is new, and the rest follows in arrival order.</summary>
+    private void DrainRows(int total)
+    {
+        bool viewChosen = false;
+        if (_scanned < total)
+        {
+            TreeIndex? tree = _rowsView as TreeIndex;
+            foreach (object item in Block.Items.Slice(_scanned, total - _scanned))
+            {
+                if (_rowType is null && item is not (MessageItem or ErrorItem))
+                {
+                    _rowType = item.GetType();
+                    _rowsView = CreateRowsView(ViewSelector.Choose(_rowType));
+                    tree = _rowsView as TreeIndex;
+                    viewChosen = true;
+                }
+
+                if (item.GetType() != _rowType)
+                {
+                    if (Others.Count < FirstView)
+                    {
+                        Others.Add(item);
+                    }
+                }
+                else if (tree is not null)
+                {
+                    tree.Add((TreeNode)item);
+                }
+            }
+
+            _scanned = total;
+        }
+
+        if (_shownRows is null)
+        {
+            Rows.Refresh();
+        }
+        else
+        {
+            _shownRows.Batch(Rows.Refresh);
+        }
+
+        _rowCount = _rowsView is TreeIndex index ? index.Count : Rows.MatchCount;
+        (_rowsView as TableRows)?.Refreshed();
+        if (viewChosen)
+        {
+            Changed(nameof(RowsView));
+        }
+    }
+
+    private object CreateRowsView(RowViewKind kind)
+    {
+        if (kind == RowViewKind.Tree)
+        {
+            return new TreeIndex();
+        }
+
+        _shownRows = new CappedRows(Rows, FirstView);
+        return kind == RowViewKind.Items ? new ItemRows(_shownRows) : new TableRows(kind, Rows, Block.Here, ApplyQuery, _shownRows);
     }
 
     /// <summary>The plan: replaced when a recheck found a different one, otherwise extended.</summary>

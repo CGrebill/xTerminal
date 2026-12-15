@@ -1589,3 +1589,36 @@ Status values: **Provisional** (owner is leaning this way, open to revisit) and 
   8. **An undo step that fails part way** leaves its entry open so it can be tried again.
 - Consequences: Slice 2 builds on these. `net11.0-windows` projects build on Linux and their tests
   skip there (verified); App and the architecture tests now target `net11.0-windows`.
+
+## D-091: Technical defaults for M1 slice 3
+- Date: 2026-12-15
+- Status: Accepted (technical defaults; the owner may revisit any of them)
+- Context: Slice 3 (`Find`, `View`, `Open`, `Compare`, `List Tree`, sortable result tables and
+  links) needs working answers to points the architecture leaves open. The build plan lists 27 in
+  `research/m1-build-plan.md` §6.11, with seven owner questions in §6.10. The owner accepted the
+  slice 2 defaults of D-090 and asked to go on with these ("defaults are fine").
+- Decision: Slice 3 follows build plan §6.11 as written there. The ones most likely to matter to
+  the owner:
+  1. **Reading files.** Commands read content only through `ctx` (`ctx.Text`, `ctx.Shell`, and
+     `IFileQueries.OpenReadAsync`), and only commands with the new `Traits.ReadsContent` may open a
+     cloud placeholder (§6.10 q7). Listing never opens file content.
+  2. **Text and binary.** The text codec reads a 64 KB sample: BOM, image header, UTF-16 without a
+     BOM, the binary rule (a NUL in the first 8,000 bytes, or more than 1% control characters),
+     UTF-8, then the ANSI code page.
+  3. **`View`** shows text up to 64 MB and PNG, JPEG, GIF, BMP and WebP images within fixed size
+     caps. A binary file or an oversized image shows a properties card with an "Open" link instead
+     of "Save to file" (§6.10 q3).
+  4. **`Find`.** A bare word matches names that contain it; a glob matches the whole name. Text
+     search skips `bin`, `obj`, hidden, cloud, binary and over-64 MB files, counts what it skipped,
+     and gives a regular expression one second. The walk never follows links.
+  5. **`Open`** is `ReadOnly`, refuses file types that run code, and never waits for the app
+     (§6.10 q2). `Regex` keeps its Accepted name (§6.10 q1).
+  6. **`Compare`** gives 3 lines of context, says when only line endings or the encoding differ,
+     compares binary files by bytes, and stops at 64 MB or 2,000,000 lines a file.
+  7. **`List Tree`** has no depth limit and stops at 10,000 entries, marking folders it didn't
+     list.
+  8. **Result tables** sort and filter in the view; the `Filter` command waits for slice 8
+     (§6.10 q4). Links open with Ctrl+click or Ctrl+Enter and always show their target.
+- Consequences: Slice 3 builds on these. The views use Avalonia's own controls, with no new
+  package. The owner questions left after review (§6.10, and links that are only cloud folders)
+  stay open until the owner answers them.

@@ -25,6 +25,7 @@ internal sealed class InMemoryFileSystem : IFileQueries, IFileOperations
     private readonly Dictionary<string, List<string>> _children = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, byte[]> _contents = new(StringComparer.OrdinalIgnoreCase);
     private int _listCount;
+    private int _readCount;
     private int _clock;
 
     /// <summary>Called before a listing starts; may wait, block or throw.</summary>
@@ -41,6 +42,9 @@ internal sealed class InMemoryFileSystem : IFileQueries, IFileOperations
 
     /// <summary>How many listings were started.</summary>
     public int ListCount => Volatile.Read(ref _listCount);
+
+    /// <summary>How many times a file's content was opened: listing and stat never count.</summary>
+    public int ReadCount => Volatile.Read(ref _readCount);
 
     /// <summary>Adds a folder and its missing parents.</summary>
     public InMemoryFileSystem AddFolder(string path, bool hidden = false)
@@ -60,6 +64,30 @@ internal sealed class InMemoryFileSystem : IFileQueries, IFileOperations
     public InMemoryFileSystem AddText(string path, string text)
     {
         Add(Normalize(path), isFolder: false, System.Text.Encoding.UTF8.GetBytes(text), FileEntryAttributes.None);
+        return this;
+    }
+
+    /// <summary>Adds a file with this content and its missing parent folders.</summary>
+    public InMemoryFileSystem AddBytes(string path, byte[] content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        Add(Normalize(path), isFolder: false, [.. content], FileEntryAttributes.None);
+        return this;
+    }
+
+    /// <summary>Adds a file with text content in an encoding, with or without its byte order mark.</summary>
+    public InMemoryFileSystem AddText(string path, string text, System.Text.Encoding encoding, bool bom)
+    {
+        ArgumentNullException.ThrowIfNull(encoding);
+        byte[] body = encoding.GetBytes(text);
+        return AddBytes(path, bom ? [.. encoding.GetPreamble(), .. body] : body);
+    }
+
+    /// <summary>Adds a cloud placeholder: a file whose content isn't on the disk. Reading it here succeeds (the download);
+    /// through a host, the content guard refuses it to commands without <c>ReadsContent</c>.</summary>
+    public InMemoryFileSystem AddCloudPlaceholder(string path, long length, byte[]? content = null)
+    {
+        Add(Normalize(path), isFolder: false, content ?? new byte[length], FileEntryAttributes.CloudPlaceholder);
         return this;
     }
 
@@ -364,6 +392,7 @@ internal sealed class InMemoryFileSystem : IFileQueries, IFileOperations
     public ValueTask<Stream> OpenReadAsync(string path, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        Interlocked.Increment(ref _readCount);
         lock (_gate)
         {
             string full = Normalize(path);

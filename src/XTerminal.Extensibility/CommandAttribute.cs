@@ -48,6 +48,10 @@ public enum Traits
     /// <summary>Changes the session's state (Here, the environment): runs on the session's serial queue (§5.3) and
     /// receives <see cref="CommandContext.SessionState"/>.</summary>
     SessionState = 16,
+
+    /// <summary>Reads file content (AQ-85, §7.8): a cloud placeholder the command opens is downloaded. Without it,
+    /// <see cref="IFileQueries.OpenReadAsync"/> refuses a cloud placeholder (<c>files.cloud-only</c>).</summary>
+    ReadsContent = 32,
 }
 
 /// <summary>Declares a command: its one-word name (D-070), optional kind word and stable id (D-072).</summary>
